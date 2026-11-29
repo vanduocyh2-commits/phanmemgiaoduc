@@ -50,3 +50,12 @@ test('standalone AI lesson UI is present and explicitly served as a public modul
  assert.match(ui,/Sao chép câu lệnh & Mở Gemini/);
  assert.match(ui,/Chỉ sao chép câu lệnh/);
 });
+
+test('production deploy installs the standalone AI UI asset before verifying its route',async()=>{
+ const workflow=await readFile(new URL('../.github/workflows/deploy.yml',import.meta.url),'utf8');
+ assert.match(workflow,/RAW="https:\/\/raw\.githubusercontent\.com\/vanduocyh2-commits\/phanmemgiaoduc\/\$SHA"/);
+ assert.match(workflow,/source-deploy "\$SHA"/);
+ assert.match(workflow,/public\/ai-math-lessons-ui\.mjs/);
+ assert.match(workflow,/install -o centerapp -g centerapp -m 0644/);
+ assert.match(workflow,/LIVE_JAVASCRIPT_MODULES_VERIFIED/);
+});
