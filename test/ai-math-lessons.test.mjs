@@ -34,3 +34,18 @@ test('AI lesson UI offers copy-only and copy-and-open-Gemini actions',()=>{
  assert.match(source,/window\.open\('https:\/\/gemini\.google\.com\/app'/);
  assert.match(source,/await copyText\(prompt\)/);
 });
+
+test('portal serves the current teacher-scope module instead of the stale embedded copy',async()=>{
+ const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
+ assert.match(server,/p==='\/teacher-scope\.mjs'\)\{const body=await readFile\(path\.join\(root,'teacher-scope\.mjs'\),'utf8'\)/);
+ assert.match(server,/examsForTeacherScope/);
+});
+test('standalone AI lesson UI is present and explicitly served as a public module',async()=>{
+ const [server,ui]=await Promise.all([
+  readFile(new URL('../portal-server.mjs',import.meta.url),'utf8'),
+  readFile(new URL('../public/ai-math-lessons-copy-ui.mjs',import.meta.url),'utf8')
+ ]);
+ assert.match(server,/\/ai-math-lessons-copy-ui\.mjs/);
+ assert.match(ui,/Sao chép câu lệnh & Mở Gemini/);
+ assert.match(ui,/Chỉ sao chép câu lệnh/);
+});
