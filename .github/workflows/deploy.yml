@@ -31,7 +31,8 @@ jobs:
             node --check /opt/phanmemgiaoduc/student-sbd.mjs
             echo "STUDENT_SBD_MODULE_READY"
             echo "=== Deploying reviewed commit $SHA through authorized source deploy ==="
-            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
+            test -x /usr/local/sbin/phanmemgiaoduc-ai-modules-deploy
+            sudo -n /usr/local/sbin/phanmemgiaoduc-ai-modules-deploy "$SHA"
             echo "=== Verifying portal service health ==="
             READY=0
             for attempt in {1..20}; do
