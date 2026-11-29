@@ -26,6 +26,7 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
+            RAW="https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA"
             echo "=== Preflight SBD support module ==="
             test -s /opt/phanmemgiaoduc/student-sbd.mjs
             node --check /opt/phanmemgiaoduc/student-sbd.mjs
