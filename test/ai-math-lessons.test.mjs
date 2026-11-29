@@ -55,5 +55,8 @@ test('production deploy uses the authorized source helper and verifies embedded 
  assert.match(workflow,/teacher-scope\.mjs/);
  assert.match(workflow,/ai-math-lessons-copy-ui\.mjs/);
  assert.match(workflow,/LIVE_JAVASCRIPT_MODULES_VERIFIED/);
+ assert.match(workflow,/curl --fail --silent --show-error --max-time 5 http:\/\/127\.0\.0\.1:3000\/teacher-scope\.mjs -o "\$MODULE_CHECK_TMP"/);
+ assert.match(workflow,/grep -Fq "export function examsForTeacherScope" "\$MODULE_CHECK_TMP"/);
+ assert.doesNotMatch(workflow,/teacher-scope\.mjs \| grep -Fq/);
  assert.doesNotMatch(workflow,/sudo install -o centerapp/);
 });
