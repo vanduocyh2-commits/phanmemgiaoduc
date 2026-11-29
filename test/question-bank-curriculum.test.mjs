@@ -25,7 +25,7 @@ test('question bank identity includes curriculum and the full curriculum path',(
 
 test('question bank save checks duplicates and protects another teacher ownership',()=>{
  const start=html.indexOf('function saveQuestionDraftsToBank(');
- const end=html.indexOf('\n\n const box=',start);
+ const end=html.indexOf('\n const box=',start);
  assert.ok(start>=0&&end>start,'question bank save helper is present');
  const code=html.slice(start,end);
  assert.match(code,/const duplicate=canUpdate\?linked:/);
