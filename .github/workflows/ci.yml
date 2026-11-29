@@ -48,6 +48,8 @@ jobs:
         run: bash -n ops/phanmemgiaoduc-mcq-matchfix-deploy.sh
       - name: Check question-bank guard deploy script syntax
         run: bash -n ops/phanmemgiaoduc-bank-qc-guard-deploy.sh
+      - name: Check AI module deploy script syntax
+        run: bash -n ops/phanmemgiaoduc-ai-modules-deploy.sh
       - name: Check inline scripts in public entry
         run: |
           python3 - <<'PY'

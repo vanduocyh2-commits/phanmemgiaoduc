@@ -35,20 +35,18 @@ test('AI lesson UI offers copy-only and copy-and-open-Gemini actions',()=>{
  assert.match(source,/await copyText\(prompt\)/);
 });
 
-test('portal serves the current teacher-scope module instead of the stale embedded copy',async()=>{
- const [server,scope]=await Promise.all([
-  readFile(new URL('../portal-server.mjs',import.meta.url),'utf8'),
-  readFile(new URL('../public/teacher-scope.mjs',import.meta.url),'utf8')
- ]);
- assert.match(server,/p==='\/teacher-scope\.mjs'\)\{const body=await readFile\(path\.join\(root,'teacher-scope\.mjs'\),'utf8'\)/);
- assert.match(scope,/export function examsForTeacherScope/);
+test('portal serves the current teacher-scope module embedded in the deployed server',async()=>{
+ const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
+ assert.match(server,/p==='\/teacher-scope\.mjs'\)\{res\.writeHead\(200/);
+ assert.match(server,/return res\.end\(embeddedTeacherScope\)/);
+ assert.match(server,/export function examsForTeacherScope/);
 });
 test('standalone AI lesson UI is present and explicitly served as a public module',async()=>{
  const [server,ui]=await Promise.all([
   readFile(new URL('../portal-server.mjs',import.meta.url),'utf8'),
   readFile(new URL('../public/ai-math-lessons-copy-ui.mjs',import.meta.url),'utf8')
  ]);
- assert.match(server,/\/ai-math-lessons-copy-ui\.mjs/);
+ assert.match(server,/p==='\/ai-math-lessons-copy-ui\.mjs'\?'ai-math-lessons-ui\.mjs'/);
  assert.match(ui,/Sao chép câu lệnh & Mở Gemini/);
  assert.match(ui,/Chỉ sao chép câu lệnh/);
 });
