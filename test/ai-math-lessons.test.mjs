@@ -1,29 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findKnttLesson,normalizeAiMathLesson} from '../ai-math-lessons.mjs';
-const catalog={books:[{id:'toan-6-tap-1',grade:6,textbook:'Toán 6 Tập 1',chapters:[{id:'6-1-c1',title:'Số tự nhiên',lessons:[{id:'6-1-c1-l1',title:'Bài 1. Tập hợp'}]}]}]};
-test('resolves a lesson only from the selected KNTT book, chapter and lesson ids',()=>{
- const found=findKnttLesson(catalog,{grade:6,bookId:'toan-6-tap-1',chapterId:'6-1-c1',lessonId:'6-1-c1-l1'});
- assert.equal(found.lesson.title,'Bài 1. Tập hợp');
- assert.throws(()=>findKnttLesson(catalog,{grade:7,bookId:'toan-6-tap-1',chapterId:'6-1-c1',lessonId:'6-1-c1-l1'}),/Không tìm thấy/);
-});
-test('normalizes AI output into a teacher-reviewable KNTT lesson draft',()=>{
- const meta={book:catalog.books[0],chapter:catalog.books[0].chapters[0],lesson:catalog.books[0].chapters[0].lessons[0]};
- const plan=normalizeAiMathLesson({title:'Bài 1',objectives:'Mục tiêu',equipment:'Bảng',activities:'Khởi động',assessment:'Câu hỏi',content:'Ví dụ toán học'},meta);
- assert.equal(plan.lessonId,'6-1-c1-l1');
- assert.equal(plan.grade,'6');
- assert.equal(plan.aiReviewRequired,true);
- assert.equal(plan.resourceType,'lesson');
-});
-test('rejects empty generated lesson content',()=>{
- const meta={book:catalog.books[0],chapter:catalog.books[0].chapters[0],lesson:catalog.books[0].chapters[0].lessons[0]};
- assert.throws(()=>normalizeAiMathLesson({content:'',activities:''},meta),/chưa có nội dung/);
-});
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 
-test('creates a concise student summary and validated interactive exercises',()=>{
- const meta={book:catalog.books[0],chapter:catalog.books[0].chapters[0],lesson:catalog.books[0].chapters[0].lessons[0]};
- const plan=normalizeAiMathLesson({title:'Bài 1',content:'Nội dung',studentSummary:'Tóm tắt ngắn',studentExercises:[{id:'q1',question:'1+1 bằng?',options:['1','2'],correctIndex:1,explanation:'Vì 1+1=2.'},{id:'bad',question:'Bỏ đáp án',options:['A'],correctIndex:8}]},meta);
- assert.equal(plan.studentSummary,'Tóm tắt ngắn');
- assert.equal(plan.studentExercises.length,1);
- assert.equal(plan.studentExercises[0].correctIndex,1);
+const source=await readFile(new URL('../public/ai-math-lessons-ui.mjs',import.meta.url),'utf8');
+function buildPrompt(){
+ const start=source.indexOf('function buildPrompt(meta){');
+ const end=source.indexOf('\nasync function copyText',start);
+ assert.ok(start>=0&&end>start,'AI lesson prompt builder is present');
+ const context={};
+ vm.runInNewContext(source.slice(start,end)+'\nglobalThis.buildPrompt=buildPrompt;',context);
+ return context.buildPrompt;
+}
+test('builds an AI lesson prompt from the selected grade, book, chapter and lesson',()=>{
+ const prompt=buildPrompt()({grade:'Khối 8',book:'Kết nối tri thức – Tập 1',chapter:'Chương I. Đa thức',lesson:'Bài 1. Đơn thức'});
+ assert.match(prompt,/Khối: Khối 8/);
+ assert.match(prompt,/Bộ sách \/ tập: Kết nối tri thức – Tập 1/);
+ assert.match(prompt,/Chương: Chương I\. Đa thức/);
+ assert.match(prompt,/Bài học: Bài 1\. Đơn thức/);
+ assert.match(prompt,/GDPT 2018/);
+});
+test('AI lesson prompt requires teacher review and student-facing exercises with validated answer indexes',()=>{
+ const prompt=buildPrompt()({grade:'Khối 8',book:'Sách',chapter:'Chương 1',lesson:'Bài 1'});
+ assert.match(prompt,/giáo viên phải kiểm duyệt trước khi sử dụng/);
+ assert.match(prompt,/"studentSummary"/);
+ assert.match(prompt,/"studentExercises"/);
+ assert.match(prompt,/"correctIndex":0/);
+ assert.match(prompt,/Chỉ trả về JSON hợp lệ/);
+});
+test('AI lesson UI offers copy-only and copy-and-open-Gemini actions',()=>{
+ assert.match(source,/Sao chép câu lệnh & Mở Gemini/);
+ assert.match(source,/Chỉ sao chép câu lệnh/);
+ assert.match(source,/window\.open\('https:\/\/gemini\.google\.com\/app'/);
+ assert.match(source,/await copyText\(prompt\)/);
 });
