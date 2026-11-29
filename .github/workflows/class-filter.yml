@@ -1,0 +1,26 @@
+name: Check class exam filtering
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/teacher-scope.mjs'
+      - 'public/index.html'
+      - 'test/teacher-scope.test.mjs'
+      - '.github/workflows/class-filter.yml'
+  push:
+    branches: [fix-class-filter-exam-lists-20261129]
+permissions:
+  contents: read
+jobs:
+  class-filter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev
+      - name: Check teacher scope module syntax
+        run: node --check public/teacher-scope.mjs
+      - name: Test class-scoped exam lists
+        run: node --test test/teacher-scope.test.mjs
