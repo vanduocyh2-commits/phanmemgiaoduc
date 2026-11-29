@@ -1,3 +1,4 @@
+// Force source deployment to publish the updated teacher-scope browser module.
 import {classGrade,examCodes} from '../teacher-tools.mjs';
 export function examInTeacherClass(exam,course){if(!course)return true;const source=exam.classId||exam.sourceClassId;if(source)return source===course.id;const grade=classGrade(course);return !exam.grade||!grade||String(exam.grade)===grade;}
 export function assignmentExamScopeClassIds(classes=[],selectedClassId=''){
