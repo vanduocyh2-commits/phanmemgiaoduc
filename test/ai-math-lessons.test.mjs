@@ -41,21 +41,19 @@ test('portal serves the current teacher-scope module embedded in the deployed se
  assert.match(server,/return res\.end\(embeddedTeacherScope\)/);
  assert.match(server,/export function examsForTeacherScope/);
 });
-test('standalone AI lesson UI is present and explicitly served as a public module',async()=>{
- const [server,ui]=await Promise.all([
-  readFile(new URL('../portal-server.mjs',import.meta.url),'utf8'),
-  readFile(new URL('../public/ai-math-lessons-copy-ui.mjs',import.meta.url),'utf8')
- ]);
- assert.match(server,/p==='\/ai-math-lessons-copy-ui\.mjs'\?'ai-math-lessons-ui\.mjs'/);
- assert.match(ui,/Sao chép câu lệnh & Mở Gemini/);
- assert.match(ui,/Chỉ sao chép câu lệnh/);
+test('AI lesson UI is embedded in the portal and served without a separate file dependency',async()=>{
+ const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
+ assert.match(server,/p==='\/ai-math-lessons-copy-ui\.mjs'\)\{res\.writeHead\(200/);
+ assert.match(server,/return res\.end\(embeddedAiMathLessonsUI\)/);
+ assert.match(server,/Sao chép câu lệnh & Mở Gemini/);
+ assert.match(server,/Chỉ sao chép câu lệnh/);
 });
 
-test('production deploy installs the standalone AI UI asset before verifying its route',async()=>{
+test('production deploy uses the authorized source helper and verifies embedded browser modules',async()=>{
  const workflow=await readFile(new URL('../.github/workflows/deploy.yml',import.meta.url),'utf8');
- assert.match(workflow,/RAW="https:\/\/raw\.githubusercontent\.com\/vanduocyh2-commits\/phanmemgiaoduc\/\$SHA"/);
  assert.match(workflow,/source-deploy "\$SHA"/);
- assert.match(workflow,/public\/ai-math-lessons-ui\.mjs/);
- assert.match(workflow,/install -o centerapp -g centerapp -m 0644/);
+ assert.match(workflow,/teacher-scope\.mjs/);
+ assert.match(workflow,/ai-math-lessons-copy-ui\.mjs/);
  assert.match(workflow,/LIVE_JAVASCRIPT_MODULES_VERIFIED/);
+ assert.doesNotMatch(workflow,/sudo install -o centerapp/);
 });
