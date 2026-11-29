@@ -50,14 +50,22 @@ jobs:
               exit 1
             fi
             echo "=== Verifying live JavaScript modules ==="
-            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs | grep -Fq "export function examsForTeacherScope" || {
-              echo "ERROR: live teacher-scope module is stale or unavailable" >&2
+            MODULE_CHECK_TMP="$(mktemp /tmp/teacher-scope-check.XXXXXX.mjs)"
+            trap 'rm -f "$MODULE_CHECK_TMP"' EXIT
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o "$MODULE_CHECK_TMP" || {
+              echo "ERROR: live teacher-scope module is unavailable" >&2
+              exit 1
+            }
+            grep -Fq "export function examsForTeacherScope" "$MODULE_CHECK_TMP" || {
+              echo "ERROR: live teacher-scope module is stale" >&2
+              cat "$MODULE_CHECK_TMP" >&2
               exit 1
             }
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-math-lessons-copy-ui.mjs -o /dev/null || {
               echo "ERROR: standalone AI lesson UI module is unavailable" >&2
               exit 1
             }
+            rm -f "$MODULE_CHECK_TMP"
             echo "LIVE_JAVASCRIPT_MODULES_VERIFIED"
             echo "=== Diagnosing the exact page file used by the running Node process ==="
             APP_PID="$(systemctl show -p MainPID --value phanmemgiaoduc.service)"
