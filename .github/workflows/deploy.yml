@@ -26,20 +26,12 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            RAW="https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA"
             echo "=== Preflight SBD support module ==="
             test -s /opt/phanmemgiaoduc/student-sbd.mjs
             node --check /opt/phanmemgiaoduc/student-sbd.mjs
             echo "STUDENT_SBD_MODULE_READY"
             echo "=== Deploying reviewed commit $SHA through authorized source deploy ==="
             sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
-            echo "=== Installing the standalone AI lesson browser module ==="
-            AI_UI_TMP="$(mktemp /tmp/ai-math-lessons-ui.XXXXXX.mjs)"
-            trap 'rm -f "$AI_UI_TMP"' EXIT
-            curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 "$RAW/public/ai-math-lessons-ui.mjs" -o "$AI_UI_TMP"
-            node --check "$AI_UI_TMP"
-            sudo install -o centerapp -g centerapp -m 0644 "$AI_UI_TMP" /opt/phanmemgiaoduc/public/ai-math-lessons-ui.mjs
-            echo "AI_LESSON_UI_MODULE_INSTALLED"
             echo "=== Verifying portal service health ==="
             READY=0
             for attempt in {1..20}; do
