@@ -25,8 +25,8 @@ test('saved exam lists follow the selected class; all classes shows all matching
  assert.deepEqual(for9A2.map(e=>e.id),['e2']);
  const for9A1=examsForAssignmentClasses(exams,data.classes,['a'],crossClassAssignments);
  assert.deepEqual(for9A1.map(e=>e.id),['e1','e3','source-9A1','other']);
- const forAll=examsForTeacherScope(exams,data.classes,'');
- assert.deepEqual(forAll.map(e=>e.id),['e1','e2','e3','source-9A1','other']);
+ const allScopedExams=examsForTeacherScope(exams,data.classes,'');
+ assert.deepEqual(allScopedExams.map(e=>e.id),['e1','e2','e3','source-9A1','other']);
  assert.deepEqual(examsForTeacherScope(exams,data.classes,'b').map(e=>e.id),['e2']);
  assert.deepEqual(examsForTeacherScope(exams,data.classes,'missing'),[]);
 });
