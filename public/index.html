@@ -1442,12 +1442,19 @@ const attSel = (c,s) => attendanceSelector(c,s);
             ];
         }
         function teacherGradeTableHTML(c){
- const rows=buildGradeWideTemplate(c)?.[0]?.[1]||[];
+ const template=buildGradeWideTemplate(c)||[];
+ const rows=template?.[0]?.[1]||[],idRows=template?.[1]?.[1]||[];
  if(rows.length<3)return '<p class="p-3 text-xs text-slate-400">Lớp chưa có học sinh.</p>';
  const headers=rows[0]||[],dates=rows[1]||[];
  const cellClass='border border-slate-200 px-3 py-2 text-xs whitespace-nowrap';
  const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
- return '<div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>'<td class="'+cellClass+(col<3?' font-medium':' text-center')+'">'+valueHTML(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const body=rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>{
+  const gradeId=String(idRows[index+2]?.[col]??'').trim();
+  const editable=col>=3&&gradeId&&!gradeId.startsWith('learning_')&&value!==''&&value!==null&&value!==undefined&&Number.isFinite(Number(value));
+  if(editable)return '<td class="'+cellClass+' text-center bg-amber-50/40 hover:bg-amber-100 cursor-text" data-grade-id="'+esc(gradeId)+'" title="Nhấp đúp để sửa điểm" ondblclick="window.app.beginInlineGradeEdit(this.dataset.gradeId,this)"><span>'+valueHTML(value)+'</span></td>';
+  return '<td class="'+cellClass+(col<3?' font-medium':' text-center')+'">'+valueHTML(value)+'</td>';
+ }).join('')+'</tr>').join('');
+ return '<div class="mb-2 text-[11px] text-slate-500">Nhấp đúp vào ô điểm để sửa trực tiếp · Nhấn Enter để lưu · Esc để hủy</div><div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
  function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
@@ -1606,7 +1613,50 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             persist();refreshUI();cancelGradeExcelImport();toast('Đã cập nhật '+updated+' điểm cũ và thêm '+added+' điểm mới từ Excel.');
         }
 
-        function editGrade(id) {
+        function saveInlineGrade(id,raw){
+ const target=state.gradeBook.find(g=>String(g.id)===String(id));
+ if(!target||!canManageClass(target.classId)){toast('Không có quyền sửa điểm của lớp này.');return false;}
+ if(String(id).startsWith('learning_')){toast('Điểm bài nộp được sửa trong phần Bài nộp & chấm tự luận.');return false;}
+ const normalized=String(raw??'').trim().replace(',','.');
+ if(!normalized||!/^(?:\\d+)(?:\\.\\d+)?$/.test(normalized)){toast('Điểm không hợp lệ. Hãy nhập số từ 0 đến 10.');return false;}
+ const score=Number(normalized);
+ if(!Number.isFinite(score)||score<0||score>10){toast('Điểm phải nằm trong khoảng 0 đến 10.');return false;}
+ if(Number(target.score)===score)return true;
+ target.score=score;
+ persist();
+ refreshUI();
+ const student=(state.classes.find(c=>c.id===target.classId)?.students||[]).find(s=>String(s.sbd)===String(target.sbd));
+ toast('Đã cập nhật điểm '+score+(student?' cho '+student.name:' cho học sinh')+'.');
+ return true;
+}
+function beginInlineGradeEdit(id,cell){
+ if(!cell||cell.dataset.editing==='1')return;
+ const target=state.gradeBook.find(g=>String(g.id)===String(id));
+ if(!target||!canManageClass(target.classId)||String(id).startsWith('learning_'))return toast('Không có quyền sửa điểm này.');
+ const original=String(target.score??'');
+ const input=document.createElement('input');
+ input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;
+ input.className='w-20 min-w-16 rounded border border-indigo-400 bg-white px-2 py-1 text-center text-sm font-bold outline-none ring-2 ring-indigo-100';
+ input.value=original;input.setAttribute('aria-label','Điểm mới cho '+String(target.title||'bài kiểm tra'));
+ cell.dataset.editing='1';cell.textContent='';cell.append(input);
+ let finished=false;
+ const finish=save=>{
+  if(finished)return;finished=true;
+  const value=input.value;
+  if(save){
+   const ok=saveInlineGrade(id,value);
+   if(ok)return;
+  }
+  cell.textContent=original;delete cell.dataset.editing;
+ };
+ input.onkeydown=event=>{
+  if(event.key==='Enter'){event.preventDefault();finish(true);}
+  else if(event.key==='Escape'){event.preventDefault();finish(false);}
+ };
+ input.onblur=()=>finish(true);
+ input.focus();input.select();
+}
+function editGrade(id) {
             const target=state.gradeBook.find(g=>g.id===id);
             if(!target||!canManageClass(target.classId))return toast('Không có quyền sửa điểm của lớp này.');
             if(String(id).startsWith('learning_'))return toast('Điểm bài nộp được sửa trong phần Bài nộp & chấm tự luận.');
@@ -1760,7 +1810,7 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             switchAdminTab, openModal, closeModal, showNotification, addNewClass, deleteClass, addStudent, deleteStudent, archiveStudent, openStudentArchive, importStudents,
             setAttendance, toggleAttendanceLock, scheduleSubject, updateScheduleSubjects, addSchedule, editSchedule, deleteSchedule, sendSystemNotification, deleteNotification, deleteAllNotifications,
             changeManagedClass, changeFinanceFilter, toggleFeeStudent, toggleFeeClass, selectFeeVisible,selectFeeAll,applyFeeBulkChanges,previewBulkFees,changeTuitionExtra,editFeeRate, saveFeeRate, printFinance, studentFeeDetails, renderAdminStudentsTable, renderAdminFinance, updateStudentFeeStatus, saveTuitionPayment, rememberTuitionNote, saveTuitionNote, updateFeeAmount, openTaxExport, exportFinance,
-            renderTeacher, addGrade, exportGradeImportTemplate, importGradeExcel, confirmGradeExcelImport, cancelGradeExcelImport, editGrade, deleteGrade, changePassword, editClass, editStudent, addAccount, editAccount, deleteAccount, exportBackup, importBackup
+            renderTeacher, addGrade, exportGradeImportTemplate, importGradeExcel, confirmGradeExcelImport, cancelGradeExcelImport, editGrade, saveInlineGrade, beginInlineGradeEdit, deleteGrade, changePassword, editClass, editStudent, addAccount, editAccount, deleteAccount, exportBackup, importBackup
         });
 
 
