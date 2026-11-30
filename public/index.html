@@ -1464,19 +1464,18 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             const norm=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
             const headers=matrix[0].map(norm),iSbd=headers.indexOf('sbd'),iName=headers.indexOf('hoten');
             if(iSbd<0||iName<0||iSbd!==1||iName!==2)throw Error('Không đúng cấu trúc bảng điểm. Cần giữ nguyên các cột STT, SBD, Họ tên.');
-            const idHeaders=idMatrix[0].map(norm);
-            if(idHeaders.length!==headers.length||idHeaders.some((x,i)=>x!==headers[i]))throw Error('Sheet MaDiem không khớp với BangDiem. Không có điểm nào bị thay đổi.');
+            if(idMatrix.length!==matrix.length)throw Error('Sheet MaDiem không khớp số dòng với BangDiem. Không có điểm nào bị thay đổi.');
             const students=new Map((c.students||[]).map(st=>[String(st.sbd),st]));
             const grades=new Map((state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).map(g=>[String(g.id),g]));
             const existingKeys=new Set((state.gradeBook||[]).filter(g=>g.classId===c.id).map(gradeImportKey));
             const seenStudents=new Set(),seenIds=new Set(),seenAdds=new Set(),updates=[],adds=[],errors=[];
-            const rowDates=matrix[1]||[],idDates=idMatrix[1]||[];
-            if(idDates.length!==rowDates.length||rowDates.some((v,i)=>String(v??'')!==String(idDates[i]??'')))throw Error('Ngày trong sheet MaDiem không khớp với BangDiem.');
+            const rowDates=matrix[1]||[];
             for(let ri=2;ri<matrix.length;ri++){
                 const row=matrix[ri]||[],idRow=idMatrix[ri]||[];
                 const sbd=String(row[iSbd]??'').trim(),name=String(row[iName]??'').trim();
                 if(!sbd&&!name&&row.every(v=>v===''||v===null||v===undefined))continue;
                 const line=ri+1,st=students.get(sbd);
+                if(String(idRow[iSbd]??'').trim()!==sbd){errors.push('Dòng '+(ri+1)+': SBD trong sheet MaDiem không khớp.');continue;}
                 if(!st){errors.push('Dòng '+(ri+1)+': không tìm thấy SBD '+(sbd||'(trống)')+' trong lớp.');continue;}
                 if(seenStudents.has(sbd)){errors.push('Dòng '+(ri+1)+': SBD bị lặp trong bảng.');continue;}
                 seenStudents.add(sbd);
@@ -3530,7 +3529,7 @@ function showMinimumScoreRetakeNotice(score,minimum){const old=$('minimum-score-
                     <a id="tch-grade-excel-download" class="ts-btn" href="#" download="Mau_nhap_diem.xls" style="text-decoration:none">Tải Excel mẫu nhập điểm</a>
                     <label class="ts-btn ts-secondary">Nhập Excel đã điền<input type="file" accept=".xlsx,.xls" hidden onchange="window.app.importGradeExcel(this)"></label>
                 </div>
-                <p class="ts-help">File mẫu có Mã điểm để cập nhật điểm cũ; giữ nguyên Mã điểm khi sửa. Có thể thêm điểm mới ở dòng chưa có Mã điểm.</p>
+                <p class="ts-help">Mỗi học sinh một dòng, mỗi bài kiểm tra một cột. Sửa điểm trực tiếp tại sheet BangDiem; không chỉnh sửa sheet MaDiem. Ô có mã điểm sẽ thay điểm cũ; ô trống có thể nhập điểm mới.</p>
                 <div id="tch-grades" class="space-y-1.5 text-xs"></div>
             </details><section class="${box}"><div class="ts-row"><h3>Bài nộp & chấm tự luận</h3><select id="ts-grade-attempt-mode" class="${input}" title="Cách chọn điểm khi học sinh làm nhiều lần" onchange="document.getElementById('ts-grade-attempt-number').hidden=this.value!=='specific'"><option value="highest">Lấy điểm cao nhất</option><option value="latest">Lấy điểm lần cuối</option><option value="specific">Chọn lượt làm</option></select><input id="ts-grade-attempt-number" class="${input}" type="number" min="1" max="1000" step="1" value="1" title="Số lượt làm cần lấy" style="width:76px" hidden>${btn('Xuất bảng điểm Excel','exportGrades()')}${btn('Chấm trắc nghiệm từ file','batchGradePanel()')}<button class="ts-btn" onclick="ScanUI.openScanner()">Quét phiếu TN Maker</button><select id="ts-grade-filter" class="${input}" onchange="TS.setFilter(this.value)"><option value="">Tất cả bài giao của lớp</option>${classAssignments.map(a=>`<option value="${a.id}" ${a.id===gradingFilter?'selected':''}>${esc(a.snapshot.title)}</option>`).join('')}</select><label class="ts-btn">Nhập bài nộp JSON<input type="file" accept=".json" hidden onchange="TS.importSubmission(this)"></label></div><div class="flex flex-wrap items-center gap-2">
 <button type="button" class="ts-btn" data-status="pending" aria-pressed="${gradingStatusFilter==="pending"}" style="${gradingStatusFilter==="pending"?"background:#fff7ed;border-color:#fdba74;color:#9a3412;":""}" onclick="TS.setStatusFilter(this.dataset.status)">Chưa chấm <strong>${counts.pending}</strong></button>
