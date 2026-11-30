@@ -1445,21 +1445,21 @@ const attSel = (c,s) => attendanceSelector(c,s);
  const template=buildGradeWideTemplate(c)||[];
  const rows=template?.[0]?.[1]||[],idRows=template?.[1]?.[1]||[];
  if(rows.length<3)return '<p class="p-3 text-xs text-slate-400">Lớp chưa có học sinh.</p>';
- const headers=rows[0]||[],dates=rows[1]||[],columnCount=headers.length;
+ const headers=rows[0]||[],dates=rows[1]||[],columnCount=headers.length,gradeColumns=Math.max(0,columnCount-3);
  const cellClass='border border-slate-200 px-2 py-2 text-xs align-middle';
  const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
- const colWidths=headers.map((_,i)=>i===0?'7%':i===1?'12%':i===2?'25%':(56/Math.max(1,columnCount-3)).toFixed(2)+'%');
- const cols='<colgroup>'+colWidths.map(width=>'<col style="width:'+width+'">').join('')+'</colgroup>';
+ const colWidths=headers.map((_,i)=>i===0?'70px':i===1?'120px':i===2?'240px':'130px');
+ const cols='<colgroup>'+colWidths.map(width=>'<col style="width:'+width+';min-width:'+width+'">').join('')+'</colgroup>';
  const body=rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>{
-  if(col<3)return '<td class="'+cellClass+(col===2?' text-left':' text-center')+' font-medium"'+(col===1?' title="Số báo danh"':'')+'>'+valueHTML(value)+'</td>';
+  if(col<3)return '<td class="'+cellClass+(col===2?' text-left':' text-center')+' font-medium">'+valueHTML(value)+'</td>';
   const gradeId=String(idRows[index+2]?.[col]??'').trim();
   const sbd=String(row[1]??''),title=String(headers[col]??''),date=String(dates[col]??'');
   const attrs=' data-grade-id="'+esc(gradeId)+'" data-class-id="'+esc(c.id)+'" data-sbd="'+esc(sbd)+'" data-title="'+esc(title)+'" data-date="'+esc(date)+'"';
   return '<td class="'+cellClass+' text-center cursor-text hover:bg-indigo-50 '+(value===''||value===null||value===undefined?'text-slate-300':'font-semibold text-slate-800')+'"'+attrs+' title="Nhấp để nhập hoặc sửa điểm" onclick="window.app.beginInlineGradeEdit(this.dataset.gradeId,this)">'+valueHTML(value)+'</td>';
  }).join('')+'</tr>').join('');
- const minWidth=columnCount>7?Math.max(900,columnCount*112):0;
- const tableStyle='width:100%;table-layout:fixed;'+(minWidth?'min-width:'+minWidth+'px;':'');
- return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào ô điểm để nhập hoặc sửa · Enter lưu · Esc hủy · Nhấp ra ngoài để lưu · Xóa nội dung rồi nhấn Enter để để trống</div><div class="overflow-x-auto"><table class="border-collapse text-left" style="'+tableStyle+'">'+cols+'<thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' text-center font-bold text-indigo-900 whitespace-normal break-words">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-center text-slate-500 font-medium whitespace-normal">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ const minWidth=430+gradeColumns*130;
+ const tableStyle='width:100%;min-width:'+minWidth+'px;table-layout:fixed;';
+ return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào ô điểm để nhập hoặc sửa · Enter lưu · Esc hủy · Nhấp ra ngoài để lưu · Xóa nội dung rồi nhấn Enter để để trống. Khi có nhiều cột điểm, kéo thanh cuộn ngang bên dưới bảng</div><div class="overflow-x-scroll overflow-y-hidden" style="max-width:100%;width:100%;scrollbar-width:thin;-webkit-overflow-scrolling:touch"><table class="border-collapse text-left" style="'+tableStyle+'">'+cols+'<thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' text-center font-bold text-indigo-900 whitespace-normal break-words">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-center text-slate-500 font-medium whitespace-normal">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
  function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
