@@ -1448,13 +1448,13 @@ const attSel = (c,s) => attendanceSelector(c,s);
  const cellClass='border border-slate-200 px-3 py-2 text-xs whitespace-nowrap';
  const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
  const body=rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>{
-  if(col<3)return '<td class="'+cellClass+' font-medium">'+valueHTML(value)+'</td>';
+  if(col<3)return '<td class="'+cellClass+(col===0?' text-center':'')+' font-medium">'+valueHTML(value)+'</td>';
   const gradeId=String(idRows[index+2]?.[col]??'').trim();
   const sbd=String(row[1]??''),title=String(headers[col]??''),date=String(dates[col]??'');
   const attrs=' data-grade-id="'+esc(gradeId)+'" data-class-id="'+esc(c.id)+'" data-sbd="'+esc(sbd)+'" data-title="'+esc(title)+'" data-date="'+esc(date)+'"';
   return '<td class="'+cellClass+' text-center cursor-text hover:bg-indigo-50 '+(value===''||value===null||value===undefined?'text-slate-300':'font-semibold text-slate-800')+'"'+attrs+' title="Nhấp để nhập hoặc sửa điểm" onclick="window.app.beginInlineGradeEdit(this.dataset.gradeId,this)">'+valueHTML(value)+'</td>';
  }).join('')+'</tr>').join('');
- return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào bất kỳ ô điểm nào để nhập hoặc sửa · Enter lưu · Esc hủy · Xóa nội dung để ô trống</div><div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào ô điểm để nhập hoặc sửa · Enter lưu · Esc hủy · Nhấp ra ngoài để lưu · Xóa nội dung rồi nhấn Enter để để trống</div><div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' text-center font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-center text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
  function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
@@ -1651,6 +1651,7 @@ function beginInlineGradeEdit(id,cell){
  const classId=target?.classId||String(cell.dataset.classId||'');
  if(!classId||!canManageClass(classId)||String(id||'').startsWith('learning_'))return toast('Không có quyền sửa điểm này.');
  const original=String(target?.score??'');
+ const originalHTML=cell.innerHTML;
  const meta={classId,sbd:target?.sbd||cell.dataset.sbd,title:target?.title||cell.dataset.title,date:target?.date||cell.dataset.date};
  const input=document.createElement('input');
  input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;
@@ -1663,9 +1664,12 @@ function beginInlineGradeEdit(id,cell){
   const value=input.value;
   if(save){
    const ok=saveInlineGrade(id,value,meta);
-   if(ok)return;
+   if(ok){
+    if(cell.isConnected){cell.innerHTML=originalHTML;delete cell.dataset.editing;}
+    return;
+   }
   }
-  cell.textContent=original;delete cell.dataset.editing;
+  cell.innerHTML=originalHTML;delete cell.dataset.editing;
  };
  input.onkeydown=event=>{
   if(event.key==='Enter'){event.preventDefault();finish(true);}
