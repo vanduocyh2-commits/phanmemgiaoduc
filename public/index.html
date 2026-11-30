@@ -1400,38 +1400,114 @@ const attSel = (c,s) => attendanceSelector(c,s);
             ]);
         }
         let gradeExcelDownloadUrl='';
+        function buildGradeWideTemplate(c){
+            const roster=[...(c.students||[])];
+            const grades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_'));
+            const columns=[],columnByKey=new Map();
+            for(const g of grades){
+                const date=gradeExcelDate(g.date),title=String(g.title||'').trim();
+                if(!title||!date)continue;
+                const key=title.toLocaleLowerCase('vi')+'|'+date;
+                if(!columnByKey.has(key)){const col={title,date,key};columnByKey.set(key,col);columns.push(col);}
+            }
+            columns.sort((a,b)=>a.title.localeCompare(b.title,'vi')||a.date.localeCompare(b.date));
+            const header=['STT','SBD','Họ tên',...columns.map(x=>x.title),'Bài mới 1','Bài mới 2'];
+            const dates=['Ngày','','',...columns.map(x=>x.date),'',''];
+            const scoreRows=[header,dates],idRows=[header,dates];
+            const gradeByCell=new Map();
+            for(const g of grades){
+                const key=String(g.sbd)+'|'+String(g.title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(g.date);
+                if(!gradeByCell.has(key))gradeByCell.set(key,g);
+            }
+            roster.forEach((st,index)=>{
+                const scores=[index+1,String(st.sbd??''),String(st.name??'')];
+                const ids=[index+1,String(st.sbd??''),String(st.name??'')];
+                for(const col of columns){
+                    const g=gradeByCell.get(String(st.sbd)+'|'+col.title.toLocaleLowerCase('vi')+'|'+col.date);
+                    scores.push(g&&Number.isFinite(Number(g.score))?Number(g.score):'');
+                    ids.push(g?String(g.id):'');
+                }
+                scores.push('','');ids.push('','');
+                scoreRows.push(scores);idRows.push(ids);
+            });
+            return [
+                ['BangDiem',scoreRows],
+                ['MaDiem',idRows],
+                ['ThongTin',[
+                    ['Ma lop',c.id],['Ten lop',c.name],
+                    ['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V2'],
+                    ['Huong dan','Nhap diem tai sheet BangDiem. Moi hoc sinh mot dong; moi bai kiem tra mot cot. Dong 2 la ngay kiem tra. Khong sua sheet MaDiem. Diem o o co ma diem se thay diem cu, ke ca diem moi thap hon. O trong co the nhap diem moi; cot Bai moi co the doi ten va nhap ngay tai dong 2. Khong xoa SBD va ho ten.']
+                ]]
+            ];
+        }
         function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
             if(!c||!canManageClass(c.id)){link.removeAttribute('href');link.setAttribute('aria-disabled','true');return;}
-            // Dùng cùng cấu trúc nhận diện với bộ nhập điểm: mã điểm cho bản ghi cũ.
-            const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)','Mã điểm']];
-            (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date),String(g.id)]));
-            // Chừa 5 dòng trống để giáo viên nhập điểm mới ngay trong cùng file.
-            for(let n=0;n<5;n++)rows.push(['','','','','','']);
-            const blob=gradeXlsxBlob([
-                ['NhapDiem',rows],
-                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa cột Điểm ở dòng đã có Mã điểm để cập nhật đúng điểm cũ. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm. Các dòng có Mã điểm: sửa cột Điểm để thay thế. Các dòng trống cuối bảng: nhập SBD, Họ tên, Tên bài, Điểm, Ngày và để trống Mã điểm để thêm điểm mới.']]]
-            ]);
+            const blob=gradeXlsxBlob(buildGradeWideTemplate(c));
             if(gradeExcelDownloadUrl)URL.revokeObjectURL(gradeExcelDownloadUrl);
             gradeExcelDownloadUrl=URL.createObjectURL(blob);
             link.href=gradeExcelDownloadUrl;
-            link.download='Mau_nhap_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_')+'.xlsx';
+            link.download='Bang_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_')+'.xlsx';
             link.removeAttribute('aria-disabled');
         }
 function selectedGradeClass(){const classes=teacherClasses();const selected=$('ts-class')||$('tch-class');const value=String(selected?.value||'').trim();return classes.find(x=>x.id===value)||classes.find(x=>x.name===value)||classes[0]||null;}
-                function exportGradeImportTemplate(){
+        function exportGradeImportTemplate(){
             const c=selectedGradeClass();
             if(!c||!canManageClass(c.id))return toast('Chọn lớp được phân quyền trước.');
-            const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)','Mã điểm']];
-            (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date),String(g.id)]));
-            // Chừa 5 dòng trống để giáo viên nhập điểm mới ngay trong cùng file.
-            for(let n=0;n<5;n++)rows.push(['','','','','','']);
-            const filename='Mau_nhap_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_');
-            downloadGradeXmlWorkbook(filename,[
-                ['NhapDiem',rows],
-                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa trực tiếp cột Điểm. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm để thay đúng điểm cũ. Các dòng có Mã điểm: sửa cột Điểm để thay thế. Các dòng trống cuối bảng: nhập SBD, Họ tên, Tên bài, Điểm, Ngày và để trống Mã điểm để thêm điểm mới.']]]
-            ]);
-            toast('Đã tạo file Excel cập nhật điểm. Sửa cột Điểm rồi tải lại đúng file này.');
+            downloadGradeXmlWorkbook('Bang_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_'),buildGradeWideTemplate(c));
+            toast('Đã tạo bảng điểm Excel theo danh sách lớp. Sửa điểm tại sheet BangDiem rồi tải lên lại.');
+        }
+        function importGradeWideWorkbook(wb,c){
+            const matrix=XLSX.utils.sheet_to_json(wb.Sheets.BangDiem,{header:1,defval:'',raw:true});
+            const idMatrix=XLSX.utils.sheet_to_json(wb.Sheets.MaDiem,{header:1,defval:'',raw:true});
+            if(!matrix||matrix.length<3||!idMatrix||idMatrix.length<3)throw Error('Bảng điểm thiếu dữ liệu hoặc thiếu sheet MaDiem.');
+            const norm=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+            const headers=matrix[0].map(norm),iSbd=headers.indexOf('sbd'),iName=headers.indexOf('hoten');
+            if(iSbd<0||iName<0||iSbd!==1||iName!==2)throw Error('Không đúng cấu trúc bảng điểm. Cần giữ nguyên các cột STT, SBD, Họ tên.');
+            if(idMatrix.length!==matrix.length)throw Error('Sheet MaDiem không khớp số dòng với BangDiem. Không có điểm nào bị thay đổi.');
+            const students=new Map((c.students||[]).map(st=>[String(st.sbd),st]));
+            const grades=new Map((state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).map(g=>[String(g.id),g]));
+            const existingKeys=new Set((state.gradeBook||[]).filter(g=>g.classId===c.id).map(gradeImportKey));
+            const seenStudents=new Set(),seenIds=new Set(),seenAdds=new Set(),updates=[],adds=[],errors=[];
+            const rowDates=matrix[1]||[];
+            for(let ri=2;ri<matrix.length;ri++){
+                const row=matrix[ri]||[],idRow=idMatrix[ri]||[];
+                const sbd=String(row[iSbd]??'').trim(),name=String(row[iName]??'').trim();
+                if(!sbd&&!name&&row.every(v=>v===''||v===null||v===undefined))continue;
+                const line=ri+1,st=students.get(sbd);
+                if(String(idRow[iSbd]??'').trim()!==sbd){errors.push('Dòng '+(ri+1)+': SBD trong sheet MaDiem không khớp.');continue;}
+                if(!st){errors.push('Dòng '+(ri+1)+': không tìm thấy SBD '+(sbd||'(trống)')+' trong lớp.');continue;}
+                if(seenStudents.has(sbd)){errors.push('Dòng '+(ri+1)+': SBD bị lặp trong bảng.');continue;}
+                seenStudents.add(sbd);
+                if(name&&name.trim().toLocaleLowerCase('vi')!==String(st.name||'').trim().toLocaleLowerCase('vi')){errors.push('Dòng '+(ri+1)+': họ tên không khớp với SBD '+sbd+'.');continue;}
+                for(let ci=3;ci<headers.length;ci++){
+                    const raw=row[ci],gradeId=String(idRow[ci]??'').trim();
+                    if(raw===''||raw===null||raw===undefined)continue;
+                    const title=String(matrix[0][ci]??'').trim(),date=gradeExcelDate(rowDates[ci]);
+                    const score=typeof raw==='string'?Number(raw.trim().replace(',','.')):Number(raw);
+                    if(!title||!date){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': cần tên bài ở dòng đầu và ngày hợp lệ ở dòng 2.');continue;}
+                    if(!Number.isFinite(score)||score<0||score>10){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': điểm phải từ 0 đến 10.');continue;}
+                    if(gradeId){
+                        const target=grades.get(gradeId);
+                        if(!target||String(target.sbd)!==sbd||String(target.title||'').trim().toLocaleLowerCase('vi')!==title.toLocaleLowerCase('vi')||gradeExcelDate(target.date)!==date){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': mã điểm không khớp học sinh, tên bài hoặc ngày.');continue;}
+                        if(seenIds.has(gradeId)){errors.push('Mã điểm '+gradeId+' bị lặp trong file.');continue;}
+                        seenIds.add(gradeId);
+                        updates.push({gradeId,sbd,title:target.title,date,oldScore:Number(target.score),score});
+                    }else{
+                        const item={classId:c.id,sbd,title,score,date},key=gradeImportKey(item);
+                        if(existingKeys.has(key)){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': đã có điểm cùng học sinh, tên bài và ngày nhưng thiếu mã điểm. Hãy tải bảng điểm mới.');continue;}
+                        if(seenAdds.has(key)){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': trùng điểm mới trong file.');continue;}
+                        seenAdds.add(key);adds.push(item);
+                    }
+                }
+            }
+            if(!updates.length&&!adds.length&&!errors.length)throw Error('Không có điểm nào được nhập. Hãy điền điểm trước khi tải lên.');
+            pendingGradeExcelImport={classId:c.id,className:c.name,updates,adds,errors};
+            const preview=[...updates.map(x=>({...x,kind:'update'})),...adds.map(x=>({...x,kind:'add'}))];
+            const modal=document.createElement('div');modal.id='grade-excel-preview';modal.className='qcard-modal';
+            modal.innerHTML='<section class="qcard-dialog"><h3>Xem trước cập nhật bảng điểm</h3><p><b>Lớp:</b> '+esc(c.name)+'</p><p><b>Thay điểm cũ:</b> '+updates.length+' · <b>Thêm điểm mới:</b> '+adds.length+' · <b>Lỗi:</b> '+errors.length+'</p><div style="max-height:38vh;overflow:auto"><table class="w-full text-xs"><thead><tr><th class="p-2">SBD</th><th class="p-2">Tên bài</th><th class="p-2">Điểm cũ → mới</th><th class="p-2">Ngày</th><th class="p-2">Loại</th></tr></thead><tbody>'+preview.slice(0,100).map(x=>'<tr><td class="p-2">'+esc(x.sbd)+'</td><td class="p-2">'+esc(x.title)+'</td><td class="p-2">'+(x.kind==='update'?esc(x.oldScore)+' → ':'— → ')+x.score+'</td><td class="p-2">'+esc(x.date)+'</td><td class="p-2">'+(x.kind==='update'?'Thay điểm':'Thêm mới')+'</td></tr>').join('')+'</tbody></table></div>'+(errors.length?'<details open><summary>'+errors.length+' dòng lỗi (không nhập)</summary><ul>'+errors.slice(0,30).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'<div class="ts-row"><button type="button" class="ts-btn" onclick="window.app.confirmGradeExcelImport()">Xác nhận cập nhật '+updates.length+' và thêm '+adds.length+' điểm</button><button type="button" class="ts-btn ts-secondary" onclick="window.app.cancelGradeExcelImport()">Hủy</button></div><p class="ts-help">Điểm trong ô có Mã điểm sẽ thay thế hoàn toàn điểm cũ. Điểm ở ô chưa có Mã điểm sẽ được thêm thành bản ghi mới. Các dòng lỗi không được nhập.</p></section>';
+            document.body.append(modal);
+            return;
         }
         async function importGradeExcel(input){
             const file=input?.files?.[0];if(!file)return;
@@ -1442,6 +1518,13 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                 const c=selectedGradeClass();
                 if(!c||!canManageClass(c.id))throw Error('Chọn lớp được phân quyền trước.');
                 const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+                if(!wb.Sheets.ThongTin)throw Error('Thiếu sheet ThongTin. Hãy tải bảng điểm mẫu mới từ phần mềm.');
+                const metaRows=XLSX.utils.sheet_to_json(wb.Sheets.ThongTin,{header:1,defval:''});
+                const metaValues=Object.fromEntries(metaRows.slice(1).map(r=>[String(r[0]||'').trim().toLowerCase(),String(r[1]||'').trim()]));
+                if(metaValues['dinh dang']==='PHANMEMGIAODUC_GRADE_TEMPLATE_V2'){
+                    if(metaValues['ma lop']!==c.id)throw Error('File Excel không đúng lớp đang chọn. Không có điểm nào bị thay đổi.');
+                    return importGradeWideWorkbook(wb,c);
+                }
                 if(!wb.Sheets.ThongTin||!wb.Sheets.NhapDiem)throw Error('Đây không phải file Excel cập nhật điểm được tải từ phần mềm. Hãy tải mẫu mới trong trang điểm.');
                 const meta=XLSX.utils.sheet_to_json(wb.Sheets.ThongTin,{header:1,defval:''});
                 const metaMap=Object.fromEntries(meta.slice(1).map(r=>[String(r[0]||'').trim().toLowerCase(),String(r[1]||'').trim()]));
@@ -3446,7 +3529,7 @@ function showMinimumScoreRetakeNotice(score,minimum){const old=$('minimum-score-
                     <a id="tch-grade-excel-download" class="ts-btn" href="#" download="Mau_nhap_diem.xls" style="text-decoration:none">Tải Excel mẫu nhập điểm</a>
                     <label class="ts-btn ts-secondary">Nhập Excel đã điền<input type="file" accept=".xlsx,.xls" hidden onchange="window.app.importGradeExcel(this)"></label>
                 </div>
-                <p class="ts-help">File mẫu có Mã điểm để cập nhật điểm cũ; giữ nguyên Mã điểm khi sửa. Có thể thêm điểm mới ở dòng chưa có Mã điểm.</p>
+                <p class="ts-help">Mỗi học sinh một dòng, mỗi bài kiểm tra một cột. Sửa điểm trực tiếp tại sheet BangDiem; không chỉnh sửa sheet MaDiem. Ô có mã điểm sẽ thay điểm cũ; ô trống có thể nhập điểm mới.</p>
                 <div id="tch-grades" class="space-y-1.5 text-xs"></div>
             </details><section class="${box}"><div class="ts-row"><h3>Bài nộp & chấm tự luận</h3><select id="ts-grade-attempt-mode" class="${input}" title="Cách chọn điểm khi học sinh làm nhiều lần" onchange="document.getElementById('ts-grade-attempt-number').hidden=this.value!=='specific'"><option value="highest">Lấy điểm cao nhất</option><option value="latest">Lấy điểm lần cuối</option><option value="specific">Chọn lượt làm</option></select><input id="ts-grade-attempt-number" class="${input}" type="number" min="1" max="1000" step="1" value="1" title="Số lượt làm cần lấy" style="width:76px" hidden>${btn('Xuất bảng điểm Excel','exportGrades()')}${btn('Chấm trắc nghiệm từ file','batchGradePanel()')}<button class="ts-btn" onclick="ScanUI.openScanner()">Quét phiếu TN Maker</button><select id="ts-grade-filter" class="${input}" onchange="TS.setFilter(this.value)"><option value="">Tất cả bài giao của lớp</option>${classAssignments.map(a=>`<option value="${a.id}" ${a.id===gradingFilter?'selected':''}>${esc(a.snapshot.title)}</option>`).join('')}</select><label class="ts-btn">Nhập bài nộp JSON<input type="file" accept=".json" hidden onchange="TS.importSubmission(this)"></label></div><div class="flex flex-wrap items-center gap-2">
 <button type="button" class="ts-btn" data-status="pending" aria-pressed="${gradingStatusFilter==="pending"}" style="${gradingStatusFilter==="pending"?"background:#fff7ed;border-color:#fdba74;color:#9a3412;":""}" onclick="TS.setStatusFilter(this.dataset.status)">Chưa chấm <strong>${counts.pending}</strong></button>
