@@ -88,7 +88,7 @@ test('keeps manual grades and excludes other classes, archived assignments, and 
  assert.equal(rows[0][4],'Bài trực tuyến');
  assert.equal(rows[2][3],8);
  assert.equal(rows[2][4],7);
- assert.equal(rows[0].length,6);
+ assert.equal(rows[0].length,7);
 });
 
 test('uses an explicit manual assignment grade when present and does not duplicate it with online attempts',()=>{
