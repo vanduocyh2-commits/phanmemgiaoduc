@@ -23,3 +23,20 @@ test('teacher-facing exam authoring labels no longer mention Azota', () => {
   assert.match(source, /function openAzotaComposer\(\)/,
     'the composer implementation must remain available');
 });
+
+test('teacher dashboard badges follow the selected month and class scope', () => {
+  assert.match(source, /function teacherMonthlyTabCounts\(\)\{/,
+    'the teacher menu must calculate period-specific counts');
+  assert.match(source, /teacherAssignments\(\)\.filter\(a=>inMonth\(a\.createdAt\|\|a\.start\|\|a\.end\)\)/,
+    'assignment counts must use the selected month');
+  assert.match(source, /teacherSubmissions\(\)\.filter\(s=>inMonth\(s\.submittedAt\|\|s\.gradedAt\)\)/,
+    'submission counts must use the selected month');
+  assert.match(source, /teacherMonthKey\(s\.submittedAt\|\|s\.gradedAt\)===month/,
+    'graded and pending totals must not include submissions from other months');
+  assert.match(source, /counts\.practice=monthAssignments\.filter\(a=>a\.lessonPractice\|\|a\.practiceSetId\|\|a\.sequenceId\|\|a\.dailySequenceId\)\.length/,
+    'the practice badge must count practice assignments for the selected month');
+  assert.match(source, /teacherMonthlyTabCounts\(\)\[k\]\?\?0/,
+    'menu badges must use the month-specific counts');
+  assert.match(source, /\},teacherScopeClassId,activeAccount\?\.username\);/,
+    'the menu counts must preserve the selected class and teacher scope');
+});
