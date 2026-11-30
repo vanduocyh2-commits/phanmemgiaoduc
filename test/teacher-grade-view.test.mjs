@@ -18,7 +18,7 @@ function harness({assignments=[],submissions=[],matrix=[]}={}){
   gradingFilter:'',
   teacherAssignments:()=>assignments,
   teacherSubmissions:()=>submissions,
-  buildGradeWideTemplate:()=>[['BangDiem',matrix]],
+  buildGradeWideTemplate:()=>{const value=[['BangDiem',matrix]];value.columnKeys=['manual:kiem tra 1|02/10/2026'];return value;},
   esc:value=>String(value??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
  };
  vm.createContext(sandbox);
