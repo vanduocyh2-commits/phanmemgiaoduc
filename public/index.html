@@ -4480,9 +4480,25 @@ function saveMixed(){if(!mixedVariants.length)return;const existing=new Set(scop
    const p=ex.presentation||{},classroom=cur?state.classes.find(c=>c.id===cur.cid):null,student=cur?classroom?.students.find(s=>s.sbd===cur.sbd):null;
    return `<article class="exam-paper"><header class="exam-paper-header"><div class="exam-paper-unit"><b>TRUNG TÂM DẠY HỌC<br>LỚP TOÁN THẦY ĐƯỢC</b><span class="exam-header-rule"></span><small>(Đề thi có <span class="word-num-pages">1</span> trang)</small></div><div class="exam-paper-title"><h1>${esc(ex.title||'ĐỀ KIỂM TRA')}</h1><p>NĂM HỌC: ${esc(p.schoolYear||'2026 – 2027')}</p><h2>MÔN: ${esc(ex.subject||'Toán')} – Lớp ${esc(ex.grade||'')}</h2><p class="exam-duration"><em>Thời gian làm bài: ${Number(ex.duration)||45} phút<br>(không kể thời gian phát đề)</em></p></div></header><div class="exam-candidate"><div><p>Họ và tên: <b>${interactive?esc(student?.name||''):''}</b><span class="exam-dots"></span> &nbsp; Số báo danh: <b>${interactive?esc(cur?.sbd||''):''}</b><span class="exam-dots short"></span></p></div><aside class="exam-code">Mã đề <strong>${esc(ex.code||p.code||'0102')}</strong></aside></div>${p.instructions?`<div class="exam-instructions">${MathBridge.format(p.instructions)}</div>`:''}${(ex.sourceQuestionContent?ex.sourceIntro:ex.content)?`<div class="exam-introduction">${cleanExamIntroHTML(ex.sourceQuestionContent?ex.sourceIntro:ex.content)}</div>`:''}${paperSections(ex,interactive,answers)}<footer class="exam-paper-footer"><b>-------------------- HẾT --------------------</b><p>Thí sinh kiểm tra lại bài làm trước khi nộp.</p></footer></article>`;
  }
- function preview(){capture();revealEditor('ts-preview');const ex={...draft,questions:questionDraft};$('ts-preview').innerHTML=`<section class="exam-preview-shell"><div class="exam-preview-toolbar"><b>Bản xem học sinh · Khổ A4</b><div>${btn('In / Lưu PDF','printExamPreview()')}${btn('Đóng xem trước','closeExamPreview()')}</div></div><p class="exam-preview-caption">Bản trình bày của trung tâm. Không phải đề thi chính thức của Bộ Giáo dục và Đào tạo.</p>${attachmentView(draft.attachment)}${paperHTML(ex)}</section>`;$('ts-preview').scrollIntoView?.({behavior:'smooth',block:'start'});}
+ function preview(){capture();revealEditor('ts-preview');const ex={...draft,questions:questionDraft};$('ts-preview').innerHTML=`<section class="exam-preview-shell"><div class="exam-preview-toolbar"><b>Bản xem học sinh · Khổ A4</b><div>${btn('Tải file Word (.docx)','downloadExamPreviewWord()')}${btn('In / Lưu PDF','printExamPreview()')}${btn('Đóng xem trước','closeExamPreview()')}</div></div><p class="exam-preview-caption">Bản trình bày của trung tâm. Không phải đề thi chính thức của Bộ Giáo dục và Đào tạo.</p>${attachmentView(draft.attachment)}${paperHTML(ex)}</section>`;$('ts-preview').scrollIntoView?.({behavior:'smooth',block:'start'});}
  function closeExamPreview(){$('ts-preview').innerHTML='';}
- function printExamPreview(){if(!$('ts-preview')?.innerHTML)return;document.body.classList.add('printing-exam');const cleanup=()=>document.body.classList.remove('printing-exam');window.addEventListener('afterprint',cleanup,{once:true});window.print();}
+ async function downloadExamPreviewWord(){
+ if(!$('ts-preview')?.innerHTML)return toast('Chưa có bản xem trước để tải.');
+ try{
+  if(!window.WordDocxExport||typeof window.WordDocxExport.createWordDocx!=='function')throw Error('Bộ xuất Word chưa tải xong. Hãy tải lại trang rồi thử.');
+  capture();
+  const ex={...copy(draft),questions:copy(questionDraft)};
+  const html=stripRepeatedExamMetadataFromWord(paperHTML(ex,false));
+  const result=await window.WordDocxExport.createWordDocx(html,{title:draft.title||'Đề thi'});
+  const safeName=String(draft.title||'de-thi').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'de-thi';
+  const url=URL.createObjectURL(result.blob),link=document.createElement('a');
+  link.href=url;link.download=safeName+'.docx';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const note=result.warnings?.length?' · Lưu ý: '+result.warnings.join('; '):'';
+  toast('Đã tạo file Word '+safeName+'.docx · '+result.formulaCount+' công thức Word Equation'+(result.imageCount?' · '+result.imageCount+' hình':'')+note);
+ }catch(error){console.error('Download preview DOCX failed',error);toast('Không tải được file Word: '+(error?.message||error));}
+}
+function printExamPreview(){if(!$('ts-preview')?.innerHTML)return;document.body.classList.add('printing-exam');const cleanup=()=>document.body.classList.remove('printing-exam');window.addEventListener('afterprint',cleanup,{once:true});window.print();}
 
  let cardSelection=null,formulaTarget=null,formulaRange=null;
  function setQuestionEditor(mode){if(!['visual','raw'].includes(mode))return;readQuestions();draft.questionEditor=mode;renderQuestions();capture();}
