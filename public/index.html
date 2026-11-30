@@ -1272,7 +1272,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
             if($('tch-grades')){
                 $('teacher-class-ranking')?.remove();
                 $('tch-grades').insertAdjacentHTML('afterend','<div id="teacher-class-ranking">'+rankingHTML(c)+'</div>');
-                $('tch-grades').innerHTML = c ? '<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><div class="border-b bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">BẢNG ĐIỂM LỚP '+esc(c.name)+' · Mỗi học sinh một dòng</div>'+teacherGradeTableHTML(c)+'</div>' : '<p class="text-slate-400">Chọn lớp để xem bảng điểm.</p>' '<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><div class="border-b bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">BẢNG ĐIỂM LỚP '+esc(c.name)+' · Mỗi học sinh một dòng</div>'+teacherGradeTableHTML(c)+'</div>'+gradeDetails : '<p class="text-slate-400">Chọn lớp để xem bảng điểm.</p>';
+                $('tch-grades').innerHTML = c ? '<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><div class="border-b bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">BẢNG ĐIỂM LỚP '+esc(c.name)+' · Mỗi học sinh một dòng</div>'+teacherGradeTableHTML(c)+'</div>' : '<p class="text-slate-400">Chọn lớp để xem bảng điểm.</p>';
             }
         }
 
