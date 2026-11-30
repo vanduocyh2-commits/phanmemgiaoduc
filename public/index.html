@@ -1908,7 +1908,7 @@ const TS = (() => {
   for(const c of classes)for(const student of (c.students||[]))for(const record of (student.attendanceRecords||[])){
    if(record?.date&&teacherMonthKey(record.date)===month)sessions.add(String(record.date)+'|'+String(record.session||'1'));
   }
-  const submissions=(state.learningSubmissions||[]).filter(s=>classIds.has(s.classId)&&teacherMonthKey(s.submittedAt)===month&&canManageAssignment(state.assignments.find(a=>a.id===s.assignmentId)));
+  const submissions=(state.learningSubmissions||[]).filter(s=>classIds.has(s.classId)&&canManageAssignment(state.assignments.find(a=>a.id===s.assignmentId)));
   const graded=submissions.filter(s=>s.status==='graded').length;
   return {month:Number(month.slice(5,7)),attendance:sessions.size,graded,pending:submissions.length-graded};
  }
