@@ -112,12 +112,12 @@ test('grade table connects only existing manual grade cells to the inline editor
  assert.match(output,/ondblclick="window\.app\.beginInlineGradeEdit\(this\.dataset\.gradeId,this\)"/);
  assert.match(output,/data-grade-id="g1"/);
  assert.match(output,/Nhấp đúp vào ô điểm để sửa trực tiếp/);
- assert.match(output,/window\\.app\\.deleteGrade/);
+ assert.ok(output.includes('window.app.deleteGrade'));
 });
 
 test('duplicate detail list below the table is removed while deletion stays available inside each grade cell',()=>{
  assert.doesNotMatch(teacherRender,/gradeDetails|Chi tiết sửa \/ xóa điểm đã nhập/);
  const h=makeHarness(),output=h.table();
  assert.match(output,/Xóa điểm này/);
- assert.match(output,/window\\.app\\.deleteGrade/);
+ assert.ok(output.includes('window.app.deleteGrade'));
 });
