@@ -1407,8 +1407,9 @@ const attSel = (c,s) => attendanceSelector(c,s);
             const assignmentById=new Map(assignments.map(a=>[String(a.id),a]));
             const manualGrades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
             const columns=[],columnByKey=new Map();
+            const normalizeGradeDate=value=>{const raw=String(value??'').trim();const iso=raw.match(/^(\\d{4}-\\d{2}-\\d{2})T/);return gradeExcelDate(iso?iso[1]:value);};
             const addColumn=(key,title,date,kind)=>{
-                title=String(title||'').trim();date=gradeExcelDate(date);
+                title=String(title||'').trim();date=normalizeGradeDate(date);
                 if(!title||!date)return null;
                 if(!columnByKey.has(key)){
                     const col={key,title,date,kind};
@@ -1421,7 +1422,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 const assignment=assignmentId?assignmentById.get(assignmentId):null;
                 const title=assignment?(assignment.snapshot?.title||assignment.note||g.title):g.title;
                 const date=assignment?(assignment.createdAt||assignment.start||assignment.end||g.date):g.date;
-                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(date);
+                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+normalizeGradeDate(date);
                 addColumn(key,title,date,assignment?'assignment':'manual');
             }
             const onlineByCell=new Map();
