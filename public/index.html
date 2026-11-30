@@ -1406,10 +1406,10 @@ const attSel = (c,s) => attendanceSelector(c,s);
             // Dùng cùng cấu trúc nhận diện với bộ nhập điểm: mã điểm cho bản ghi cũ.
             const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)','Mã điểm']];
             (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date),String(g.id)]));
-            (c.students||[]).forEach(st=>rows.push([st.sbd,st.name,'','','','']));
+            // Chỉ xuất các đầu điểm đã có; không thêm danh sách học sinh trống vào file cập nhật.
             const blob=gradeXlsxBlob([
                 ['NhapDiem',rows],
-                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa cột Điểm ở dòng đã có Mã điểm để cập nhật đúng điểm cũ. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm. Dòng học sinh chưa có Mã điểm sẽ được thêm thành điểm mới khi nhập đủ thông tin.']]]
+                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa cột Điểm ở dòng đã có Mã điểm để cập nhật đúng điểm cũ. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm. File chỉ chứa các điểm đã có; sửa cột Điểm và giữ nguyên Mã điểm để thay thế.']]]
             ]);
             if(gradeExcelDownloadUrl)URL.revokeObjectURL(gradeExcelDownloadUrl);
             gradeExcelDownloadUrl=URL.createObjectURL(blob);
@@ -1423,11 +1423,11 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             if(!c||!canManageClass(c.id))return toast('Chọn lớp được phân quyền trước.');
             const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)','Mã điểm']];
             (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date),String(g.id)]));
-            (c.students||[]).forEach(st=>rows.push([st.sbd,st.name,'','','','']));
+            // Chỉ xuất các đầu điểm đã có; không thêm danh sách học sinh trống vào file cập nhật.
             const filename='Mau_nhap_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_');
             downloadGradeXmlWorkbook(filename,[
                 ['NhapDiem',rows],
-                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa trực tiếp cột Điểm. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm để thay đúng điểm cũ. Dòng học sinh chưa có Mã điểm sẽ được thêm thành điểm mới khi nhập đủ thông tin.']]]
+                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa trực tiếp cột Điểm. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm để thay đúng điểm cũ. File chỉ chứa các điểm đã có; sửa cột Điểm và giữ nguyên Mã điểm để thay thế.']]]
             ]);
             toast('Đã tạo file Excel cập nhật điểm. Sửa cột Điểm rồi tải lại đúng file này.');
         }
