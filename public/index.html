@@ -1408,7 +1408,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
             const manualGrades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
             const columns=[],columnByKey=new Map();
             const hiddenColumns=new Set((state.gradeBookHiddenColumns||[]).filter(x=>x&&x.classId===c.id).map(x=>String(x.key)));
-            const normalizeGradeDate=value=>{const raw=String(value??'').trim();const iso=raw.match(/^(\\d{4}-\\d{2}-\\d{2})T/);return gradeExcelDate(iso?iso[1]:value);};
+            const normalizeGradeDate=value=>{const raw=String(value??'').trim();const iso=raw.match(/^(\d{4}-\d{2}-\d{2})T/);return gradeExcelDate(iso?iso[1]:value);};
             const addColumn=(key,title,date,kind)=>{
                 title=String(title||'').trim();date=normalizeGradeDate(date);
                 if(!title||!date||hiddenColumns.has(key))return null;
@@ -1494,7 +1494,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
  const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
  const colWidths=headers.map((_,i)=>i===0?'70px':i===1?'120px':i===2?'240px':'130px');
  const cols='<colgroup>'+colWidths.map(width=>'<col style="width:'+width+';min-width:'+width+'">').join('')+'</colgroup>';
- const columnKeys=(buildGradeWideTemplate(c)[0]?.[1]?.[0]||[]).slice(3,-2).map((_,i)=>{const assignment=(state.assignments||[]).find(a=>a.classId===c.id&&!a.archivedAt&&String(a.snapshot?.title||a.note||'').trim()===String(headers[i+3]||'').trim()&&gradeExcelDate(a.createdAt||a.start||a.end)===gradeExcelDate(dates[i+3]));return assignment?'assignment:'+String(assignment.id):'manual:'+String(headers[i+3]||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(dates[i+3]);});
+ const columnKeys=template.columnKeys||[];
  const body=rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>{
   if(col<3)return '<td class="'+cellClass+(col===2?' text-left':' text-center')+' font-medium">'+valueHTML(value)+'</td>';
   const gradeId=String(idRows[index+2]?.[col]??'').trim();
