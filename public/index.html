@@ -1543,7 +1543,7 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                 const metaRows=XLSX.utils.sheet_to_json(wb.Sheets.ThongTin,{header:1,defval:''});
                 const metaValues=Object.fromEntries(metaRows.slice(1).map(r=>[String(r[0]||'').trim().toLowerCase(),String(r[1]||'').trim()]));
                 if(metaValues['dinh dang']==='PHANMEMGIAODUC_GRADE_TEMPLATE_V2'){
-                    const normalizeClassName=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+                    const normalizeClassName=v=>String(v||'').normalize('NFD').replace(/\\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(?:lop|khoi|class|grade)+/,'');
                     const fileClassId=String(metaValues['ma lop']||'').trim();
                     const fileClassName=normalizeClassName(metaValues['ten lop']);
                     const selectedClassName=normalizeClassName(c.name);
