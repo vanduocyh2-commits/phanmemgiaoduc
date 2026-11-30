@@ -1461,7 +1461,7 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             const matrix=XLSX.utils.sheet_to_json(wb.Sheets.BangDiem,{header:1,defval:'',raw:true});
             const idMatrix=XLSX.utils.sheet_to_json(wb.Sheets.MaDiem,{header:1,defval:'',raw:true});
             if(!matrix||matrix.length<3||!idMatrix||idMatrix.length<3)throw Error('Bảng điểm thiếu dữ liệu hoặc thiếu sheet MaDiem.');
-            const norm=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+            const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
             const headers=matrix[0].map(norm),iSbd=headers.indexOf('sbd'),iName=headers.indexOf('hoten');
             if(iSbd<0||iName<0||iSbd!==1||iName!==2)throw Error('Không đúng cấu trúc bảng điểm. Cần giữ nguyên các cột STT, SBD, Họ tên.');
             if(idMatrix.length!==matrix.length)throw Error('Sheet MaDiem không khớp số dòng với BangDiem. Không có điểm nào bị thay đổi.');
