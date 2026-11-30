@@ -38,7 +38,8 @@ test('deleting an online assessment column hides it from the gradebook but prese
  const h=harness();
  h.sandbox.removeColumn('c1','assignment:a1','Bài trùng tên');
  assert.equal(h.state.gradeBookHiddenColumns.length,1);
- assert.equal(h.state.gradeBookHiddenColumns[0].classId,'c1');\n assert.equal(h.state.gradeBookHiddenColumns[0].key,'assignment:a1');
+ assert.equal(h.state.gradeBookHiddenColumns[0].classId,'c1');
+ assert.equal(h.state.gradeBookHiddenColumns[0].key,'assignment:a1');
  assert.equal(h.state.gradeBook.some(g=>g.id==='learning_sub1'),false);
  assert.equal(h.state.learningSubmissions.length,1);
  assert.equal(h.state.assignments.length,1);
