@@ -1403,30 +1403,72 @@ const attSel = (c,s) => attendanceSelector(c,s);
         let gradeExcelDownloadUrl='';
         function buildGradeWideTemplate(c){
             const roster=[...(c.students||[])];
-            const grades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_'));
+            const assignments=(state.assignments||[]).filter(a=>a.classId===c.id&&!a.archivedAt);
+            const assignmentById=new Map(assignments.map(a=>[String(a.id),a]));
+            const manualGrades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
             const columns=[],columnByKey=new Map();
-            for(const g of grades){
-                const date=gradeExcelDate(g.date),title=String(g.title||'').trim();
-                if(!title||!date)continue;
-                const key=title.toLocaleLowerCase('vi')+'|'+date;
-                if(!columnByKey.has(key)){const col={title,date,key};columnByKey.set(key,col);columns.push(col);}
+            const addColumn=(key,title,date,kind)=>{
+                title=String(title||'').trim();date=gradeExcelDate(date);
+                if(!title||!date)return null;
+                if(!columnByKey.has(key)){
+                    const col={key,title,date,kind};
+                    columnByKey.set(key,col);columns.push(col);
+                }
+                return columnByKey.get(key);
+            };
+            for(const g of manualGrades){
+                const assignmentId=String(g.assignmentId||'').trim();
+                const assignment=assignmentId?assignmentById.get(assignmentId):null;
+                const title=assignment?(assignment.snapshot?.title||assignment.note||g.title):g.title;
+                const date=assignment?(assignment.createdAt||assignment.start||assignment.end||g.date):g.date;
+                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(date);
+                addColumn(key,title,date,assignment?'assignment':'manual');
             }
-            columns.sort((a,b)=>a.title.localeCompare(b.title,'vi')||a.date.localeCompare(b.date));
+            const onlineByCell=new Map();
+            for(const sub of (state.learningSubmissions||[])){
+                if(sub.classId!==c.id||sub.status!=='graded')continue;
+                const assignment=assignmentById.get(String(sub.assignmentId||''));
+                if(!assignment)continue;
+                const score=Number(sub.score);
+                if(sub.score===''||sub.score===null||sub.score===undefined||!Number.isFinite(score)||score<0||score>10)continue;
+                const title=assignment.snapshot?.title||assignment.note||'Bài trực tuyến';
+                const date=assignment.createdAt||assignment.start||assignment.end||sub.gradedAt||sub.submittedAt;
+                const col=addColumn('assignment:'+String(assignment.id),title,date,'assignment');
+                if(!col)continue;
+                const key=String(sub.sbd)+'|'+col.key;
+                const previous=onlineByCell.get(key);
+                if(!previous||score>previous.score)onlineByCell.set(key,{score,submission:sub});
+            }
+            columns.sort((a,b)=>a.title.localeCompare(b.title,'vi')||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
             const header=['STT','SBD','Họ tên',...columns.map(x=>x.title),'Bài mới 1','Bài mới 2'];
             const dates=['Ngày','','',...columns.map(x=>x.date),'',''];
             const scoreRows=[header,dates],idRows=[header,dates];
             const gradeByCell=new Map();
-            for(const g of grades){
-                const key=String(g.sbd)+'|'+String(g.title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(g.date);
-                if(!gradeByCell.has(key))gradeByCell.set(key,g);
+            for(const g of manualGrades){
+                const assignmentId=String(g.assignmentId||'').trim();
+                const assignment=assignmentId?assignmentById.get(assignmentId):null;
+                const title=assignment?(assignment.snapshot?.title||assignment.note||g.title):g.title;
+                const date=assignment?(assignment.createdAt||assignment.start||assignment.end||g.date):g.date;
+                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(date);
+                const cellKey=String(g.sbd)+'|'+key;
+                const score=Number(g.score),previous=gradeByCell.get(cellKey);
+                if(g.score!==''&&g.score!==null&&g.score!==undefined&&Number.isFinite(score)&&score>=0&&score<=10&&(!previous||score>previous.score)){
+                    gradeByCell.set(cellKey,{score,id:String(g.id||'')});
+                }
             }
             roster.forEach((st,index)=>{
                 const scores=[index+1,String(st.sbd??''),String(st.name??'')];
                 const ids=[index+1,String(st.sbd??''),String(st.name??'')];
                 for(const col of columns){
-                    const g=gradeByCell.get(String(st.sbd)+'|'+col.title.toLocaleLowerCase('vi')+'|'+col.date);
-                    scores.push(g&&Number.isFinite(Number(g.score))?Number(g.score):'');
-                    ids.push(g?String(g.id):'');
+                    const key=String(st.sbd)+'|'+col.key;
+                    const manual=gradeByCell.get(key),online=onlineByCell.get(key);
+                    if(manual){
+                        scores.push(manual.score);ids.push(manual.id);
+                    }else if(online){
+                        scores.push(online.score);ids.push('learning_assignment_'+String(online.submission.assignmentId));
+                    }else{
+                        scores.push('');ids.push('');
+                    }
                 }
                 scores.push('','');ids.push('','');
                 scoreRows.push(scores);idRows.push(ids);
@@ -1437,7 +1479,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 ['ThongTin',[
                     ['Ma lop',c.id],['Ten lop',c.name],
                     ['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V2'],
-                    ['Huong dan','Nhap diem tai sheet BangDiem. Moi hoc sinh mot dong; moi bai kiem tra mot cot. Dong 2 la ngay kiem tra. Khong sua sheet MaDiem. Diem o o co ma diem se thay diem cu, ke ca diem moi thap hon. O trong co the nhap diem moi; cot Bai moi co the doi ten va nhap ngay tai dong 2. Khong xoa SBD va ho ten.']
+                    ['Huong dan','Nhap diem tai sheet BangDiem. Moi hoc sinh mot dong; moi bai kiem tra mot cot. Dong 2 la ngay kiem tra. Khong sua sheet MaDiem. Diem o o co ma diem se thay diem cu, ke ca diem moi thap hon. O trong co the nhap diem moi; cot Bai moi co the doi ten va nhap ngay tai dong 2. Khong xoa SBD va ho ten. Diem bài trực tuyến hiển thị theo điểm cao nhất trong các lượt đã chấm; sửa điểm bài trực tuyến tại phần Bài nộp & chấm tự luận.']
                 ]]
             ];
         }
