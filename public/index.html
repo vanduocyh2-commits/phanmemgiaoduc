@@ -1551,6 +1551,13 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                     const score=typeof raw==='string'?Number(raw.trim().replace(',','.')):Number(raw);
                     if(!title||!date){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': cần tên bài ở dòng đầu và ngày hợp lệ ở dòng 2.');continue;}
                     if(!Number.isFinite(score)||score<0||score>10){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': điểm phải từ 0 đến 10.');continue;}
+                    if(gradeId.startsWith('learning_assignment_')){
+                        const assignmentId=gradeId.slice('learning_assignment_'.length);
+                        const attempts=(state.learningSubmissions||[]).filter(sub=>sub.classId===c.id&&String(sub.sbd)===sbd&&String(sub.assignmentId)===assignmentId&&sub.status==='graded');
+                        const highest=attempts.reduce((best,sub)=>!best||Number(sub.score)>Number(best.score)?sub:best,null);
+                        if(!highest||Number(highest.score)!==score)errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': điểm bài trực tuyến chỉ được chỉnh sửa tại phần Bài nộp & chấm tự luận.');
+                        continue;
+                    }
                     if(gradeId){
                         const target=grades.get(gradeId);
                         if(!target||String(target.sbd)!==sbd||String(target.title||'').trim().toLocaleLowerCase('vi')!==title.toLocaleLowerCase('vi')||gradeExcelDate(target.date)!==date){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': mã điểm không khớp học sinh, tên bài hoặc ngày.');continue;}
