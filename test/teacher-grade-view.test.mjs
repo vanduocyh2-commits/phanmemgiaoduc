@@ -56,7 +56,7 @@ test('on-screen grade table uses the same wide roster matrix: one student per ro
  ];
  const h=harness({matrix});
  const htmlTable=h.api.teacherGradeTableHTML({id:'c1'});
- assert.match(htmlTable,/<th[^>]*>Kiểm tra 1<\/th>/);
+ assert.match(htmlTable,/<div>Kiểm tra 1<\/div><button[^>]*>Xóa cột ×<\/button>/);
  assert.match(htmlTable,/<th[^>]*>02\/10\/2026<\/th>/);
  assert.match(htmlTable,/<td[^>]*>An<\/td>/);
  assert.match(htmlTable,/<td[^>]*>8<\/td>/);
