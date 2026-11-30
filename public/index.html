@@ -1727,8 +1727,13 @@ function editGrade(id) {
             return Number.isFinite(d.getTime())?d:null;
         }
         function portalProgressDashboardHTML(c,s,role){
-            const records=(s.attendanceRecords||[]),grades=(state.gradeBook||[]),submissions=(state.learningSubmissions||[]),assignments=(state.assignments||[]);
-            const dateValues=[...records.map(x=>x.date),...grades.filter(x=>x.classId===c.id&&x.sbd===s.sbd).map(x=>x.date),...submissions.filter(x=>x.classId===c.id&&x.sbd===s.sbd).map(x=>x.gradedAt||x.submittedAt)].filter(Boolean);
+            const records=(s.attendanceRecords||[]),allGrades=(state.gradeBook||[]),allSubmissions=(state.learningSubmissions||[]),allAssignments=(state.assignments||[]);
+            // Student/parent portals only receive scores for assignments explicitly released by the teacher.
+            const assignments=allAssignments.filter(a=>a.classId===c.id&&a.allowViewScore===true);
+            const visibleAssignmentIds=new Set(assignments.map(a=>String(a.id)));
+            const grades=allGrades.filter(g=>g.classId===c.id&&g.sbd===s.sbd&&(!g.assignmentId||visibleAssignmentIds.has(String(g.assignmentId)))&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
+            const submissions=allSubmissions.filter(sub=>sub.classId===c.id&&sub.sbd===s.sbd&&visibleAssignmentIds.has(String(sub.assignmentId)));
+            const dateValues=[...records.map(x=>x.date),...grades.map(x=>x.date),...submissions.map(x=>x.gradedAt||x.submittedAt)].filter(Boolean);
             const monthKeys=[...new Set(dateValues.map(v=>{const d=portalDashboardDate(v);return d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):null;}).filter(Boolean))].sort().reverse();
             const now=new Date(),schoolYear=now.getMonth()>=8?now.getFullYear():now.getFullYear()-1;
             const schoolYears=[...new Set([...dateValues.map(v=>{const d=portalDashboardDate(v);return d?(d.getMonth()>=8?d.getFullYear():d.getFullYear()-1):null;}),schoolYear].filter(Number.isFinite))].sort((a,b)=>b-a);
@@ -1770,8 +1775,12 @@ function editGrade(id) {
             const role = state.sessionRole, el = $(role + '-view'); if(!el)return;if(onlineMember?.pendingAdmission){el.innerHTML='<section class="bg-white p-5 rounded-2xl border"><h2 class="font-bold">Hồ sơ đăng ký · Lớp chờ</h2><p>Học sinh chưa vào danh sách lớp chính thức. Sau khi được chấp nhận và phân lớp, hệ thống sẽ hiển thị lớp và SBD tại đây.</p><p>Tên hồ sơ: <b>'+esc(onlineMember.applicantUsername||'')+'</b></p></section>'+enrollmentPortalHTML();return;}if(!cur)return;
             const { c, s } = find(cur.cid, cur.sbd);
             if (!s) { el.innerHTML = `<div class="${'bg-white p-5 rounded-2xl border'} text-sm">Không tìm thấy dữ liệu học sinh (có thể đã bị xóa).</div>`; return; }
-            const gs = state.gradeBook.filter(g => g.classId === c.id && g.sbd === s.sbd);
-            const weightedOverview=buildWeightedGradeRows({classRecord:c,assignments:state.assignments||[],submissions:state.learningSubmissions||[],grades:state.gradeBook||[]}).find(x=>x.s.sbd===s.sbd);
+            // Chỉ công bố điểm của bài mà giáo viên đã bật "Cho xem điểm".
+            const portalVisibleAssignments=(state.assignments||[]).filter(a=>a.classId===c.id&&a.allowViewScore===true);
+            const portalVisibleAssignmentIds=new Set(portalVisibleAssignments.map(a=>String(a.id)));
+            const gs=(state.gradeBook||[]).filter(g=>g.classId===c.id&&g.sbd===s.sbd&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_')&&(!g.assignmentId||portalVisibleAssignmentIds.has(String(g.assignmentId))));
+            const portalVisibleSubmissions=(state.learningSubmissions||[]).filter(sub=>sub.classId===c.id&&sub.sbd===s.sbd&&portalVisibleAssignmentIds.has(String(sub.assignmentId)));
+            const weightedOverview=buildWeightedGradeRows({classRecord:c,assignments:portalVisibleAssignments,submissions:portalVisibleSubmissions,grades:gs}).find(x=>x.s.sbd===s.sbd);
             const avg=weightedOverview?.finalScore===null||weightedOverview?.finalScore===undefined?'Chưa đủ dữ liệu':Number(weightedOverview.finalScore).toFixed(2);
             const todayKey=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});
             const todayAttendance=(s.attendanceRecords||[]).filter(r=>r.date===todayKey).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
