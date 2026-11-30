@@ -18,7 +18,7 @@ function harness({assignments=[],submissions=[],matrix=[]}={}){
   gradingFilter:'',
   teacherAssignments:()=>assignments,
   teacherSubmissions:()=>submissions,
-  buildGradeWideTemplate:()=>[['BangDiem',matrix]],
+  buildGradeWideTemplate:()=>{const value=[['BangDiem',matrix]];value.columnKeys=['manual:kiem tra 1|02/10/2026'];return value;},
   esc:value=>String(value??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
  };
  vm.createContext(sandbox);
@@ -56,7 +56,7 @@ test('on-screen grade table uses the same wide roster matrix: one student per ro
  ];
  const h=harness({matrix});
  const htmlTable=h.api.teacherGradeTableHTML({id:'c1'});
- assert.match(htmlTable,/<th[^>]*>Kiểm tra 1<\/th>/);
+ assert.match(htmlTable,/<div>Kiểm tra 1<\/div><button[^>]*>Xóa cột ×<\/button>/);
  assert.match(htmlTable,/<th[^>]*>02\/10\/2026<\/th>/);
  assert.match(htmlTable,/<td[^>]*>An<\/td>/);
  assert.match(htmlTable,/<td[^>]*>8<\/td>/);

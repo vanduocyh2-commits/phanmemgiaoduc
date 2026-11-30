@@ -1403,53 +1403,100 @@ const attSel = (c,s) => attendanceSelector(c,s);
         let gradeExcelDownloadUrl='';
         function buildGradeWideTemplate(c){
             const roster=[...(c.students||[])];
-            const grades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_'));
+            const assignments=(state.assignments||[]).filter(a=>a.classId===c.id&&!a.archivedAt);
+            const assignmentById=new Map(assignments.map(a=>[String(a.id),a]));
+            const manualGrades=(state.gradeBook||[]).filter(g=>g.classId===c.id&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
             const columns=[],columnByKey=new Map();
-            for(const g of grades){
-                const date=gradeExcelDate(g.date),title=String(g.title||'').trim();
-                if(!title||!date)continue;
-                const key=title.toLocaleLowerCase('vi')+'|'+date;
-                if(!columnByKey.has(key)){const col={title,date,key};columnByKey.set(key,col);columns.push(col);}
+            const hiddenColumns=new Set((state.gradeBookHiddenColumns||[]).filter(x=>x&&x.classId===c.id).map(x=>String(x.key)));
+            const normalizeGradeDate=value=>{const raw=String(value??'').trim();const iso=raw.match(/^(\d{4}-\d{2}-\d{2})T/);return gradeExcelDate(iso?iso[1]:value);};
+            const addColumn=(key,title,date,kind)=>{
+                title=String(title||'').trim();date=normalizeGradeDate(date);
+                if(!title||!date||hiddenColumns.has(key))return null;
+                if(!columnByKey.has(key)){
+                    const col={key,title,date,kind};
+                    columnByKey.set(key,col);columns.push(col);
+                }
+                return columnByKey.get(key);
+            };
+            for(const g of manualGrades){
+                const assignmentId=String(g.assignmentId||'').trim();
+                const assignment=assignmentId?assignmentById.get(assignmentId):null;
+                const title=assignment?(assignment.snapshot?.title||assignment.note||g.title):g.title;
+                const date=assignment?(assignment.createdAt||assignment.start||assignment.end||g.date):g.date;
+                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+normalizeGradeDate(date);
+                addColumn(key,title,date,assignment?'assignment':'manual');
             }
-            columns.sort((a,b)=>a.title.localeCompare(b.title,'vi')||a.date.localeCompare(b.date));
+            const onlineByCell=new Map();
+            for(const sub of (state.learningSubmissions||[])){
+                if(sub.classId!==c.id||sub.status!=='graded')continue;
+                const assignment=assignmentById.get(String(sub.assignmentId||''));
+                if(!assignment)continue;
+                const score=Number(sub.score);
+                if(sub.score===''||sub.score===null||sub.score===undefined||!Number.isFinite(score)||score<0||score>10)continue;
+                const title=assignment.snapshot?.title||assignment.note||'Bài trực tuyến';
+                const date=assignment.createdAt||assignment.start||assignment.end||sub.gradedAt||sub.submittedAt;
+                const col=addColumn('assignment:'+String(assignment.id),title,date,'assignment');
+                if(!col)continue;
+                const key=String(sub.sbd)+'|'+col.key;
+                const previous=onlineByCell.get(key);
+                if(!previous||score>previous.score)onlineByCell.set(key,{score,submission:sub});
+            }
+            columns.sort((a,b)=>a.title.localeCompare(b.title,'vi')||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
             const header=['STT','SBD','Họ tên',...columns.map(x=>x.title),'Bài mới 1','Bài mới 2'];
             const dates=['Ngày','','',...columns.map(x=>x.date),'',''];
             const scoreRows=[header,dates],idRows=[header,dates];
             const gradeByCell=new Map();
-            for(const g of grades){
-                const key=String(g.sbd)+'|'+String(g.title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(g.date);
-                if(!gradeByCell.has(key))gradeByCell.set(key,g);
+            for(const g of manualGrades){
+                const assignmentId=String(g.assignmentId||'').trim();
+                const assignment=assignmentId?assignmentById.get(assignmentId):null;
+                const title=assignment?(assignment.snapshot?.title||assignment.note||g.title):g.title;
+                const date=assignment?(assignment.createdAt||assignment.start||assignment.end||g.date):g.date;
+                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+normalizeGradeDate(date);
+                const cellKey=String(g.sbd)+'|'+key;
+                const score=Number(g.score),previous=gradeByCell.get(cellKey);
+                if(g.score!==''&&g.score!==null&&g.score!==undefined&&Number.isFinite(score)&&score>=0&&score<=10&&(!previous||score>previous.score)){
+                    gradeByCell.set(cellKey,{score,id:String(g.id||'')});
+                }
             }
             roster.forEach((st,index)=>{
                 const scores=[index+1,String(st.sbd??''),String(st.name??'')];
                 const ids=[index+1,String(st.sbd??''),String(st.name??'')];
                 for(const col of columns){
-                    const g=gradeByCell.get(String(st.sbd)+'|'+col.title.toLocaleLowerCase('vi')+'|'+col.date);
-                    scores.push(g&&Number.isFinite(Number(g.score))?Number(g.score):'');
-                    ids.push(g?String(g.id):'');
+                    const key=String(st.sbd)+'|'+col.key;
+                    const manual=gradeByCell.get(key),online=onlineByCell.get(key);
+                    if(manual){
+                        scores.push(manual.score);ids.push(manual.id);
+                    }else if(online){
+                        scores.push(online.score);ids.push('learning_assignment_'+String(online.submission.assignmentId));
+                    }else{
+                        scores.push('');ids.push('');
+                    }
                 }
                 scores.push('','');ids.push('','');
                 scoreRows.push(scores);idRows.push(ids);
             });
-            return [
+            const result=[
                 ['BangDiem',scoreRows],
                 ['MaDiem',idRows],
                 ['ThongTin',[
                     ['Ma lop',c.id],['Ten lop',c.name],
                     ['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V2'],
-                    ['Huong dan','Nhap diem tai sheet BangDiem. Moi hoc sinh mot dong; moi bai kiem tra mot cot. Dong 2 la ngay kiem tra. Khong sua sheet MaDiem. Diem o o co ma diem se thay diem cu, ke ca diem moi thap hon. O trong co the nhap diem moi; cot Bai moi co the doi ten va nhap ngay tai dong 2. Khong xoa SBD va ho ten.']
+                    ['Huong dan','Nhap diem tai sheet BangDiem. Moi hoc sinh mot dong; moi bai kiem tra mot cot. Dong 2 la ngay kiem tra. Khong sua sheet MaDiem. Diem o o co ma diem se thay diem cu, ke ca diem moi thap hon. O trong co the nhap diem moi; cot Bai moi co the doi ten va nhap ngay tai dong 2. Khong xoa SBD va ho ten. Diem bài trực tuyến hiển thị theo điểm cao nhất trong các lượt đã chấm; sửa điểm bài trực tuyến tại phần Bài nộp & chấm tự luận.']
                 ]]
             ];
+            result.columnKeys=columns.map(x=>x.key);
+            return result;
         }
         function teacherGradeTableHTML(c){
  const template=buildGradeWideTemplate(c)||[];
  const rows=template?.[0]?.[1]||[],idRows=template?.[1]?.[1]||[];
  if(rows.length<3)return '<p class="p-3 text-xs text-slate-400">Lớp chưa có học sinh.</p>';
- const headers=rows[0]||[],dates=rows[1]||[],columnCount=headers.length,gradeColumns=Math.max(0,columnCount-3);
+ const headers=rows[0]||[],dates=rows[1]||[],columnCount=headers.length,gradeColumns=Math.max(0,columnCount-5);
  const cellClass='border border-slate-200 px-2 py-2 text-xs align-middle';
  const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
  const colWidths=headers.map((_,i)=>i===0?'70px':i===1?'120px':i===2?'240px':'130px');
  const cols='<colgroup>'+colWidths.map(width=>'<col style="width:'+width+';min-width:'+width+'">').join('')+'</colgroup>';
+ const columnKeys=template.columnKeys||[];
  const body=rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>{
   if(col<3)return '<td class="'+cellClass+(col===2?' text-left':' text-center')+' font-medium">'+valueHTML(value)+'</td>';
   const gradeId=String(idRows[index+2]?.[col]??'').trim();
@@ -1459,7 +1506,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
  }).join('')+'</tr>').join('');
  const minWidth=430+gradeColumns*130;
  const tableStyle='width:100%;min-width:'+minWidth+'px;table-layout:fixed;';
- return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào ô điểm để nhập hoặc sửa · Enter lưu · Esc hủy · Nhấp ra ngoài để lưu · Xóa nội dung rồi nhấn Enter để để trống. Khi có nhiều cột điểm, kéo thanh cuộn ngang bên dưới bảng</div><div class="overflow-x-scroll overflow-y-hidden" style="max-width:100%;width:100%;scrollbar-width:thin;-webkit-overflow-scrolling:touch"><table class="border-collapse text-left" style="'+tableStyle+'">'+cols+'<thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' text-center font-bold text-indigo-900 whitespace-normal break-words">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-center text-slate-500 font-medium whitespace-normal">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào ô điểm để nhập hoặc sửa · Enter lưu · Esc hủy · Nhấp ra ngoài để lưu · Xóa nội dung rồi nhấn Enter để để trống. Khi có nhiều cột điểm, kéo thanh cuộn ngang bên dưới bảng</div><div class="overflow-x-scroll overflow-y-hidden" style="max-width:100%;width:100%;scrollbar-width:thin;-webkit-overflow-scrolling:touch"><table class="border-collapse text-left" style="'+tableStyle+'">'+cols+'<thead><tr class="bg-indigo-50">'+headers.map((value,col)=>'<th class="'+cellClass+' text-center font-bold text-indigo-900 whitespace-normal break-words">'+(col>=3&&col<headers.length-2?'<div>'+esc(value)+'</div><button type="button" class="mt-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100" title="Xóa tên bài và toàn bộ điểm trong cột này" onclick="window.app.deleteGradeColumn(\''+esc(c.id)+'\',\''+esc(columnKeys[col-3]||'')+'\',\''+esc(value)+'\')">Xóa cột ×</button>':esc(value))+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-center text-slate-500 font-medium whitespace-normal">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
  function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
@@ -1471,6 +1518,26 @@ const attSel = (c,s) => attendanceSelector(c,s);
             link.download='Bang_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_')+'.xlsx';
             link.removeAttribute('aria-disabled');
         }
+function deleteGradeColumn(classId,columnKey,title){
+ const c=state.classes.find(x=>String(x.id)===String(classId));
+ if(!c||!canManageClass(classId))return toast('Không có quyền xóa cột điểm của lớp này.');
+ const key=String(columnKey||'').trim();
+ if(!key)return toast('Không xác định được cột điểm cần xóa.');
+ if(!confirm('Xóa cột “'+String(title||'Bài kiểm tra')+'” và toàn bộ điểm đang hiển thị của lớp '+String(c.name||'')+'?\\n\\nBài giao và lịch sử nộp trực tuyến sẽ được giữ nguyên. Thao tác xóa cột không thể tự hoàn tác.'))return;
+ if(key.startsWith('assignment:')){
+  state.gradeBookHiddenColumns=Array.isArray(state.gradeBookHiddenColumns)?state.gradeBookHiddenColumns:[];
+  if(!state.gradeBookHiddenColumns.some(x=>x.classId===classId&&String(x.key)===key))state.gradeBookHiddenColumns.push({classId,key,hiddenAt:new Date().toISOString()});
+  state.gradeBook=(state.gradeBook||[]).filter(g=>!(g.classId===classId&&String(g.assignmentId||'')===key.slice('assignment:'.length)&&String(g.id||'').startsWith('learning_')));
+ }else if(key.startsWith('manual:')){
+  const suffix=key.slice('manual:'.length),split=suffix.lastIndexOf('|');
+  const titleKey=(split>=0?suffix.slice(0,split):suffix).trim(),dateKey=split>=0?suffix.slice(split+1):'';
+  state.gradeBook=(state.gradeBook||[]).filter(g=>{
+   if(g.classId!==classId||g.source==='learning'||String(g.id||'').startsWith('learning_'))return true;
+   return !(String(g.title||'').trim().toLocaleLowerCase('vi')===titleKey&&gradeExcelDate(g.date)===dateKey);
+  });
+ }else return toast('Loại cột không được hỗ trợ.');
+ persist();refreshUI();toast('Đã xóa cột “'+String(title||'Bài kiểm tra')+'” khỏi bảng điểm.');
+}
 function selectedGradeClass(){const classes=teacherClasses();const selected=$('tch-class')||$('ts-class');const value=String(selected?.value||'').trim();return classes.find(x=>x.id===value)||classes.find(x=>x.name===value)||classes[0]||null;}
         function exportGradeImportTemplate(){
             const c=selectedGradeClass();
@@ -1508,6 +1575,13 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                     const score=typeof raw==='string'?Number(raw.trim().replace(',','.')):Number(raw);
                     if(!title||!date){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': cần tên bài ở dòng đầu và ngày hợp lệ ở dòng 2.');continue;}
                     if(!Number.isFinite(score)||score<0||score>10){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': điểm phải từ 0 đến 10.');continue;}
+                    if(gradeId.startsWith('learning_assignment_')){
+                        const assignmentId=gradeId.slice('learning_assignment_'.length);
+                        const attempts=(state.learningSubmissions||[]).filter(sub=>sub.classId===c.id&&String(sub.sbd)===sbd&&String(sub.assignmentId)===assignmentId&&sub.status==='graded');
+                        const highest=attempts.reduce((best,sub)=>!best||Number(sub.score)>Number(best.score)?sub:best,null);
+                        if(!highest||Number(highest.score)!==score)errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': điểm bài trực tuyến chỉ được chỉnh sửa tại phần Bài nộp & chấm tự luận.');
+                        continue;
+                    }
                     if(gradeId){
                         const target=grades.get(gradeId);
                         if(!target||String(target.sbd)!==sbd||String(target.title||'').trim().toLocaleLowerCase('vi')!==title.toLocaleLowerCase('vi')||gradeExcelDate(target.date)!==date){errors.push('Dòng '+(ri+1)+', cột '+(ci+1)+': mã điểm không khớp học sinh, tên bài hoặc ngày.');continue;}
@@ -1855,7 +1929,7 @@ function editGrade(id) {
             switchAdminTab, openModal, closeModal, showNotification, addNewClass, deleteClass, addStudent, deleteStudent, archiveStudent, openStudentArchive, importStudents,
             setAttendance, toggleAttendanceLock, scheduleSubject, updateScheduleSubjects, addSchedule, editSchedule, deleteSchedule, sendSystemNotification, deleteNotification, deleteAllNotifications,
             changeManagedClass, changeFinanceFilter, toggleFeeStudent, toggleFeeClass, selectFeeVisible,selectFeeAll,applyFeeBulkChanges,previewBulkFees,changeTuitionExtra,editFeeRate, saveFeeRate, printFinance, studentFeeDetails, renderAdminStudentsTable, renderAdminFinance, updateStudentFeeStatus, saveTuitionPayment, rememberTuitionNote, saveTuitionNote, updateFeeAmount, openTaxExport, exportFinance,
-            renderTeacher, addGrade, exportGradeImportTemplate, importGradeExcel, confirmGradeExcelImport, cancelGradeExcelImport, editGrade, saveInlineGrade, beginInlineGradeEdit, deleteGrade, changePassword, editClass, editStudent, addAccount, editAccount, deleteAccount, exportBackup, importBackup
+            renderTeacher, addGrade, exportGradeImportTemplate, importGradeExcel, confirmGradeExcelImport, cancelGradeExcelImport, editGrade, saveInlineGrade, beginInlineGradeEdit, deleteGrade, deleteGradeColumn, changePassword, editClass, editStudent, addAccount, editAccount, deleteAccount, exportBackup, importBackup
         });
 
 
