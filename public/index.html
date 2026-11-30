@@ -1448,12 +1448,13 @@ const attSel = (c,s) => attendanceSelector(c,s);
  const cellClass='border border-slate-200 px-3 py-2 text-xs whitespace-nowrap';
  const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
  const body=rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>{
+  if(col<3)return '<td class="'+cellClass+' font-medium">'+valueHTML(value)+'</td>';
   const gradeId=String(idRows[index+2]?.[col]??'').trim();
-  const editable=col>=3&&gradeId&&!gradeId.startsWith('learning_')&&value!==''&&value!==null&&value!==undefined&&Number.isFinite(Number(value));
-  if(editable)return '<td class="'+cellClass+' text-center bg-amber-50/40 hover:bg-amber-100 cursor-text" data-grade-id="'+esc(gradeId)+'" title="Nhấp đúp để sửa điểm" ondblclick="window.app.beginInlineGradeEdit(this.dataset.gradeId,this)"><span class="inline-flex items-center justify-center gap-2"><span>'+valueHTML(value)+'</span><button type="button" class="rounded px-1 text-slate-400 hover:bg-rose-100 hover:text-rose-700" title="Xóa điểm này" aria-label="Xóa điểm này" onclick="window.app.deleteGrade(this.closest(\'td\').dataset.gradeId)">×</button></span></td>';
-  return '<td class="'+cellClass+(col<3?' font-medium':' text-center')+'">'+valueHTML(value)+'</td>';
+  const sbd=String(row[1]??''),title=String(headers[col]??''),date=String(dates[col]??'');
+  const attrs=' data-grade-id="'+esc(gradeId)+'" data-class-id="'+esc(c.id)+'" data-sbd="'+esc(sbd)+'" data-title="'+esc(title)+'" data-date="'+esc(date)+'"';
+  return '<td class="'+cellClass+' text-center cursor-text hover:bg-indigo-50 '+(value===''||value===null||value===undefined?'text-slate-300':'font-semibold text-slate-800')+'"'+attrs+' title="Nhấp để nhập hoặc sửa điểm" onclick="window.app.beginInlineGradeEdit(this.dataset.gradeId,this)">'+valueHTML(value)+'</td>';
  }).join('')+'</tr>').join('');
- return '<div class="mb-2 text-[11px] text-slate-500">Nhấp đúp vào ô điểm để sửa trực tiếp · Nhấn Enter để lưu · Esc để hủy</div><div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào bất kỳ ô điểm nào để nhập hoặc sửa · Enter lưu · Esc hủy · Xóa nội dung để ô trống</div><div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
  function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
@@ -1612,38 +1613,56 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             persist();refreshUI();cancelGradeExcelImport();toast('Đã cập nhật '+updated+' điểm cũ và thêm '+added+' điểm mới từ Excel.');
         }
 
-        function saveInlineGrade(id,raw){
+        function saveInlineGrade(id,raw,meta={}){
  const target=state.gradeBook.find(g=>String(g.id)===String(id));
- if(!target||!canManageClass(target.classId)){toast('Không có quyền sửa điểm của lớp này.');return false;}
- if(String(id).startsWith('learning_')){toast('Điểm bài nộp được sửa trong phần Bài nộp & chấm tự luận.');return false;}
+ const classId=target?.classId||String(meta.classId||'');
+ const sbd=target?.sbd||String(meta.sbd||'');
+ if(!classId||!canManageClass(classId)){toast('Không có quyền sửa điểm của lớp này.');return false;}
+ if(target&&String(target.id).startsWith('learning_')){toast('Điểm bài nộp được sửa trong phần Bài nộp & chấm tự luận.');return false;}
  const normalized=String(raw??'').trim().replace(',','.');
- if(!normalized||!/^(?:\d+)(?:\.\d+)?$/.test(normalized)){toast('Điểm không hợp lệ. Hãy nhập số từ 0 đến 10.');return false;}
+ if(!normalized){
+  if(target){state.gradeBook=state.gradeBook.filter(g=>String(g.id)!==String(id));persist();refreshUI();toast('Đã để trống ô điểm.');}
+  return true;
+ }
+ if(!/^(?:\d+)(?:\.\d+)?$/.test(normalized)){toast('Điểm không hợp lệ. Hãy nhập số từ 0 đến 10.');return false;}
  const score=Number(normalized);
  if(!Number.isFinite(score)||score<0||score>10){toast('Điểm phải nằm trong khoảng 0 đến 10.');return false;}
- if(Number(target.score)===score)return true;
- target.score=score;
- persist();
- refreshUI();
- const student=(state.classes.find(c=>c.id===target.classId)?.students||[]).find(s=>String(s.sbd)===String(target.sbd));
- toast('Đã cập nhật điểm '+score+(student?' cho '+student.name:' cho học sinh')+'.');
+ if(target){
+  if(Number(target.score)===score)return true;
+  target.score=score;
+ }else{
+  let title=String(meta.title||'').trim(),date=String(meta.date||'').trim();
+  if(!title||/^Bài mới\s*\d+$/i.test(title)){
+   const entered=prompt('Nhập tên bài kiểm tra cho cột mới:');
+   if(entered===null||!entered.trim())return false;
+   title=entered.trim();
+  }
+  if(!date)date=new Date((attendanceDate||new Date().toISOString().slice(0,10))+'T12:00:00').toLocaleDateString('vi-VN');
+  state.gradeBook.push({id:uid('gr'),classId,sbd,title,score,date});
+ }
+ persist();refreshUI();
+ const student=(state.classes.find(c=>c.id===classId)?.students||[]).find(s=>String(s.sbd)===String(sbd));
+ toast((target?'Đã cập nhật':'Đã nhập')+' điểm '+score+(student?' cho '+student.name:' cho học sinh')+'.');
  return true;
 }
 function beginInlineGradeEdit(id,cell){
  if(!cell||cell.dataset.editing==='1')return;
  const target=state.gradeBook.find(g=>String(g.id)===String(id));
- if(!target||!canManageClass(target.classId)||String(id).startsWith('learning_'))return toast('Không có quyền sửa điểm này.');
- const original=String(target.score??'');
+ const classId=target?.classId||String(cell.dataset.classId||'');
+ if(!classId||!canManageClass(classId)||String(id||'').startsWith('learning_'))return toast('Không có quyền sửa điểm này.');
+ const original=String(target?.score??'');
+ const meta={classId,sbd:target?.sbd||cell.dataset.sbd,title:target?.title||cell.dataset.title,date:target?.date||cell.dataset.date};
  const input=document.createElement('input');
  input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;
  input.className='w-20 min-w-16 rounded border border-indigo-400 bg-white px-2 py-1 text-center text-sm font-bold outline-none ring-2 ring-indigo-100';
- input.value=original;input.setAttribute('aria-label','Điểm mới cho '+String(target.title||'bài kiểm tra'));
+ input.value=original;input.setAttribute('aria-label','Điểm cho '+String(meta.title||'bài kiểm tra'));
  cell.dataset.editing='1';cell.textContent='';cell.append(input);
  let finished=false;
  const finish=save=>{
   if(finished)return;finished=true;
   const value=input.value;
   if(save){
-   const ok=saveInlineGrade(id,value);
+   const ok=saveInlineGrade(id,value,meta);
    if(ok)return;
   }
   cell.textContent=original;delete cell.dataset.editing;
