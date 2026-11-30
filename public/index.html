@@ -1543,24 +1543,15 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                 const metaRows=XLSX.utils.sheet_to_json(wb.Sheets.ThongTin,{header:1,defval:''});
                 const metaValues=Object.fromEntries(metaRows.slice(1).map(r=>[String(r[0]||'').trim().toLowerCase(),String(r[1]||'').trim()]));
                 if(metaValues['dinh dang']==='PHANMEMGIAODUC_GRADE_TEMPLATE_V2'){
-                    if(metaValues['ma lop']!==c.id){
-                        const normalizeClassName=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
-                        const fileClassName=normalizeClassName(metaValues['ten lop']);
-                        const selectedClassName=normalizeClassName(c.name);
-                        const fileRows=XLSX.utils.sheet_to_json(wb.Sheets.BangDiem,{header:1,defval:'',raw:true});
-                        const idRows=XLSX.utils.sheet_to_json(wb.Sheets.MaDiem,{header:1,defval:'',raw:true});
-                        const fileRoster=new Map();
-                        for(let ri=2;ri<fileRows.length;ri++){
-                            const row=fileRows[ri]||[],sbd=String(row[1]??'').trim(),studentName=String(row[2]??'').trim();
-                            if(!sbd&&!studentName)continue;
-                            if(!sbd||!studentName||fileRoster.has(sbd))throw Error('Danh sách học sinh trong file Excel không hợp lệ hoặc bị trùng. Không có điểm nào bị thay đổi.');
-                            if(String(idRows[ri]?.[1]??'').trim()!==sbd||String(idRows[ri]?.[2]??'').trim()!==studentName)throw Error('SBD hoặc họ tên giữa BangDiem và MaDiem không khớp. Không có điểm nào bị thay đổi.');
-                            fileRoster.set(sbd,studentName);
-                        }
-                        const selectedRoster=new Map((c.students||[]).map(st=>[String(st.sbd??'').trim(),String(st.name??'').trim()]));
-                        const sameRoster=fileRoster.size>0&&fileRoster.size===selectedRoster.size&&[...fileRoster].every(([sbd,studentName])=>selectedRoster.has(sbd)&&normalizeClassName(selectedRoster.get(sbd))===normalizeClassName(studentName));
-                        if(!fileClassName||fileClassName!==selectedClassName||!sameRoster)throw Error('File Excel thuộc lớp '+(metaValues['ten lop']||'không xác định')+' (mã '+metaValues['ma lop']+'), nhưng lớp đang chọn là '+c.name+' (mã '+c.id+'). Tên lớp hoặc danh sách học sinh không trùng khớp nên không nhập để tránh ghi nhầm điểm.');
+                    const normalizeClassName=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+                    const fileClassId=String(metaValues['ma lop']||'').trim();
+                    const fileClassName=normalizeClassName(metaValues['ten lop']);
+                    const selectedClassName=normalizeClassName(c.name);
+                    if(fileClassId!==c.id&&(!fileClassName||fileClassName!==selectedClassName)){
+                        throw Error('File Excel thuộc lớp '+(metaValues['ten lop']||'không xác định')+' (mã '+(fileClassId||'không có')+'), nhưng lớp đang chọn là '+c.name+' (mã '+c.id+'). Tên lớp không trùng khớp nên không nhập để tránh ghi nhầm điểm.');
                     }
+                    // importGradeWideWorkbook tiếp tục xác minh từng SBD, họ tên,
+                    // mã điểm, tên bài và ngày trước khi cho xác nhận cập nhật.
                     return importGradeWideWorkbook(wb,c);
                 }
                 if(!wb.Sheets.ThongTin||!wb.Sheets.NhapDiem)throw Error('Đây không phải file Excel cập nhật điểm được tải từ phần mềm. Hãy tải mẫu mới trong trang điểm.');
