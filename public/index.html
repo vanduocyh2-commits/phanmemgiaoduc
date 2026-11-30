@@ -1421,15 +1421,15 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                 function exportGradeImportTemplate(){
             const c=selectedGradeClass();
             if(!c||!canManageClass(c.id))return toast('Chọn lớp được phân quyền trước.');
-            const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)']];
-            (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date)]));
-            (c.students||[]).forEach(st=>rows.push([st.sbd,st.name,'','','']));
+            const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)','Mã điểm']];
+            (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date),String(g.id)]));
+            (c.students||[]).forEach(st=>rows.push([st.sbd,st.name,'','','','']));
             const filename='Mau_nhap_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_');
             downloadGradeXmlWorkbook(filename,[
                 ['NhapDiem',rows],
-                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Ten bai',''],['Ngay',''],['Ghi chu','Nhập Tên bài và Ngày một lần tại trang này. Sau đó chỉ cần nhập Điểm ở trang NhapDiem; có thể điền riêng Tên bài/Ngày từng dòng nếu khác. Không sửa điểm cũ.']]]
+                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa trực tiếp cột Điểm. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm để thay đúng điểm cũ. Dòng học sinh chưa có Mã điểm sẽ được thêm thành điểm mới khi nhập đủ thông tin.']]]
             ]);
-            toast('Đã tạo file Excel mẫu. Kiểm tra thư mục Tải xuống.');
+            toast('Đã tạo file Excel cập nhật điểm. Sửa cột Điểm rồi tải lại đúng file này.');
         }
         async function importGradeExcel(input){
             const file=input?.files?.[0];if(!file)return;
@@ -1440,39 +1440,51 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
                 const c=selectedGradeClass();
                 if(!c||!canManageClass(c.id))throw Error('Chọn lớp được phân quyền trước.');
                 const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
-                const meta=wb.Sheets.ThongTin?XLSX.utils.sheet_to_json(wb.Sheets.ThongTin,{header:1,defval:''}):[];
+                if(!wb.Sheets.ThongTin||!wb.Sheets.NhapDiem)throw Error('Đây không phải file Excel cập nhật điểm được tải từ phần mềm. Hãy tải mẫu mới trong trang điểm.');
+                const meta=XLSX.utils.sheet_to_json(wb.Sheets.ThongTin,{header:1,defval:''});
                 const metaMap=Object.fromEntries(meta.slice(1).map(r=>[String(r[0]||'').trim().toLowerCase(),String(r[1]||'').trim()]));
-                if(metaMap['ma lop']&&metaMap['ma lop']!==c.id)throw Error('File Excel thuộc lớp khác. Hãy chọn đúng lớp rồi tải mẫu mới.');
-                const sheet=wb.Sheets.NhapDiem||wb.Sheets[wb.SheetNames[0]];
-                if(!sheet)throw Error('File không có trang tính dữ liệu.');
-                const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});
+                if(metaMap['dinh dang']!=='PHANMEMGIAODUC_GRADE_TEMPLATE_V1')throw Error('File không đúng mẫu cập nhật điểm do phần mềm tải về. Không có điểm nào bị thay đổi.');
+                if(!metaMap['ma lop']||metaMap['ma lop']!==c.id)throw Error('File Excel không đúng lớp đang chọn. Hãy chọn đúng lớp đã tải file.');
+                const matrix=XLSX.utils.sheet_to_json(wb.Sheets.NhapDiem,{header:1,defval:'',raw:true});
                 if(matrix.length<2)throw Error('File chưa có dòng dữ liệu.');
                 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
                 const headers=matrix[0].map(norm),col=(...names)=>headers.findIndex(h=>names.includes(h));
-                const iSbd=col('sbd','masohoc sinh','masohs'),iName=col('hoten','tenhocsinh'),iTitle=col('tenbai','baitest','noidungkiemtra'),iScore=col('diem','diemso'),iDate=col('ngay','ngaynhap','ngaykiemtra');
-                if([iSbd,iTitle,iScore].some(i=>i<0))throw Error('Thiếu cột bắt buộc: SBD, Tên bài, Điểm.');
+                const iSbd=col('sbd','masohocsinh','masohs'),iName=col('hoten','tenhocsinh'),iTitle=col('tenbai','baitest','noidungkiemtra'),iScore=col('diem','diemso'),iDate=col('ngay','ngaynhap','ngaykiemtra'),iId=col('madiem','gradeid');
+                if([iSbd,iTitle,iScore,iDate,iId].some(i=>i<0))throw Error('Thiếu cột bắt buộc của mẫu: SBD, Tên bài, Điểm, Ngày và Mã điểm.');
                 const students=new Map((c.students||[]).map(st=>[String(st.sbd),st]));
-                const existing=new Map((state.gradeBook||[]).filter(g=>g.classId===c.id).map(g=>[gradeImportKey(g),Number(g.score)]));
-                const seen=new Map(),valid=[],skipped=[],errors=[];
+                const grades=new Map((state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).map(g=>[String(g.id),g]));
+                const existingKeys=new Set((state.gradeBook||[]).filter(g=>g.classId===c.id).map(gradeImportKey));
+                const seenIds=new Set(),seenAdds=new Set(),updates=[],adds=[],errors=[];
                 matrix.slice(1).forEach((r,index)=>{
-                    const sbd=String(r[iSbd]??'').trim(),name=iName>=0?String(r[iName]??'').trim():'',title=String(r[iTitle]??'').trim()||metaMap['ten bai']||metaMap['ten bai kiem tra']||'',rawScore=r[iScore],date=gradeExcelDate(iDate>=0&&r[iDate]!==''?r[iDate]:(metaMap['ngay']||''));
-                    if(!sbd&&!title&&(rawScore===''||rawScore===null||rawScore===undefined))return;
+                    const sbd=String(r[iSbd]??'').trim(),name=iName>=0?String(r[iName]??'').trim():'',title=String(r[iTitle]??'').trim(),rawScore=r[iScore],date=gradeExcelDate(r[iDate]),gradeId=String(r[iId]??'').trim();
+                    if(!sbd&&!title&&(rawScore===''||rawScore===null||rawScore===undefined)&&!gradeId)return;
                     const line=index+2;
-                    // Dòng đã có học sinh nhưng chưa nhập điểm được xem là dòng chờ, không phải lỗi.
                     if(rawScore===''||rawScore===null||rawScore===undefined)return;
                     const st=students.get(sbd),score=typeof rawScore==='string'?Number(rawScore.trim().replace(',','.')):Number(rawScore);
                     if(!st){errors.push('Dòng '+line+': không tìm thấy SBD '+(sbd||'(trống)')+' trong lớp.');return;}
                     if(name&&name.toLocaleLowerCase('vi')!==String(st.name||'').trim().toLocaleLowerCase('vi')){errors.push('Dòng '+line+': họ tên không khớp với SBD '+sbd+'.');return;}
-                    if(!title||!Number.isFinite(score)||score<0||score>10||!date){errors.push('Dòng '+line+': cần có tên bài, điểm 0–10 và ngày hợp lệ.');return;}
+                    if(!Number.isFinite(score)||score<0||score>10){errors.push('Dòng '+line+': điểm phải là số từ 0 đến 10.');return;}
+                    if(gradeId){
+                        const target=grades.get(gradeId);
+                        if(!target){errors.push('Dòng '+line+': mã điểm không thuộc bảng điểm hiện tại của lớp này.');return;}
+                        if(String(target.sbd)!==sbd){errors.push('Dòng '+line+': SBD không khớp với Mã điểm '+gradeId+'.');return;}
+                        if(!title||title.trim().toLocaleLowerCase('vi')!==String(target.title||'').trim().toLocaleLowerCase('vi')||!date||date!==gradeExcelDate(target.date)){errors.push('Dòng '+line+': không được đổi SBD, Tên bài hoặc Ngày của dòng có Mã điểm.');return;}
+                        if(seenIds.has(gradeId)){errors.push('Dòng '+line+': Mã điểm bị lặp trong file.');return;}
+                        seenIds.add(gradeId);
+                        updates.push({gradeId,sbd,title:target.title,date:gradeExcelDate(target.date),oldScore:Number(target.score),score});
+                        return;
+                    }
+                    if(!title||!date){errors.push('Dòng '+line+': điểm mới cần có Tên bài và Ngày hợp lệ.');return;}
                     const item={classId:c.id,sbd,title,score,date},key=gradeImportKey(item);
-                    if(existing.has(key)){if(existing.get(key)===score)skipped.push('Dòng '+line+': điểm này đã tồn tại.');else errors.push('Dòng '+line+': trùng học sinh, tên bài và ngày với điểm cũ; không ghi đè.');return;}
-                    if(seen.has(key)){if(seen.get(key)===score)skipped.push('Dòng '+line+': trùng dòng đã nhập.');else errors.push('Dòng '+line+': trùng dữ liệu trong file nhưng khác điểm.');return;}
-                    seen.set(key,score);valid.push(item);
+                    if(existingKeys.has(key)){errors.push('Dòng '+line+': đã có điểm cùng học sinh, Tên bài và Ngày nhưng thiếu Mã điểm. Hãy tải lại file mẫu mới.');return;}
+                    if(seenAdds.has(key)){errors.push('Dòng '+line+': trùng dữ liệu điểm mới trong file.');return;}
+                    seenAdds.add(key);adds.push(item);
                 });
-                if(!valid.length&&!errors.length)throw Error('Không có điểm mới để nhập. Các dòng trùng đã được bỏ qua.');
-                pendingGradeExcelImport={classId:c.id,className:c.name,rows:valid,skipped,errors};
+                if(!updates.length&&!adds.length&&!errors.length)throw Error('Không có dòng điểm nào được thay đổi hoặc thêm.');
+                pendingGradeExcelImport={classId:c.id,className:c.name,updates,adds,errors};
+                const preview=[...updates.map(x=>({sbd:x.sbd,title:x.title,date:x.date,oldScore:x.oldScore,score:x.score,kind:'update'})),...adds.map(x=>({...x,kind:'add'}))];
                 const modal=document.createElement('div');modal.id='grade-excel-preview';modal.className='qcard-modal';
-                modal.innerHTML='<section class="qcard-dialog"><h3>Xem trước nhập điểm Excel</h3><p><b>Lớp:</b> '+esc(c.name)+'</p><p><b>Điểm mới hợp lệ:</b> '+valid.length+' · <b>Bỏ qua trùng:</b> '+skipped.length+' · <b>Lỗi không nhập:</b> '+errors.length+'</p><div style="max-height:38vh;overflow:auto"><table class="w-full text-xs"><thead><tr><th class="p-2">SBD</th><th class="p-2">Tên bài</th><th class="p-2">Điểm</th><th class="p-2">Ngày</th></tr></thead><tbody>'+valid.slice(0,50).map(x=>'<tr><td class="p-2">'+esc(x.sbd)+'</td><td class="p-2">'+esc(x.title)+'</td><td class="p-2">'+x.score+'</td><td class="p-2">'+esc(x.date)+'</td></tr>').join('')+'</tbody></table></div>'+(valid.length>50?'<p class="ts-help">Chỉ hiển thị 50 dòng đầu trong bản xem trước.</p>':'')+(errors.length?'<details open><summary>'+errors.length+' dòng lỗi (không được nhập)</summary><ul>'+errors.slice(0,30).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+(skipped.length?'<p class="ts-help">Các dòng trùng điểm đã có sẽ được bỏ qua.</p>':'')+'<div class="ts-row"><button type="button" class="ts-btn" onclick="window.app.confirmGradeExcelImport()">Xác nhận thêm '+valid.length+' điểm mới</button><button type="button" class="ts-btn ts-secondary" onclick="window.app.cancelGradeExcelImport()">Hủy</button></div><p class="ts-help">Không có điểm cũ nào bị sửa hoặc xóa. Chỉ các dòng hợp lệ mới được thêm sau khi xác nhận.</p></section>';
+                modal.innerHTML='<section class="qcard-dialog"><h3>Xem trước cập nhật điểm Excel</h3><p><b>Lớp:</b> '+esc(c.name)+'</p><p><b>Thay điểm cũ:</b> '+updates.length+' · <b>Thêm điểm mới:</b> '+adds.length+' · <b>Lỗi không nhập:</b> '+errors.length+'</p><div style="max-height:38vh;overflow:auto"><table class="w-full text-xs"><thead><tr><th class="p-2">SBD</th><th class="p-2">Tên bài</th><th class="p-2">Điểm cũ → mới</th><th class="p-2">Ngày</th><th class="p-2">Loại</th></tr></thead><tbody>'+preview.slice(0,80).map(x=>'<tr><td class="p-2">'+esc(x.sbd)+'</td><td class="p-2">'+esc(x.title)+'</td><td class="p-2">'+(x.kind==='update'?esc(x.oldScore)+' → ':'— → ')+x.score+'</td><td class="p-2">'+esc(x.date)+'</td><td class="p-2">'+(x.kind==='update'?'Thay điểm':'Thêm mới')+'</td></tr>').join('')+'</tbody></table></div>'+(preview.length>80?'<p class="ts-help">Chỉ hiển thị 80 dòng đầu trong bản xem trước.</p>':'')+(errors.length?'<details open><summary>'+errors.length+' dòng lỗi (không được nhập)</summary><ul>'+errors.slice(0,30).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'<div class="ts-row"><button type="button" class="ts-btn" onclick="window.app.confirmGradeExcelImport()">Xác nhận cập nhật '+updates.length+' và thêm '+adds.length+' điểm</button><button type="button" class="ts-btn ts-secondary" onclick="window.app.cancelGradeExcelImport()">Hủy</button></div><p class="ts-help">Chỉ thay điểm có Mã điểm khớp với file mẫu và đúng lớp. Điểm cũ được thay hoàn toàn bằng điểm trong Excel; các dòng khác không bị xóa.</p></section>';
                 document.body.append(modal);
             }catch(e){toast(e.message||'Không đọc được file Excel.');}
             finally{input.value='';}
@@ -1481,13 +1493,23 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
         function confirmGradeExcelImport(){
             const p=pendingGradeExcelImport;if(!p)return;
             if(!canManageClass(p.classId)||!state.classes.some(c=>c.id===p.classId)){cancelGradeExcelImport();return toast('Không còn quyền nhập điểm cho lớp này.');}
-            if(!p.rows.length){cancelGradeExcelImport();return toast('Không có điểm mới để thêm.');}
-            const current=new Set((state.gradeBook||[]).map(gradeImportKey));
-            const fresh=p.rows.filter(r=>!current.has(gradeImportKey(r)));
-            if(fresh.length!==p.rows.length){cancelGradeExcelImport();return toast('Bảng điểm vừa thay đổi. Hãy tải mẫu mới và nhập lại để tránh trùng.');}
+            if(!p.updates.length&&!p.adds.length){cancelGradeExcelImport();return toast('Không có điểm hợp lệ để cập nhật.');}
+            const currentGrades=new Map((state.gradeBook||[]).map(g=>[String(g.id),g]));
+            for(const row of p.updates){
+                const target=currentGrades.get(String(row.gradeId));
+                if(!target||target.classId!==p.classId||String(target.sbd)!==String(row.sbd)||Number(target.score)!==row.oldScore||gradeImportKey(target)!==[p.classId,row.sbd,String(row.title||'').trim().toLocaleLowerCase('vi'),row.date].join('|')){
+                    cancelGradeExcelImport();return toast('Bảng điểm đã thay đổi sau khi xem trước. Hãy tải file Excel mới và thực hiện lại.');
+                }
+            }
+            const currentKeys=new Set((state.gradeBook||[]).map(gradeImportKey));
+            if(p.adds.some(row=>currentKeys.has(gradeImportKey(row)))){
+                cancelGradeExcelImport();return toast('Bảng điểm đã thay đổi hoặc có điểm trùng. Hãy tải file Excel mới và thực hiện lại.');
+            }
+            p.updates.forEach(row=>{currentGrades.get(String(row.gradeId)).score=row.score;});
             state.gradeBook=state.gradeBook||[];
-            fresh.forEach(r=>state.gradeBook.push({id:uid('gr'),...r}));
-            persist();refreshUI();cancelGradeExcelImport();toast('Đã thêm '+fresh.length+' điểm mới. Điểm cũ được giữ nguyên.');
+            p.adds.forEach(row=>state.gradeBook.push({id:uid('gr'),...row}));
+            const updated=p.updates.length,added=p.adds.length;
+            persist();refreshUI();cancelGradeExcelImport();toast('Đã cập nhật '+updated+' điểm cũ và thêm '+added+' điểm mới từ Excel.');
         }
 
         function editGrade(id) {
