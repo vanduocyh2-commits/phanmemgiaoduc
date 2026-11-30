@@ -1451,7 +1451,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 const assignment=assignmentId?assignmentById.get(assignmentId):null;
                 const title=assignment?(assignment.snapshot?.title||assignment.note||g.title):g.title;
                 const date=assignment?(assignment.createdAt||assignment.start||assignment.end||g.date):g.date;
-                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+gradeExcelDate(date);
+                const key=assignment?'assignment:'+assignmentId:'manual:'+String(title||'').trim().toLocaleLowerCase('vi')+'|'+normalizeGradeDate(date);
                 const cellKey=String(g.sbd)+'|'+key;
                 const score=Number(g.score),previous=gradeByCell.get(cellKey);
                 if(g.score!==''&&g.score!==null&&g.score!==undefined&&Number.isFinite(score)&&score>=0&&score<=10&&(!previous||score>previous.score)){
@@ -1475,7 +1475,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 scores.push('','');ids.push('','');
                 scoreRows.push(scores);idRows.push(ids);
             });
-            return [
+            const result=[
                 ['BangDiem',scoreRows],
                 ['MaDiem',idRows],
                 ['ThongTin',[
@@ -1484,6 +1484,8 @@ const attSel = (c,s) => attendanceSelector(c,s);
                     ['Huong dan','Nhap diem tai sheet BangDiem. Moi hoc sinh mot dong; moi bai kiem tra mot cot. Dong 2 la ngay kiem tra. Khong sua sheet MaDiem. Diem o o co ma diem se thay diem cu, ke ca diem moi thap hon. O trong co the nhap diem moi; cot Bai moi co the doi ten va nhap ngay tai dong 2. Khong xoa SBD va ho ten. Diem bài trực tuyến hiển thị theo điểm cao nhất trong các lượt đã chấm; sửa điểm bài trực tuyến tại phần Bài nộp & chấm tự luận.']
                 ]]
             ];
+            result.columnKeys=columns.map(x=>x.key);
+            return result;
         }
         function teacherGradeTableHTML(c){
  const template=buildGradeWideTemplate(c)||[];
