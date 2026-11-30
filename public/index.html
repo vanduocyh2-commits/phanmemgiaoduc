@@ -1262,7 +1262,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 ? (teacherClasses().find(x=>x.id===$('ts-class').value)||teacherClasses()[0])
                 : (teacherClasses().find(x=>x.name===$('tch-class')?.value)||teacherClasses()[0]);
             const name = sbd => c?.students.find(s => s.sbd === sbd)?.name || sbd;
-            const gs = c ? state.gradeBook.filter(g => g.classId === c.id && (typeof isSelectedTeacherMonth !== "function" || isSelectedTeacherMonth(g.date))) : [];
+            const gs = c ? state.gradeBook.filter(g => g.classId === c.id) : [];
             if($('tch-tbody')){
                 $('tch-tbody').innerHTML = c ? c.students.map(s => `<tr class="border-b"><td class="p-3 font-mono font-bold">${esc(s.sbd)}</td><td class="p-3 font-bold">${esc(s.name)}</td><td class="p-3">${attSel(c, s)}</td><td class="p-3"><input type="checkbox" aria-label="Học bù ${esc(s.name)}" data-makeup-sbd="${esc(s.sbd)}" ${makeupValue(c,s)?'checked':''} ${attendanceSaving||attendanceLocked(c)?'disabled':''} onchange="window.app.setMakeup('${c.id}','${esc(s.sbd)}',this.checked)"></td><td class="p-3">${absenceSelector(c,s)}</td></tr>`).join('') || empty(4) : empty(4);
                 updateAttendanceSummary(c);
@@ -1272,7 +1272,8 @@ const attSel = (c,s) => attendanceSelector(c,s);
             if($('tch-grades')){
                 $('teacher-class-ranking')?.remove();
                 $('tch-grades').insertAdjacentHTML('afterend','<div id="teacher-class-ranking">'+rankingHTML(c)+'</div>');
-                $('tch-grades').innerHTML = gs.length ? `<details class="mt-2"><summary class="cursor-pointer select-none rounded-lg border bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">Xem danh sách điểm đã nhập (${gs.length})</summary><div class="mt-2 max-h-48 space-y-1 overflow-y-auto">${[...gs].reverse().map(g => `<div class="flex items-center justify-between gap-2 rounded-md border bg-slate-50 px-2 py-1 text-[11px]"><span class="min-w-0 truncate">${esc(name(g.sbd))} — ${esc(g.title)}: <b>${g.score}</b> <span class="text-slate-400">(${esc(g.date)})</span></span><button type="button" class="ts-btn danger" style="flex:0 0 auto;padding:2px 7px;font-size:10px" onclick="window.app.editGrade('${esc(g.id)}')" aria-label="Sửa điểm bài ${esc(g.title)} của ${esc(name(g.sbd))}">Sửa</button><button type="button" class="ts-btn danger" style="flex:0 0 auto;padding:2px 7px;font-size:10px" onclick="window.app.deleteGrade('${esc(g.id)}')" aria-label="Xóa điểm bài ${esc(g.title)} của ${esc(name(g.sbd))}">Xóa</button></div>`).join('')}</div></details>` : '<p class="text-slate-400">Chưa có điểm nào.</p>';
+                const gradeDetails=gs.length ? '<details class="mt-3"><summary class="cursor-pointer select-none rounded-lg border bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">Chi tiết sửa / xóa điểm đã nhập ('+gs.length+')</summary><div class="mt-2 max-h-48 space-y-1 overflow-y-auto">'+[...gs].reverse().map(g => '<div class="flex items-center justify-between gap-2 rounded-md border bg-slate-50 px-2 py-1 text-[11px]"><span class="min-w-0 truncate">'+esc(name(g.sbd))+' — '+esc(g.title)+': <b>'+g.score+'</b> <span class="text-slate-400">('+esc(g.date)+')</span></span><button type="button" class="ts-btn danger" style="flex:0 0 auto;padding:2px 7px;font-size:10px" onclick="window.app.editGrade(\''+esc(g.id)+'\')" aria-label="Sửa điểm bài '+esc(g.title)+' của '+esc(name(g.sbd))+'">Sửa</button><button type="button" class="ts-btn danger" style="flex:0 0 auto;padding:2px 7px;font-size:10px" onclick="window.app.deleteGrade(\''+esc(g.id)+'\')" aria-label="Xóa điểm bài '+esc(g.title)+' của '+esc(name(g.sbd))+'">Xóa</button></div>').join('')+'</div></details>' : '<p class="text-slate-400 mt-2">Chưa có điểm cũ; có thể nhập điểm ở hai cột Bài mới hoặc thêm điểm ở ô phía trên.</p>';
+                $('tch-grades').innerHTML = c ? '<div class="overflow-hidden rounded-xl border border-slate-200 bg-white"><div class="border-b bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">BẢNG ĐIỂM LỚP '+esc(c.name)+' · Mỗi học sinh một dòng</div>'+teacherGradeTableHTML(c)+'</div>'+gradeDetails : '<p class="text-slate-400">Chọn lớp để xem bảng điểm.</p>';
             }
         }
 
@@ -1440,7 +1441,15 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 ]]
             ];
         }
-        function prepareGradeExcelDownload(c){
+        function teacherGradeTableHTML(c){
+ const rows=buildGradeWideTemplate(c)?.[0]?.[1]||[];
+ if(rows.length<3)return '<p class="p-3 text-xs text-slate-400">Lớp chưa có học sinh.</p>';
+ const headers=rows[0]||[],dates=rows[1]||[];
+ const cellClass='border border-slate-200 px-3 py-2 text-xs whitespace-nowrap';
+ const valueHTML=value=>value===null||value===undefined||value===''?'<span class="text-slate-300">—</span>':esc(value);
+ return '<div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="bg-indigo-50">'+headers.map(value=>'<th class="'+cellClass+' font-bold text-indigo-900">'+esc(value)+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-slate-500 font-medium">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(2).map((row,index)=>'<tr class="'+(index%2?'bg-slate-50':'bg-white')+'">'+row.map((value,col)=>'<td class="'+cellClass+(col<3?' font-medium':' text-center')+'">'+valueHTML(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+ function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
             if(!c||!canManageClass(c.id)){link.removeAttribute('href');link.setAttribute('aria-disabled','true');return;}
             const blob=gradeXlsxBlob(buildGradeWideTemplate(c));
@@ -3515,7 +3524,9 @@ function showMinimumScoreRetakeNotice(score,minimum){const old=$('minimum-score-
   }).join('');
  }
  let gradingStatusFilter="pending",gradingSelectedSubmissionIds=new Set();
- function grade(){const attendanceClass=$('tch-class')?.value||attendanceClassId;const selectedClass=teacherClasses().find(c=>c.name===attendanceClass)||teacherClasses()[0];const classAssignments=teacherAssignments().filter(a=>a.classId===selectedClass?.id&&isSelectedTeacherMonth(a.createdAt||a.start||a.end));if(gradingFilter&&!classAssignments.some(a=>a.id===gradingFilter))gradingFilter='';const allRows=teacherSubmissions().filter(s=>s.classId===selectedClass?.id&&isSelectedTeacherMonth(s.submittedAt)&&(!gradingFilter||s.assignmentId===gradingFilter));const counts={pending:allRows.filter(s=>s.status!=="graded").length,graded:allRows.filter(s=>s.status==="graded").length};const rows=allRows.filter(s=>gradingStatusFilter==="graded"?s.status==="graded":s.status!=="graded");panelHost().innerHTML=`<details class="bg-white p-5 rounded-2xl border shadow-xs space-y-4">
+ function teacherGradeAssignmentsForView(selectedClass){return teacherAssignments().filter(a=>a.classId===selectedClass?.id);}
+ function teacherGradeSubmissionsForView(selectedClass){return teacherSubmissions().filter(s=>s.classId===selectedClass?.id&&(!gradingFilter||s.assignmentId===gradingFilter));}
+ function grade(){const attendanceClass=$('tch-class')?.value||attendanceClassId;const selectedClass=teacherClasses().find(c=>c.name===attendanceClass)||teacherClasses()[0];const classAssignments=teacherGradeAssignmentsForView(selectedClass);if(gradingFilter&&!classAssignments.some(a=>a.id===gradingFilter))gradingFilter='';const allRows=teacherGradeSubmissionsForView(selectedClass);const counts={pending:allRows.filter(s=>s.status!=="graded").length,graded:allRows.filter(s=>s.status==="graded").length};const rows=allRows.filter(s=>gradingStatusFilter==="graded"?s.status==="graded":s.status!=="graded");panelHost().innerHTML=`<details class="bg-white p-5 rounded-2xl border shadow-xs space-y-4">
                 <summary class="flex flex-wrap gap-2 justify-between items-center cursor-pointer list-none"><h3 class="font-extrabold text-slate-800"><i class="fa-solid fa-clipboard-check text-indigo-600 mr-2"></i>Chấm điểm học sinh <span class="text-xs font-semibold text-slate-400 ml-2">· Nhấn để mở/thu gọn</span></h3></summary>
                 <div class="flex justify-end"><select id="tch-class" onchange="window.app.renderTeacher()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50"></select></div>
                 <p class="ts-help">Nhập điểm kiểm tra, xem bảng điểm và chấm bài học sinh.</p>
