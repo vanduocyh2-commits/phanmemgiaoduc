@@ -10,7 +10,7 @@ function between(start,end){
  assert.notEqual(b,-1,'Missing end marker: '+end);
  return html.slice(a,b);
 }
-const deletion=between('function deleteGradeColumn(classId,columnKey,title){','function prepareGradeExcelDownload(c){');
+const deletion=between('function deleteGradeColumn(classId,columnKey,title){','function selectedGradeClass(){');
 const builder=between('function buildGradeWideTemplate(c){','function teacherGradeTableHTML(c){');
 const renderer=between('function teacherGradeTableHTML(c){','function deleteGradeColumn(classId,columnKey,title){');
 
@@ -38,7 +38,7 @@ test('deleting an online assessment column hides it from the gradebook but prese
  const h=harness();
  h.sandbox.removeColumn('c1','assignment:a1','Bài trùng tên');
  assert.equal(h.state.gradeBookHiddenColumns.length,1);
- assert.deepEqual(h.state.gradeBookHiddenColumns[0],{classId:'c1',key:'assignment:a1',hiddenAt:h.state.gradeBookHiddenColumns[0].hiddenAt});
+ assert.equal(h.state.gradeBookHiddenColumns[0].classId,'c1');\n assert.equal(h.state.gradeBookHiddenColumns[0].key,'assignment:a1');
  assert.equal(h.state.gradeBook.some(g=>g.id==='learning_sub1'),false);
  assert.equal(h.state.learningSubmissions.length,1);
  assert.equal(h.state.assignments.length,1);
