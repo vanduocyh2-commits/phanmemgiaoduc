@@ -1403,13 +1403,13 @@ const attSel = (c,s) => attendanceSelector(c,s);
         function prepareGradeExcelDownload(c){
             const link=$('tch-grade-excel-download');if(!link)return;
             if(!c||!canManageClass(c.id)){link.removeAttribute('href');link.setAttribute('aria-disabled','true');return;}
-            // Mẫu nhập điểm phải khớp danh sách lớp: đúng một dòng cho mỗi học sinh.
-            // Không đưa các điểm cũ vào đầu file để tránh lặp SBD và gây nhầm lẫn.
-            const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)']];
-            (c.students||[]).forEach(st=>rows.push([st.sbd,st.name,'','','']));
+            // Dùng cùng cấu trúc nhận diện với bộ nhập điểm: mã điểm cho bản ghi cũ.
+            const rows=[['SBD','Họ tên','Tên bài','Điểm','Ngày (dd/mm/yyyy)','Mã điểm']];
+            (state.gradeBook||[]).filter(g=>g.classId===c.id&&!String(g.id||'').startsWith('learning_')).forEach(g=>rows.push([g.sbd,c.students.find(st=>st.sbd===g.sbd)?.name||'',g.title,Number(g.score),gradeExcelDate(g.date),String(g.id)]));
+            (c.students||[]).forEach(st=>rows.push([st.sbd,st.name,'','','','']));
             const blob=gradeXlsxBlob([
                 ['NhapDiem',rows],
-                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Ten bai',''],['Ngay',''],['Ghi chu','Nhập Tên bài và Ngày một lần tại trang này. Sau đó chỉ cần nhập Điểm ở trang NhapDiem; có thể điền riêng Tên bài/Ngày từng dòng nếu khác. Không sửa điểm cũ.']]]
+                ['ThongTin',[['Ma lop',c.id],['Ten lop',c.name],['Dinh dang','PHANMEMGIAODUC_GRADE_TEMPLATE_V1'],['Ten bai',''],['Ngay',''],['Ghi chu','Sửa cột Điểm ở dòng đã có Mã điểm để cập nhật đúng điểm cũ. Giữ nguyên SBD, Tên bài, Ngày và Mã điểm. Dòng học sinh chưa có Mã điểm sẽ được thêm thành điểm mới khi nhập đủ thông tin.']]]
             ]);
             if(gradeExcelDownloadUrl)URL.revokeObjectURL(gradeExcelDownloadUrl);
             gradeExcelDownloadUrl=URL.createObjectURL(blob);
@@ -3444,7 +3444,7 @@ function showMinimumScoreRetakeNotice(score,minimum){const old=$('minimum-score-
                     <a id="tch-grade-excel-download" class="ts-btn" href="#" download="Mau_nhap_diem.xls" style="text-decoration:none">Tải Excel mẫu nhập điểm</a>
                     <label class="ts-btn ts-secondary">Nhập Excel đã điền<input type="file" accept=".xlsx,.xls" hidden onchange="window.app.importGradeExcel(this)"></label>
                 </div>
-                <p class="ts-help">File Excel chỉ thêm điểm mới sau khi thầy/cô xem trước và xác nhận. Điểm đã có không bị ghi đè.</p>
+                <p class="ts-help">File mẫu có Mã điểm để cập nhật điểm cũ; giữ nguyên Mã điểm khi sửa. Có thể thêm điểm mới ở dòng chưa có Mã điểm.</p>
                 <div id="tch-grades" class="space-y-1.5 text-xs"></div>
             </details><section class="${box}"><div class="ts-row"><h3>Bài nộp & chấm tự luận</h3>${btn('Xuất bảng điểm Excel','exportGrades()')}${btn('Chấm trắc nghiệm từ file','batchGradePanel()')}<button class="ts-btn" onclick="ScanUI.openScanner()">Quét phiếu TN Maker</button><select id="ts-grade-filter" class="${input}" onchange="TS.setFilter(this.value)"><option value="">Tất cả bài giao của lớp</option>${classAssignments.map(a=>`<option value="${a.id}" ${a.id===gradingFilter?'selected':''}>${esc(a.snapshot.title)}</option>`).join('')}</select><label class="ts-btn">Nhập bài nộp JSON<input type="file" accept=".json" hidden onchange="TS.importSubmission(this)"></label></div><div class="flex flex-wrap items-center gap-2">
 <button type="button" class="ts-btn" data-status="pending" aria-pressed="${gradingStatusFilter==="pending"}" style="${gradingStatusFilter==="pending"?"background:#fff7ed;border-color:#fdba74;color:#9a3412;":""}" onclick="TS.setStatusFilter(this.dataset.status)">Chưa chấm <strong>${counts.pending}</strong></button>
