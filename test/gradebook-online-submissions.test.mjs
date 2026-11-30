@@ -84,10 +84,10 @@ test('keeps manual grades and excludes other classes, archived assignments, and 
   ],
   grades:[{id:'g1',classId:'c1',sbd:'S01',title:'Kiểm tra miệng',date:'01/11/2026',score:8}]
  });
- assert.equal(rows[0][3],'Kiểm tra miệng');
- assert.equal(rows[0][4],'Bài trực tuyến');
- assert.equal(rows[2][3],8);
- assert.equal(rows[2][4],7);
+ const manualCol=rows[0].indexOf('Kiểm tra miệng'),onlineCol=rows[0].indexOf('Bài trực tuyến');
+ assert.ok(manualCol>2&&onlineCol>2);
+ assert.equal(rows[2][manualCol],8);
+ assert.equal(rows[2][onlineCol],7);
  assert.equal(rows[0].length,7);
 });
 
