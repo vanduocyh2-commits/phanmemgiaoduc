@@ -45,7 +45,7 @@ function makeHarness(){
   ];},
  };
  vm.createContext(sandbox);
- vm.runInContext(saver+'\\n'+editor+'\\n'+table+'\\nthis.api={saveInlineGrade,beginInlineGradeEdit,teacherGradeTableHTML};',sandbox);
+ vm.runInContext(saver+'\n'+editor+'\n'+table+'\nthis.api={saveInlineGrade,beginInlineGradeEdit,teacherGradeTableHTML};',sandbox);
  return {
   state,sandbox,messages,
   save:(id,raw)=>sandbox.api.saveInlineGrade(id,raw),
