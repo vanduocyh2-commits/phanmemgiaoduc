@@ -1618,7 +1618,7 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
  if(!target||!canManageClass(target.classId)){toast('Không có quyền sửa điểm của lớp này.');return false;}
  if(String(id).startsWith('learning_')){toast('Điểm bài nộp được sửa trong phần Bài nộp & chấm tự luận.');return false;}
  const normalized=String(raw??'').trim().replace(',','.');
- if(!normalized||!/^(?:\\d+)(?:\\.\\d+)?$/.test(normalized)){toast('Điểm không hợp lệ. Hãy nhập số từ 0 đến 10.');return false;}
+ if(!normalized||!/^(?:\d+)(?:\.\d+)?$/.test(normalized)){toast('Điểm không hợp lệ. Hãy nhập số từ 0 đến 10.');return false;}
  const score=Number(normalized);
  if(!Number.isFinite(score)||score<0||score>10){toast('Điểm phải nằm trong khoảng 0 đến 10.');return false;}
  if(Number(target.score)===score)return true;
