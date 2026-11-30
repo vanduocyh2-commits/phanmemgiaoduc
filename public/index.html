@@ -1508,7 +1508,17 @@ const attSel = (c,s) => attendanceSelector(c,s);
  const tableStyle='width:100%;min-width:'+minWidth+'px;table-layout:fixed;';
  return '<div class="mb-2 text-[11px] text-slate-500">Nhấp vào ô điểm để nhập hoặc sửa · Enter lưu · Esc hủy · Nhấp ra ngoài để lưu · Xóa nội dung rồi nhấn Enter để để trống. Khi có nhiều cột điểm, kéo thanh cuộn ngang bên dưới bảng</div><div class="overflow-x-scroll overflow-y-hidden" style="max-width:100%;width:100%;scrollbar-width:thin;-webkit-overflow-scrolling:touch"><table class="border-collapse text-left" style="'+tableStyle+'">'+cols+'<thead><tr class="bg-indigo-50">'+headers.map((value,col)=>'<th class="'+cellClass+' text-center font-bold text-indigo-900 whitespace-normal break-words">'+(col>=3&&col<headers.length-2?'<div>'+esc(value)+'</div><button type="button" class="mt-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100" title="Xóa tên bài và toàn bộ điểm trong cột này" onclick="window.app.deleteGradeColumn(\''+esc(c.id)+'\',\''+esc(columnKeys[col-3]||'')+'\',\''+esc(value)+'\')">Xóa cột ×</button>':esc(value))+'</th>').join('')+'</tr><tr class="bg-slate-50">'+dates.map(value=>'<th class="'+cellClass+' text-center text-slate-500 font-medium whitespace-normal">'+valueHTML(value)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
- function deleteGradeColumn(classId,columnKey,title){
+ function prepareGradeExcelDownload(c){
+            const link=$('tch-grade-excel-download');if(!link)return;
+            if(!c||!canManageClass(c.id)){link.removeAttribute('href');link.setAttribute('aria-disabled','true');return;}
+            const blob=gradeXlsxBlob(buildGradeWideTemplate(c));
+            if(gradeExcelDownloadUrl)URL.revokeObjectURL(gradeExcelDownloadUrl);
+            gradeExcelDownloadUrl=URL.createObjectURL(blob);
+            link.href=gradeExcelDownloadUrl;
+            link.download='Bang_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_')+'.xlsx';
+            link.removeAttribute('aria-disabled');
+        }
+function deleteGradeColumn(classId,columnKey,title){
  const c=state.classes.find(x=>String(x.id)===String(classId));
  if(!c||!canManageClass(classId))return toast('Không có quyền xóa cột điểm của lớp này.');
  const key=String(columnKey||'').trim();
@@ -1528,16 +1538,6 @@ const attSel = (c,s) => attendanceSelector(c,s);
  }else return toast('Loại cột không được hỗ trợ.');
  persist();refreshUI();toast('Đã xóa cột “'+String(title||'Bài kiểm tra')+'” khỏi bảng điểm.');
 }
-function prepareGradeExcelDownload(c){
-            const link=$('tch-grade-excel-download');if(!link)return;
-            if(!c||!canManageClass(c.id)){link.removeAttribute('href');link.setAttribute('aria-disabled','true');return;}
-            const blob=gradeXlsxBlob(buildGradeWideTemplate(c));
-            if(gradeExcelDownloadUrl)URL.revokeObjectURL(gradeExcelDownloadUrl);
-            gradeExcelDownloadUrl=URL.createObjectURL(blob);
-            link.href=gradeExcelDownloadUrl;
-            link.download='Bang_diem_'+String(c.name||'lop').replace(/[^a-z0-9_-]+/gi,'_')+'.xlsx';
-            link.removeAttribute('aria-disabled');
-        }
 function selectedGradeClass(){const classes=teacherClasses();const selected=$('tch-class')||$('ts-class');const value=String(selected?.value||'').trim();return classes.find(x=>x.id===value)||classes.find(x=>x.name===value)||classes[0]||null;}
         function exportGradeImportTemplate(){
             const c=selectedGradeClass();
