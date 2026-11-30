@@ -1729,8 +1729,9 @@ function editGrade(id) {
         function portalProgressDashboardHTML(c,s,role){
             const records=(s.attendanceRecords||[]),allGrades=(state.gradeBook||[]),allSubmissions=(state.learningSubmissions||[]),allAssignments=(state.assignments||[]);
             // Student/parent portals only receive scores for assignments explicitly released by the teacher.
-            const assignments=allAssignments.filter(a=>a.classId===c.id&&a.allowViewScore===true);
-            const visibleAssignmentIds=new Set(assignments.map(a=>String(a.id)));
+            const assignments=allAssignments;
+            const visibleAssignments=allAssignments.filter(a=>a.classId===c.id&&a.allowViewScore===true);
+            const visibleAssignmentIds=new Set(visibleAssignments.map(a=>String(a.id)));
             const grades=allGrades.filter(g=>g.classId===c.id&&g.sbd===s.sbd&&(!g.assignmentId||visibleAssignmentIds.has(String(g.assignmentId)))&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
             const submissions=allSubmissions.filter(sub=>sub.classId===c.id&&sub.sbd===s.sbd&&visibleAssignmentIds.has(String(sub.assignmentId)));
             const dateValues=[...records.map(x=>x.date),...grades.map(x=>x.date),...submissions.map(x=>x.gradedAt||x.submittedAt)].filter(Boolean);
@@ -1751,10 +1752,10 @@ function editGrade(id) {
             const excused=absentRows.filter(r=>absenceKind(r)==='excused').length;
             const unexcused=absentRows.filter(r=>absenceKind(r)==='unexcused').length;
             const unclassified=Math.max(0,absentRows.length-excused-unexcused);
-            const weighted=buildWeightedGradeRows({classRecord:c,assignments,submissions,grades,from:from||undefined,to:to||undefined}).find(x=>x.s.sbd===s.sbd);
+            const weighted=buildWeightedGradeRows({classRecord:c,assignments:visibleAssignments,submissions,grades,from:from||undefined,to:to||undefined}).find(x=>x.s.sbd===s.sbd);
             const scoreItems=[];
             for(const g of grades){if(g.classId!==c.id||g.sbd!==s.sbd||g.source==='learning'||String(g.id||'').startsWith('learning_')||!inRange(g.date))continue;const n=Number(g.score);if(g.score!==''&&g.score!==null&&g.score!==undefined&&Number.isFinite(n)&&n>=0&&n<=10)scoreItems.push({title:g.title||'Bài kiểm tra',score:n,date:g.date||''});}
-            for(const sub of submissions){if(sub.classId!==c.id||sub.sbd!==s.sbd||sub.status!=='graded'||!inRange(sub.gradedAt||sub.submittedAt))continue;const n=Number(sub.score);if(sub.score!==''&&sub.score!==null&&sub.score!==undefined&&Number.isFinite(n)&&n>=0&&n<=10){const a=assignments.find(x=>x.id===sub.assignmentId);scoreItems.push({title:a?.snapshot?.title||a?.note||'Bài luyện tập',score:n,date:sub.gradedAt||sub.submittedAt||''});}}
+            for(const sub of submissions){if(sub.classId!==c.id||sub.sbd!==s.sbd||sub.status!=='graded'||!inRange(sub.gradedAt||sub.submittedAt))continue;const n=Number(sub.score);if(sub.score!==''&&sub.score!==null&&sub.score!==undefined&&Number.isFinite(n)&&n>=0&&n<=10){const a=visibleAssignments.find(x=>x.id===sub.assignmentId);scoreItems.push({title:a?.snapshot?.title||a?.note||'Bài luyện tập',score:n,date:sub.gradedAt||sub.submittedAt||''});}}
             scoreItems.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
             const shownScores=scoreItems.slice(-8),bars=shownScores.map(x=>'<div style="min-width:0;flex:1"><div style="height:112px;display:flex;align-items:flex-end;background:#f8fafc;border-radius:8px 8px 0 0;padding:5px"><div title="'+esc(x.title)+' · '+x.score+'/10" style="width:100%;height:'+Math.max(3,x.score*10)+'%;background:'+(x.score>=8?'#6bd49a':x.score>=6.5?'#f2bd65':x.score>=5?'#f0a0a0':'#e87979')+';border-radius:6px 6px 0 0"></div></div><div style="font-size:10px;font-weight:800;text-align:center;margin-top:5px">'+x.score.toFixed(1)+'</div><div title="'+esc(x.title)+'" style="font-size:9px;color:#64748b;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.title)+'</div></div>').join('');
             const distribution=[scoreItems.filter(x=>x.score>=8).length,scoreItems.filter(x=>x.score>=6.5&&x.score<8).length,scoreItems.filter(x=>x.score>=5&&x.score<6.5).length,scoreItems.filter(x=>x.score<5).length];
