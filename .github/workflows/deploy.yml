@@ -61,7 +61,7 @@ jobs:
               cat "$MODULE_CHECK_TMP" >&2
               exit 1
             }
-grep -Fq "export function examsForTeacherScope" "$MODULE_CHECK_TMP" || {
+            grep -Fq "export function examsForTeacherScope" "$MODULE_CHECK_TMP" || {
               echo "ERROR: live teacher-scope module is stale" >&2
               cat "$MODULE_CHECK_TMP" >&2
               exit 1
