@@ -47,8 +47,8 @@ function buildPrompt(meta){
 function markdownValue(value){
  if(value==null)return '';
  if(typeof value==='string')return value.trim();
- if(Array.isArray(value))return value.map((item,i)=>typeof item==='string'?'- '+item:('- '+JSON.stringify(item))).join('\\n');
- if(typeof value==='object')return Object.entries(value).map(([k,v])=>'**'+k+':**\\n\\n'+markdownValue(v)).join('\\n\\n');
+ if(Array.isArray(value))return value.map((item,i)=>typeof item==='string'?'- '+item:('- '+JSON.stringify(item))).join('\n');
+ if(typeof value==='object')return Object.entries(value).map(([k,v])=>'**'+k+':**\n\n'+markdownValue(v)).join('\n\n');
  return String(value);
 }
 function lessonToMarkdown(data,meta){
@@ -60,23 +60,23 @@ function lessonToMarkdown(data,meta){
   ['Luyện tập, đánh giá, đáp án và lời giải dành cho giáo viên',data.assessment],
   ['Bản tóm tắt dành cho học sinh',data.studentSummary]
  ];
- let out='# '+(data.title||meta.lesson)+'\\n\\n';
- out+='- **Môn:** Toán\\n- **Khối:** '+meta.grade+'\\n- **Bộ sách / tập:** '+meta.book+'\\n- **Chương:** '+meta.chapter+'\\n- **Bài học:** '+meta.lesson+'\\n- **Chương trình:** GDPT 2018\\n\\n';
- for(const [heading,value] of sections){if(value!==undefined&&value!==null&&String(markdownValue(value)).trim())out+='## '+heading+'\\n\\n'+markdownValue(value)+'\\n\\n';}
+ let out='# '+(data.title||meta.lesson)+'\n\n';
+ out+='- **Môn:** Toán\n- **Khối:** '+meta.grade+'\n- **Bộ sách / tập:** '+meta.book+'\n- **Chương:** '+meta.chapter+'\n- **Bài học:** '+meta.lesson+'\n- **Chương trình:** GDPT 2018\n\n';
+ for(const [heading,value] of sections){if(value!==undefined&&value!==null&&String(markdownValue(value)).trim())out+='## '+heading+'\n\n'+markdownValue(value)+'\n\n';}
  if(Array.isArray(data.studentExercises)&&data.studentExercises.length){
-  out+='## Câu hỏi trắc nghiệm tương tác\\n\\n';
+  out+='## Câu hỏi trắc nghiệm tương tác\n\n';
   data.studentExercises.forEach((q,i)=>{
-   out+='### Câu '+(i+1)+'. '+markdownValue(q.question)+'\\n\\n';
-   (q.options||[]).forEach((option,j)=>{out+='- '+String.fromCharCode(65+j)+'. '+markdownValue(option)+'\\n';});
-   out+='\\n**Đáp án đúng (chỉ dành cho giáo viên):** '+(Number.isInteger(q.correctIndex)?String.fromCharCode(65+q.correctIndex):'Chưa xác định')+'\\n\\n';
-   if(q.explanation)out+='**Giải thích:** '+markdownValue(q.explanation)+'\\n\\n';
+   out+='### Câu '+(i+1)+'. '+markdownValue(q.question)+'\n\n';
+   (q.options||[]).forEach((option,j)=>{out+='- '+String.fromCharCode(65+j)+'. '+markdownValue(option)+'\n';});
+   out+='\n**Đáp án đúng (chỉ dành cho giáo viên):** '+(Number.isInteger(q.correctIndex)?String.fromCharCode(65+q.correctIndex):'Chưa xác định')+'\n\n';
+   if(q.explanation)out+='**Giải thích:** '+markdownValue(q.explanation)+'\n\n';
   });
  }
- out+='---\\n\\n*Bản soạn tham khảo theo Chương trình GDPT 2018; giáo viên cần kiểm duyệt trước khi sử dụng. Không phải nội dung trích nguyên văn sách.*\\n';
+ out+='---\n\n*Bản soạn tham khảo theo Chương trình GDPT 2018; giáo viên cần kiểm duyệt trước khi sử dụng. Không phải nội dung trích nguyên văn sách.*\n';
  return out;
 }
 function downloadMarkdown(textValue,fileName){
- const blob=new Blob(['\\ufeff',textValue],{type:'text/markdown;charset=utf-8'});
+ const blob=new Blob(['\ufeff',textValue],{type:'text/markdown;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=$('a',{href:url,download:fileName});
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
