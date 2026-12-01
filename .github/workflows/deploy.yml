@@ -32,16 +32,6 @@ jobs:
             echo "STUDENT_SBD_MODULE_READY"
             echo "=== Deploying reviewed commit $SHA through authorized source deploy ==="
             sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
-            echo "=== Publishing the exact reviewed teacher-scope module ==="
-            MODULE_TMP="$(mktemp /tmp/teacher-scope-deploy.XXXXXX.mjs)"
-            trap 'rm -f "$MODULE_TMP"' EXIT
-            curl --fail --silent --show-error --max-time 20 "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/public/teacher-scope.mjs" -o "$MODULE_TMP"
-            grep -Fq "export function teacherMonthKey" "$MODULE_TMP" || {
-              echo "ERROR: reviewed teacher-scope source lacks teacherMonthKey" >&2
-              exit 1
-            }
-            sudo -n install -o centerapp -g centerapp -m 0644 "$MODULE_TMP" /opt/phanmemgiaoduc/public/teacher-scope.mjs
-            echo "TEACHER_SCOPE_MODULE_PUBLISHED"
             echo "=== Verifying portal service health ==="
             READY=0
             for attempt in {1..20}; do
@@ -64,11 +54,6 @@ jobs:
             trap 'rm -f "$MODULE_CHECK_TMP"' EXIT
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o "$MODULE_CHECK_TMP" || {
               echo "ERROR: live teacher-scope module is unavailable" >&2
-              exit 1
-            }
-            grep -Fq "export function teacherMonthKey" "$MODULE_CHECK_TMP" || {
-              echo "ERROR: live teacher-scope module is missing teacherMonthKey export" >&2
-              cat "$MODULE_CHECK_TMP" >&2
               exit 1
             }
             grep -Fq "export function examsForTeacherScope" "$MODULE_CHECK_TMP" || {
