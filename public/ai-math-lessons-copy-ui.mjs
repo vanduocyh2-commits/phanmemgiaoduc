@@ -21,28 +21,26 @@ function buildPrompt(meta){
  'YÊU CẦU NỘI DUNG:',
  '1. Mục tiêu: kiến thức, năng lực toán học và phẩm chất.',
  '2. Thiết bị và học liệu cần chuẩn bị.',
- '3. Tiến trình dạy học: khởi động, hình thành kiến thức, luyện tập, vận dụng; nêu hoạt động của giáo viên và học sinh.',
+ '3. Tiến trình dạy học: khởi động, hình thành kiến thức, luyện tập, vận dụng; nêu rõ hoạt động của giáo viên và học sinh.',
  '4. Nội dung bài giảng có giải thích dễ hiểu, công thức, điều kiện áp dụng, ví dụ giải từng bước và lỗi sai thường gặp.',
  '5. Câu hỏi gợi mở, bài tập phân hóa từ nhận biết đến vận dụng cao, kèm đáp án và lời giải dành riêng cho giáo viên.',
- '6. Mô tả rõ hình hình học, bảng, trục số, đồ thị hoặc sơ đồ cần minh họa; không dùng hình ảnh bên ngoài nếu không cần thiết.',
- '7. Tạo bản tóm tắt trực tuyến ngắn gọn cho học sinh tự học, ngôn ngữ dễ hiểu, không để lộ đáp án bài luyện tập.',
- '8. Tạo 5–8 câu trắc nghiệm tương tác; mỗi câu có 2–4 lựa chọn, chỉ số đáp án đúng bắt đầu từ 0 và lời giải thích.',
+ '6. Mô tả rõ hình hình học, bảng, trục số, đồ thị hoặc sơ đồ cần minh họa; ưu tiên mô tả bằng văn bản/ASCII/ bảng Markdown, không dùng hình ảnh bên ngoài nếu không cần thiết.',
+ '7. Tạo bản tóm tắt ngắn gọn cho học sinh tự học, ngôn ngữ dễ hiểu, không để lộ đáp án bài luyện tập.',
+ '8. Tạo 5–8 câu trắc nghiệm; mỗi câu có 2–4 lựa chọn A/B/C/D. Đặt đáp án và lời giải trong mục riêng dành cho giáo viên, tuyệt đối không đặt cạnh câu hỏi của học sinh.',
  '9. Công thức toán phải chính xác, viết bằng LaTeX; kiểm tra lại toàn bộ phép tính và đáp án.',
  '10. Không tuyên bố đây là nội dung trích nguyên văn sách. Đây là bản soạn tham khảo, giáo viên phải kiểm duyệt trước khi sử dụng.',
  '',
- 'HÃY TRẢ VỀ KẾT QUẢ THEO CẤU TRÚC JSON THUẦN, KHÔNG THÊM MARKDOWN FENCE, với các trường:',
- '{',
- '  "title": "Tên bài học",',
- '  "objectives": "Mục tiêu",',
- '  "equipment": "Thiết bị và học liệu",',
- '  "activities": "Tiến trình hoạt động dạy học",',
- '  "content": "Nội dung bài giảng, ví dụ và minh họa",',
- '  "assessment": "Luyện tập, đánh giá, đáp án và lời giải dành cho giáo viên",',
- '  "studentSummary": "Bản tóm tắt dành cho học sinh",',
- '  "studentExercises": [{"id":"q1","question":"Câu hỏi","options":["A","B","C","D"],"correctIndex":0,"explanation":"Giải thích"}]',
- '}',
- 'Chỉ trả về JSON hợp lệ, đủ các trường trên.'
- ].join('\n');
+ 'ĐỊNH DẠNG ĐẦU RA BẮT BUỘC:',
+ '- Chỉ trả về nội dung Markdown thuần, KHÔNG trả JSON, KHÔNG bọc trong Markdown code fence.',
+ '- Dùng # cho tên bài; ## cho các phần; ### cho hoạt động, ví dụ và bài tập.',
+ '- Dùng bảng Markdown khi phù hợp; giữ nguyên cú pháp LaTeX trong công thức toán.',
+ '- Bố cục bắt buộc gồm: 1. Thông tin bài học; 2. Mục tiêu; 3. Thiết bị và học liệu; 4. Tiến trình dạy học (khởi động, hình thành kiến thức, luyện tập, vận dụng; mỗi hoạt động có mục tiêu, nhiệm vụ, hoạt động GV, hoạt động HS, sản phẩm); 5. Nội dung kiến thức trọng tâm; 6. Ví dụ minh họa giải từng bước; 7. Lỗi sai thường gặp; 8. Câu hỏi gợi mở; 9. Bài tập phân hóa; 10. Đáp án và lời giải dành riêng cho giáo viên; 11. Tóm tắt tự học dành cho học sinh; 12. Câu hỏi trắc nghiệm.',
+ '- Trong mục câu hỏi trắc nghiệm, chỉ hiện câu hỏi và lựa chọn. Đặt đáp án đúng, chỉ số đáp án (bắt đầu từ 0) và giải thích ở mục riêng dành cho giáo viên.',
+ '- Không đưa đáp án vào phần tóm tắt học sinh. Không bỏ sót mục nào; không viết sơ sài hoặc chỉ đưa dàn ý.',
+ '- Cuối bài ghi rõ: Bản soạn tham khảo theo Chương trình GDPT 2018; giáo viên cần kiểm duyệt trước khi sử dụng; không phải nội dung trích nguyên văn sách.',
+ '',
+ 'CHỈ TRẢ VỀ GIÁO ÁN MARKDOWN HOÀN CHỈNH.'
+ ].join('\\n');
 }
 function markdownValue(value){
  if(value==null)return '';
@@ -125,24 +123,21 @@ async function mount(){
   copyOnly.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';const copied=await copyText(prompt,promptBox);status.textContent=copied?'Đã sao chép toàn bộ câu lệnh. Bạn có thể dán vào Gemini.':'Chưa được cấp quyền sao chép tự động. Nội dung đã được chọn; nhấn Ctrl+C (hoặc ⌘C) để sao chép.'}catch(e){status.textContent=e.message;if(promptBox.value){promptBox.style.display='block';promptBox.focus();promptBox.select()}}});
   copyOpen.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';const tab=window.open('https://gemini.google.com/app','_blank');const copied=await copyText(prompt,promptBox);status.textContent=copied?'Đã sao chép toàn bộ câu lệnh và mở Gemini ở tab mới. Hãy dán bằng Ctrl+V.':'Gemini đã được mở. Nội dung câu lệnh đang được chọn; nhấn Ctrl+C để sao chép, sau đó dán vào Gemini bằng Ctrl+V.';if(!tab)status.textContent+=' Nếu Gemini chưa mở, hãy cho phép cửa sổ bật lên rồi bấm lại.'}catch(e){status.textContent=e.message;if(promptBox.value){promptBox.style.display='block';promptBox.focus();promptBox.select()}}});
   const mdPanel=$('div',{style:'display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff'});
-  mdPanel.append($('strong',{style:'font-size:14px;color:#312e81'},'📄 Tải giáo án dạng Markdown (.md)'));
-  mdPanel.append($('p',{style:'font-size:12px;line-height:1.5;color:#475569;margin:0'},'Sau khi Gemini soạn xong, sao chép toàn bộ JSON trả lời và dán vào ô dưới đây. Phần mềm sẽ chuyển thành file Markdown, giữ công thức LaTeX và kèm đáp án, lời giải dành cho giáo viên.'));
-  const answerBox=$('textarea',{rows:'8',placeholder:'Dán toàn bộ kết quả JSON do Gemini trả về vào đây…',style:css+';resize:vertical;line-height:1.55'});
+  mdPanel.append($('strong',{style:'font-size:14px;color:#312e81'},'📄 Tải giáo án Markdown (.md)'));
+  mdPanel.append($('p',{style:'font-size:12px;line-height:1.5;color:#475569;margin:0'},'Gemini sẽ trả thẳng giáo án Markdown, không còn JSON. Sao chép toàn bộ phần trả lời của Gemini, dán vào ô dưới đây rồi tải file .md. Công thức LaTeX, bảng, đề mục và phần đáp án giáo viên được giữ nguyên.'));
+  const answerBox=$('textarea',{rows:'12',placeholder:'Dán toàn bộ giáo án Markdown do Gemini trả về vào đây…',style:css+';resize:vertical;line-height:1.6'});
   mdPanel.append(answerBox);
   const downloadMd=$('button',{type:'button',style:'justify-self:start;padding:10px 15px;border:0;border-radius:9px;background:#0f766e;color:white;font-weight:800;cursor:pointer'},'⬇ Tải giáo án Markdown (.md)');
   mdPanel.append(downloadMd);
-  const mdStatus=$('p',{role:'status',style:'font-size:12px;color:#475569;margin:0'},'Chưa có nội dung JSON.');mdPanel.append(mdStatus);body.append(mdPanel);
+  const mdStatus=$('p',{role:'status',style:'font-size:12px;color:#475569;margin:0'},'Chờ nội dung Markdown từ Gemini.');mdPanel.append(mdStatus);body.append(mdPanel);
   downloadMd.addEventListener('click',()=>{
-   try{
-    const parsed=JSON.parse(answerBox.value.trim());
-    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Dữ liệu phải là một đối tượng JSON hợp lệ.');
-    const required=['title','objectives','equipment','activities','content','assessment','studentSummary','studentExercises'];
-    const missing=required.filter(k=>!(k in parsed));
-    if(missing.length)throw Error('JSON còn thiếu trường: '+missing.join(', '));
-    const markdown=lessonToMarkdown(parsed,{grade:grade.options[grade.selectedIndex]?.text||'',book:book.options[book.selectedIndex]?.text||'',chapter:chapter.options[chapter.selectedIndex]?.text||'',lesson:lesson.options[lesson.selectedIndex]?.text||parsed.title||'Giao an'});
-    const safe=(parsed.title||'giao-an').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'giao-an';
-    downloadMarkdown(markdown,safe+'.md');mdStatus.textContent='Đã tạo file '+safe+'.md. Hãy mở file để kiểm tra nội dung và công thức.';
-   }catch(e){mdStatus.textContent='Chưa thể xuất file: '+e.message;mdStatus.style.color='#b91c1c'}
+   const markdown=answerBox.value.trim();
+   if(!markdown){mdStatus.textContent='Thầy hãy dán nội dung Markdown Gemini đã soạn vào ô trên.';mdStatus.style.color='#b91c1c';return}
+   if(!/^#\\s+\\S/m.test(markdown)){mdStatus.textContent='Nội dung chưa có tiêu đề Markdown bắt đầu bằng #. Hãy kiểm tra đã sao chép đầy đủ giáo án từ Gemini.';mdStatus.style.color='#b91c1c';return}
+   const title=(markdown.match(/^#\\s+(.+)$/m)||[])[1]||lesson.options[lesson.selectedIndex]?.text||'giao-an';
+   const safe=title.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'giao-an';
+   downloadMarkdown(markdown+'\\n',safe+'.md');
+   mdStatus.textContent='Đã tải file '+safe+'.md. Công thức LaTeX và cấu trúc Markdown được giữ nguyên.';mdStatus.style.color='#047857';
   });
 
  }catch(e){loading.textContent=e.message;loading.style.color='#b91c1c'}
