@@ -32,6 +32,16 @@ jobs:
             echo "STUDENT_SBD_MODULE_READY"
             echo "=== Deploying reviewed commit $SHA through authorized source deploy ==="
             sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
+            echo "=== Publishing the exact reviewed teacher-scope module ==="
+            MODULE_TMP="$(mktemp /tmp/teacher-scope-deploy.XXXXXX.mjs)"
+            trap 'rm -f "$MODULE_TMP"' EXIT
+            curl --fail --silent --show-error --max-time 20 "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/public/teacher-scope.mjs" -o "$MODULE_TMP"
+            grep -Fq "export function teacherMonthKey" "$MODULE_TMP" || {
+              echo "ERROR: reviewed teacher-scope source lacks teacherMonthKey" >&2
+              exit 1
+            }
+            sudo -n install -o centerapp -g centerapp -m 0644 "$MODULE_TMP" /opt/phanmemgiaoduc/public/teacher-scope.mjs
+            echo "TEACHER_SCOPE_MODULE_PUBLISHED"
             echo "=== Verifying portal service health ==="
             READY=0
             for attempt in {1..20}; do
