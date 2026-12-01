@@ -3907,28 +3907,64 @@ function progress(){const selected=qsel('progress-class');const c=teacherClasses
   const l=lessonDraft;
   const typeLabels={standard:'giáo án bài học','special-topic':'giáo án chuyên đề nhiều buổi',review:'giáo án ôn tập',remedial:'giáo án phụ đạo và bồi dưỡng'};
   const special=l.planType==='special-topic';
-  const sessionGuide=special?'Chuyên đề phải gồm đúng '+(Number(l.sessionCount)||1)+' buổi, phân phối theo tiến trình tăng dần. Với mỗi buổi, trình bày mục tiêu riêng, kiến thức trọng tâm, hoạt động khởi động, hình thành kiến thức, luyện tập, vận dụng, ví dụ có lời giải, bài tập NB/TH/VD/VDC, sản phẩm học tập, đánh giá và bài tập về nhà; các buổi liên kết logic, không lặp nội dung.':'';
+  const sessionGuide=special?'Chuyên đề phải gồm đúng '+(Number(l.sessionCount)||1)+' buổi; mỗi buổi có mục tiêu riêng, kiến thức trọng tâm, khởi động, hình thành kiến thức, luyện tập, vận dụng, ví dụ có lời giải, bài tập NB/TH/VD/VDC, sản phẩm, đánh giá và bài tập về nhà. Các buổi phải liên kết logic, không lặp nội dung.':'';
   const digitalGuide=l.digitalCompetenceEnabled?[
-   'BẮT BUỘC tích hợp năng lực số theo Khung năng lực số cho người học ban hành kèm Thông tư 02/2025/TT-BGDĐT; khung gồm 6 miền: (I) Khai thác dữ liệu và thông tin; (II) Giao tiếp và hợp tác trong môi trường số; (III) Sáng tạo nội dung số; (IV) An toàn; (V) Giải quyết vấn đề; (VI) Ứng dụng trí tuệ nhân tạo.',
-   'Chỉ lựa chọn những miền và năng lực thành phần thực sự phù hợp với môn '+l.subject+', khối '+l.grade+' và nội dung bài; không liệt kê máy móc hoặc cố gắng đưa đủ cả 6 miền vào một tiết.',
-   'Nêu rõ năng lực/miền được chọn và biểu hiện có thể quan sát ở học sinh; xác định yêu cầu vừa sức với khối lớp, không tự gán mã năng lực nếu chưa xác định chắc chắn.',
-   'Gắn hoạt động số vào đúng tiến trình dạy học: GV giao nhiệm vụ và hướng dẫn công cụ; HS thao tác, trao đổi hoặc tạo sản phẩm; nêu rõ sản phẩm số/minh chứng và tiêu chí đánh giá.',
-   'Chọn công cụ phù hợp, dễ tiếp cận và có phương án thay thế khi thiếu thiết bị hoặc Internet; chú ý bảo vệ dữ liệu cá nhân, an toàn, bản quyền và sử dụng AI minh bạch, có trách nhiệm.',
-   l.digitalCompetenceNotes?'Gợi ý bổ sung của giáo viên: '+l.digitalCompetenceNotes:''
-  ].filter(Boolean).join(' '):'Không yêu cầu tích hợp năng lực số trong giáo án này; không tự thêm hoạt động số chỉ để làm hình thức.';
+   '### Tích hợp năng lực số (đang bật)',
+   '- Bám theo Khung năng lực số cho người học ban hành kèm Thông tư 02/2025/TT-BGDĐT, gồm 6 miền: (I) Khai thác dữ liệu và thông tin; (II) Giao tiếp và hợp tác trong môi trường số; (III) Sáng tạo nội dung số; (IV) An toàn; (V) Giải quyết vấn đề; (VI) Ứng dụng trí tuệ nhân tạo.',
+   '- Chỉ chọn miền/năng lực thành phần phù hợp thực sự với môn '+l.subject+', khối '+l.grade+' và nội dung bài; không cố gắng đưa đủ 6 miền vào một tiết.',
+   '- Mô tả biểu hiện quan sát được; gắn vào nhiệm vụ GV giao, hoạt động HS thực hiện, công cụ số, sản phẩm/minh chứng và tiêu chí đánh giá.',
+   '- Chọn công cụ phù hợp, có phương án thay thế khi thiếu thiết bị/Internet; chú ý bảo vệ dữ liệu cá nhân, an toàn, bản quyền và sử dụng AI có trách nhiệm.',
+   l.digitalCompetenceNotes?'- Gợi ý riêng của giáo viên: '+l.digitalCompetenceNotes:''
+  ].filter(Boolean).join('\n'):'### Năng lực số\nKhông tích hợp năng lực số trong giáo án này; không tự thêm hoạt động số mang tính hình thức.';
   const prompt=[
-   'Soạn '+(typeLabels[l.planType]||typeLabels.standard)+' '+(l.kind==='ai'?'có tích hợp ứng dụng AI có trách nhiệm':'theo định hướng phát triển phẩm chất và năng lực')+' cho môn '+l.subject+', khối '+l.grade+', tên: '+(l.title||'[tên giáo án]')+', '+l.periods+' tiết.',
-   'Bộ sách: '+(l.textbook||'phù hợp chương trình')+'. Chương/chủ đề: '+(l.chapter||'[chủ đề]')+'. Yêu cầu cần đạt: '+(l.objectives||'[đề xuất theo chương trình]')+'. Thiết bị và học liệu: '+(l.equipment||'[đề xuất phù hợp]')+'. Hoạt động: '+(l.activities||'Khởi động; hình thành kiến thức; luyện tập; vận dụng')+'. Kiểm tra đánh giá: '+(l.assessment||'[thiết kế công cụ đánh giá]')+'.',
+   '# YÊU CẦU SOẠN '+(typeLabels[l.planType]||typeLabels.standard).toUpperCase(),
+   '',
+   '## 1. Thông tin bài học',
+   '- **Môn:** '+l.subject,
+   '- **Khối:** '+l.grade,
+   '- **Tên bài:** '+(l.title||'[tên bài]'),
+   '- **Bộ sách:** '+(l.textbook||'phù hợp chương trình'),
+   '- **Chương/chủ đề:** '+(l.chapter||'[chủ đề]'),
+   '- **Số tiết:** '+l.periods,
+   '- **Yêu cầu cần đạt:** '+(l.objectives||'[đề xuất theo chương trình]'),
+   '- **Thiết bị, học liệu:** '+(l.equipment||'[đề xuất phù hợp]'),
+   '- **Định hướng hoạt động:** '+(l.activities||'Khởi động; hình thành kiến thức; luyện tập; vận dụng'),
+   '- **Kiểm tra, đánh giá:** '+(l.assessment||'[thiết kế công cụ đánh giá]'),
+   '',
+   '## 2. Yêu cầu nội dung',
+   'Soạn theo định hướng phát triển phẩm chất và năng lực. Nêu mục tiêu, nội dung, sản phẩm, thời lượng và cách tổ chức từng hoạt động. Bổ sung phân hóa, câu hỏi, ví dụ, bài tập và hướng dẫn/đáp án dành riêng cho giáo viên. '+(l.kind==='ai'?'Tích hợp việc sử dụng AI an toàn, minh bạch và có kiểm chứng.':''),
    sessionGuide,
    digitalGuide,
-   'Trình bày rõ mục tiêu (kiến thức, năng lực, phẩm chất), thiết bị/học liệu, tiến trình dạy học. Mỗi hoạt động nêu mục tiêu, nội dung, sản phẩm và cách tổ chức (giao nhiệm vụ, thực hiện, báo cáo, kết luận). Thêm phân hóa, thời lượng, đáp án/hướng dẫn cho bài tập.',
-   'BẮT BUỘC xuất toàn bộ giáo án bằng Markdown thuần để lưu thành file .md; tuyệt đối không trả JSON và không bọc toàn bộ nội dung trong code fence.',
-   'Trong từng hoạt động dạy học, trình bày bảng Markdown đúng 2 cột: “Hoạt động của Giáo viên (GV)” và “Hoạt động của Học sinh (HS) & Sản phẩm”. Mỗi bảng có đủ 4 hàng: Bước 1. Chuyển giao nhiệm vụ; Bước 2. Thực hiện nhiệm vụ; Bước 3. Báo cáo, thảo luận; Bước 4. Kết luận, nhận định. Nội dung GV và HS phải nằm song song cùng hàng.',
-   'Cấu trúc giáo án gồm: thông tin chung; I. Mục tiêu (kiến thức, năng lực, phẩm chất); II. Thiết bị dạy học và học liệu; III. Tiến trình dạy học (kế hoạch hoạt động, từng hoạt động có mục tiêu, nội dung, sản phẩm, tổ chức thực hiện bằng bảng 2 cột); IV. Phụ lục (phiếu học tập, bài tập, đáp án, đánh giá rút kinh nghiệm). Dùng Markdown và LaTeX cho công thức; không tạo thông tin giả hoặc dẫn văn bản pháp lý khác khi chưa kiểm chứng. Chỉ tạo bản dự thảo để giáo viên rà soát.'
+   '',
+   '## 3. Cấu trúc giáo án bắt buộc',
+   '- Thông tin chung.',
+   '- **I. MỤC TIÊU:** Kiến thức; năng lực; phẩm chất.',
+   '- **II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU.**',
+   '- **III. TIẾN TRÌNH DẠY HỌC:** Kế hoạch hoạt động tổng quát; từng hoạt động có a) Mục tiêu, b) Nội dung, c) Sản phẩm, d) Tổ chức thực hiện.',
+   '- **IV. PHỤ LỤC:** Phiếu học tập, bài tập, đáp án/hướng dẫn, công cụ đánh giá và rút kinh nghiệm.',
+   '',
+   '## 4. Quy tắc bảng hoạt động GV–HS',
+   'Trong MỖI hoạt động dạy học chi tiết, tạo đúng MỘT bảng Markdown có đúng 2 cột và đủ 4 hàng nội dung. Mỗi hàng phải có cả phần việc của GV và phần việc/sản phẩm tương ứng của HS. Dùng đúng mẫu:',
+   '',
+   '| Hoạt động của Giáo viên (GV) | Hoạt động của Học sinh (HS) & Sản phẩm |',
+   '|---|---|',
+   '| **Bước 1. Chuyển giao nhiệm vụ**<br>GV nêu yêu cầu, học liệu và thời lượng. | **Bước 1. Chuyển giao nhiệm vụ**<br>HS tiếp nhận, xác định yêu cầu và sản phẩm. |',
+   '| **Bước 2. Thực hiện nhiệm vụ**<br>GV quan sát, hỗ trợ và gợi mở. | **Bước 2. Thực hiện nhiệm vụ**<br>HS làm việc cá nhân/nhóm và hoàn thành nhiệm vụ. |',
+   '| **Bước 3. Báo cáo, thảo luận**<br>GV tổ chức báo cáo và điều phối trao đổi. | **Bước 3. Báo cáo, thảo luận**<br>HS trình bày, giải thích, nhận xét và phản biện. |',
+   '| **Bước 4. Kết luận, nhận định**<br>GV nhận xét, chuẩn hóa kiến thức và đánh giá. | **Bước 4. Kết luận, nhận định**<br>HS tự đánh giá, ghi nhớ kết luận và điều chỉnh sản phẩm. |',
+   '',
+   'Không tạo bảng chỉ có hàng tiêu đề bước rồi đưa nội dung GV/HS ra ngoài bảng. Không tách nhiệm vụ thành đoạn văn có dấu | ở ngoài bảng. Không đặt dòng trống giữa các hàng. Trong mỗi ô, nếu cần xuống dòng dùng <br>; không dùng ký tự | đơn lẻ bên trong ô.',
+   '',
+   '## 5. Định dạng đầu ra',
+   '- Chỉ xuất Markdown thuần, có tiêu đề #/##/###, danh sách và bảng Markdown; không trả JSON, không bọc toàn bộ bài trong code fence, không thay Markdown bằng HTML.',
+   '- Công thức Toán viết bằng LaTeX: $...$ cho công thức trong dòng, $$...$$ cho công thức riêng dòng. Không viết công thức bằng ảnh hoặc MathML.',
+   '- Mỗi bảng hoạt động phải giữ nguyên hai cột GV–HS và đủ bốn bước nêu trên.',
+   '- Không tạo nội dung giả, không bỏ mục, không viết sơ sài. Đây là bản dự thảo để giáo viên rà soát.'
   ].filter(Boolean).join('\n\n');
   $('lp-prompt').value=prompt;
+  $('lp-prompt').focus();
   $('lp-prompt').select();
-  toast('Đã tạo prompt giáo án. Sao chép sang Gemini rồi dán kết quả về khung giáo án.');
+  toast('Đã tạo câu lệnh Markdown có xuống dòng thật và mẫu bảng GV–HS 2 cột. Sao chép sang Gemini rồi dán.');
   return prompt;
  }
  function previewLesson(){if($('lp-preview'))$('lp-preview').innerHTML=MathBridge.format(qsel('lp-content'))+videoLessonHTML(lessonDraft?.videoUrl||'')+lessonMediaHTML(lessonDraft?.mediaFiles||[]);}
@@ -4660,34 +4696,46 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  function loadLesson(id){const p=state.lessonPlans.find(p=>p.id===id&&(state.sessionRole==='admin'||p.owner===activeAccount?.username));if(!p)return;lessonSequenceSelectedIds=[];lessonDraft=JSON.parse(JSON.stringify(p));lessonEditing=id;lessons();}
  function deleteLesson(id){if(!confirm('Xóa giáo án đã lưu này?'))return;state.lessonPlans=state.lessonPlans.filter(p=>p.id!==id||state.sessionRole!=='admin'&&p.owner!==activeAccount?.username);if(lessonEditing===id){lessonDraft=null;lessonEditing=null;}put();lessons();}
  function compareLesson(){captureLesson();const l=lessonDraft,c=state.classes.find(c=>c.id===l.classId),slots=state.timetable.filter(t=>t.classId===l.classId);$('lp-comparison').innerHTML=`<div class="ts-note"><b>Đối chiếu lịch học trung tâm — Lớp ${esc(c?.name||'Chưa chọn')}</b><p>Tuần bắt đầu: ${esc(l.week||'Chưa chọn')} · Giáo án: ${l.periods} tiết · Lịch hiện có: ${slots.length} ca/tuần.</p>${slots.map(t=>`<p>${esc(t.day)} · ${esc(t.time)} · ${esc(scheduleSubject(t,c))} · Phòng ${esc(t.room)}</p>`).join('')||'<p>Quản trị chưa xếp lịch cho lớp này.</p>'}<p>Mỗi ca có thể gồm nhiều tiết. Đây là đối chiếu lịch, cần giáo viên xác nhận phân phối nội dung từng ca.</p></div>`;}
- function exportLesson(){
+ async function exportLesson(){
   captureLesson();
   const l=lessonDraft;
-  const wordReady=html=>String(html||'').replace(/<table\b([^>]*)>([\s\S]*?)<\/table>/gi,(whole,attrs,inner)=>{
-   const firstRow=inner.match(/<tr\b[^>]*>([\s\S]*?)<\/tr>/i);
-   const cellCount=(firstRow?.[1]?.match(/<(?:th|td)\b/gi)||[]).length;
-   const twoColumns=cellCount===2;
-   const tableStyle='border-collapse:collapse;width:100%;table-layout:'+(twoColumns?'fixed':'auto')+';mso-table-lspace:0pt;mso-table-rspace:0pt;page-break-inside:avoid;';
-   const safeInner=inner.replace(/<(td|th)\b([^>]*)>/gi,(cell,tag,cellAttrs)=>{
-    const prior=(cellAttrs.match(/\bstyle\s*=\s*(['"])([\s\S]*?)\1/i)||[])[2]||'';
-    const clean=cellAttrs.replace(/\sstyle\s*=\s*(['"])[\s\S]*?\1/i,'');
-    const cellStyle=prior+';border:1px solid #222;padding:7px 8px;vertical-align:top;word-wrap:break-word;'+(twoColumns?'width:50%;':'');
-    return '<'+tag+clean+' style="'+cellStyle.replace(/"/g,'&quot;')+'">';
-   });
-   const columns=twoColumns?'<colgroup><col width="50%"><col width="50%"></colgroup>':'';
-   return '<table width="100%" border="1" cellspacing="0" cellpadding="7" style="'+tableStyle+'">'+columns+safeInner+'</table>';
-  });
-  const sections=[
-   ['I. Mục tiêu',l.objectives],
-   ['II. Thiết bị và học liệu',l.equipment],
-   ['III. Hoạt động dạy học',l.activities],
-   ['IV. Kiểm tra đánh giá',l.assessment],
-   ['V. Phân phối chuyên đề theo buổi',l.sessions],
-   ['Nội dung giáo án / bài giảng',l.content]
-  ].filter(([,v])=>v).map(([title,body])=>'<h2>'+esc(title)+'</h2>'+wordReady(MathBridge.format(body))).join('');
-  const digitalInfo=l.digitalCompetenceEnabled?'<h2>Thông tin tích hợp năng lực số</h2><p>Đã bật chế độ tích hợp năng lực số. Khi soạn bằng prompt, lựa chọn miền năng lực phù hợp với môn học và khối lớp; gắn với nhiệm vụ cụ thể của giáo viên, học sinh, sản phẩm/minh chứng và tiêu chí đánh giá.</p>'+(l.digitalCompetenceNotes?'<p><b>Gợi ý bổ sung:</b></p>'+wordReady(MathBridge.format(l.digitalCompetenceNotes)):''):'';
-  const html='<!doctype html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><meta name="ProgId" content="Word.Document"><meta name="Generator" content="Phần mềm giáo dục"><style>@page Section1{size:595.3pt 841.9pt;margin:56.7pt 56.7pt 56.7pt 70.9pt;mso-page-orientation:portrait}div.Section1{page:Section1}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.35;color:#111}h1{font-family:"Times New Roman",serif;font-size:16pt;text-align:center;font-weight:bold;margin:0 0 12pt}h2{font-family:"Times New Roman",serif;font-size:13pt;font-weight:bold;margin:13pt 0 6pt;page-break-after:avoid}p{margin:0 0 6pt;text-align:justify}table{border-collapse:collapse;width:100%;mso-table-lspace:0pt;mso-table-rspace:0pt;page-break-inside:avoid}tr{page-break-inside:avoid}td,th{border:1px solid #222;padding:7px 8px;vertical-align:top;word-wrap:break-word}th{font-weight:bold;text-align:center}ul,ol{margin-top:3pt;margin-bottom:6pt}img{max-width:100%;height:auto}.lesson-meta{margin:0 0 4pt}</style></head><body><div class="Section1"><h1>'+(l.planType==='special-topic'?'GIÁO ÁN CHUYÊN ĐỀ':l.resourceType==='plan'?'KẾ HOẠCH BÀI DẠY':'BÀI GIẢNG')+'</h1><h2>'+esc(l.title)+'</h2><p class="lesson-meta">Môn '+esc(l.subject)+' · Khối '+esc(l.grade)+' · '+l.periods+' tiết</p><p class="lesson-meta">Bộ sách: '+esc(l.textbook||'')+' · Tuần: '+esc(l.week||'Chưa xác định')+'</p>'+sections+digitalInfo+(l.videoUrl?'<h2>Video bài giảng</h2><p>'+esc(l.videoUrl)+'</p>':'')+(l.mediaFiles?.length?'<h2>Tài liệu đính kèm</h2>'+l.mediaFiles.map(f=>'<p>'+esc(f.name)+'</p>').join(''):'')+'</div></body></html>';
-  download((l.title||'GIAO_AN_BAI_GIANG')+'.doc',html,'application/msword');
+  try{
+   if(!window.WordDocxExport||typeof window.WordDocxExport.createWordDocx!=='function')throw Error('Bộ xuất DOCX/Equation chưa tải xong. Hãy tải lại trang rồi thử lại.');
+   const sections=[
+    ['I. MỤC TIÊU',l.objectives],
+    ['II. THIẾT BỊ VÀ HỌC LIỆU',l.equipment],
+    ['III. HOẠT ĐỘNG DẠY HỌC',l.activities],
+    ['IV. KIỂM TRA VÀ ĐÁNH GIÁ',l.assessment],
+    ['V. PHÂN PHỐI CHUYÊN ĐỀ THEO BUỔI',l.sessions],
+    ['NỘI DUNG GIÁO ÁN / BÀI GIẢNG',l.content]
+   ].filter(([,value])=>String(value||'').trim()).map(([heading,value])=>'<h2>'+esc(heading)+'</h2>'+MathBridge.format(value)).join('');
+   const digitalInfo=l.digitalCompetenceEnabled
+    ?'<h2>TÍCH HỢP NĂNG LỰC SỐ</h2><p>Đã bật tích hợp năng lực số. Nội dung lựa chọn miền năng lực phù hợp và gắn với nhiệm vụ GV, hoạt động HS, công cụ, sản phẩm/minh chứng và tiêu chí đánh giá.</p>'+(l.digitalCompetenceNotes?MathBridge.format(l.digitalCompetenceNotes):'')
+    :'';
+   const html='<!doctype html><html lang="vi"><head><meta charset="utf-8"></head><body>'+
+    '<h1>'+(l.planType==='special-topic'?'GIÁO ÁN CHUYÊN ĐỀ':l.resourceType==='plan'?'KẾ HOẠCH BÀI DẠY':'BÀI GIẢNG')+'</h1>'+
+    '<h2>'+esc(l.title||'Chưa đặt tên bài')+'</h2>'+
+    '<p><b>Giáo viên:</b> Bùi Văn Được</p>'+
+    '<p><b>Môn:</b> '+esc(l.subject)+' · <b>Khối:</b> '+esc(l.grade)+' · <b>Số tiết:</b> '+Number(l.periods||1)+'</p>'+
+    '<p><b>Bộ sách:</b> '+esc(l.textbook||'')+' · <b>Chương:</b> '+esc(l.chapter||'')+' · <b>Tuần:</b> '+esc(l.week||'Chưa xác định')+'</p>'+
+    sections+digitalInfo+
+    (l.videoUrl?'<h2>VIDEO BÀI GIẢNG</h2><p>'+esc(l.videoUrl)+'</p>':'')+
+    (l.mediaFiles?.length?'<h2>TÀI LIỆU ĐÍNH KÈM</h2>'+l.mediaFiles.map(file=>'<p>'+esc(file.name)+'</p>').join(''):'')+
+    '</body></html>';
+   const safeName=String(l.title||'GIAO_AN_BAI_GIANG').normalize('NFC').replace(/[\\\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'GIAO_AN_BAI_GIANG';
+   const result=await window.WordDocxExport.createWordDocx(html,{title:l.title||'Kế hoạch bài dạy'});
+   const url=URL.createObjectURL(result.blob),link=document.createElement('a');
+   link.href=url;link.download=safeName+'.docx';link.rel='noopener';link.style.cssText='position:fixed;left:-10000px;top:0';
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   const note=result.warnings?.length?' · Lưu ý: '+[...new Set(result.warnings)].join('; '):'';
+   toast('Đã xuất DOCX thật · '+result.formulaCount+' công thức Word Equation (OMML)'+(result.imageCount?' · '+result.imageCount+' hình':'')+note);
+   return true;
+  }catch(error){
+   console.error('Lesson DOCX export failed',error);
+   toast('Không xuất được file Word: '+(error?.message||error));
+   return false;
+  }
  }
 
  function reports(){panelHost().innerHTML=`<section class="${box}"><div class="ts-row"><h3>🚩 Báo lỗi & phản hồi học sinh, phụ huynh</h3><select id="rp-filter" class="${input}" onchange="TS.reportFilter(this.value)"><option value="all">Tất cả</option><option value="new">Mới nhận</option><option value="reviewing">Đang kiểm tra</option><option value="resolved">Đã xử lý</option></select></div><p class="ts-help">Học sinh gửi báo lỗi từ đề đang làm, kết quả, bài giảng hoặc cổng học sinh. Giáo viên xem nội dung, phản hồi và theo dõi xử lý.</p>${state.learningReports.filter(r=>canManageClass(r.classId)&&(!teacherScopeClassId||r.classId===teacherScopeClassId)&&isSelectedTeacherMonth(r.createdAt)).filter(r=>reportFilter==='all'||r.status===reportFilter).map(r=>`<div class="ts-question"><b>${r.sourceRole==='parent'?'Phụ huynh em ':''}${esc(r.name)} · ${esc(r.sbd)}</b><small>${esc(state.classes.find(c=>c.id===r.classId)?.name||'')} · ${fmt(r.createdAt)}</small><p>${esc(state.assignments.find(a=>a.id===r.assignmentId)?.snapshot.title||state.centerLessons?.find(l=>l.id===r.lessonId)?.title||'Hỗ trợ học sinh')}${r.kind==='question_error'?' · Câu '+esc(r.questionNumber||'')+' · Mã '+esc(r.questionCode||'Chưa có mã'):''}</p><div class="ts-pre">${esc(r.message)}</div><label>Phản hồi<textarea id="rp-reply-${r.id}" class="${input}" rows="2">${esc(r.reply||'')}</textarea></label><div class="ts-row"><select id="rp-status-${r.id}" class="${input}">${[['new','Mới nhận'],['reviewing','Đang kiểm tra'],['resolved','Đã xử lý']].map(([k,v])=>`<option value="${k}" ${r.status===k?'selected':''}>${v}</option>`).join('')}</select>${btn('Lưu xử lý',`resolveReport('${r.id}')`)}${feedbackDeleteButton(r)}</div></div>`).join('')||'<p>Chưa có báo lỗi trong bộ lọc này.</p>'}</section>`;$('rp-filter').value=reportFilter;bindFeedbackDeleteButtons();}
@@ -6251,7 +6299,7 @@ window.addEventListener('kntt-catalog-ready',()=>{if(window.TS?.refreshPracticeC
 @media(max-width:600px){.gemini-exam-import-head{align-items:flex-start;flex-direction:column}}
 </style>
 
-<script type="module" src="/ai-math-lessons-copy-ui.mjs?v=20261202-markdown-two-column-2"></script>
+<script type="module" src="/ai-math-lessons-copy-ui.mjs?v=20261202-markdown-equation-docx-3"></script>
 
 <script type="module">
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
