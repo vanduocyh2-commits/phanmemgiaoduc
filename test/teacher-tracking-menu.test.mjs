@@ -25,13 +25,13 @@ test('teacher-facing exam authoring labels no longer mention Azota', () => {
     'the composer implementation must remain available');
 });
 
-test('teacher dashboard menu delegates monthly counts to the shared month-aware helper', () => {
-  assert.match(source, /teacherMonthlyTabStatistics\(/,
-    'dashboard badges must use the shared month-aware statistics function');
-  assert.match(source, /teacherMonthKey\(value\)\{return teacherMonthKeyValue\(value\);\}/,
-    'all existing month filters must use the same month parser');
-  assert.match(source, /teacherMonthlyTabStatistics,teacherMonthKey as teacherMonthKeyValue/,
-    'the dashboard must import the shared month statistics and parser');
+test('teacher dashboard uses local month-aware helpers without a stale module dependency', () => {
+  assert.match(source, /function teacherMonthlyTabStatistics\(/,
+    'dashboard badges must use the month-aware statistics function');
+  assert.match(source, /function teacherMonthKey\(value\)\{/,
+    'the month parser must be defined locally so a stale static module cannot block login');
+  assert.doesNotMatch(source, /teacherMonthlyTabStatistics,teacherMonthKey as teacherMonthKeyValue/,
+    'the dashboard must not require new exports from the separately cached module');
 });
 
 test('monthly statistics use exam save month, assignment creation month and student submission month independently', () => {
