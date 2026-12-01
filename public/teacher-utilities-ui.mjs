@@ -19,7 +19,7 @@ function managerFor(frame) {
   }
   if (root.dataset.bound === '1') return root;
   root.dataset.bound = '1';
-  root.style.cssText = 'margin:12px 0 16px;padding:14px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;font-family:Inter,Arial,sans-serif';
+  root.style.cssText = 'margin:12px 0 16px;padding:14px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;color:#1e293b;font-family:Inter,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility';
   return root;
 }
 async function request(items) {
@@ -74,7 +74,7 @@ function draw(root, items, frame) {
   nameWrap.style.cssText = 'display:grid;gap:4px;font-size:12px;font-weight:700;color:#334155';
   nameWrap.append(el('span', {}, 'Tên tiện ích'));
   const nameInput = el('input', { required: 'required', maxlength: '80', placeholder: 'Ví dụ: Vòng quay tên học sinh' });
-  nameInput.style.cssText = 'width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font:13px Inter,Arial,sans-serif';
+  nameInput.style.cssText = 'width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font:13px Inter,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif';
   nameWrap.append(nameInput);
   const urlWrap = el('label');
   urlWrap.style.cssText = nameWrap.style.cssText;
