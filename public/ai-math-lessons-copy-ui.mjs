@@ -44,6 +44,42 @@ function buildPrompt(meta){
  'Chỉ trả về JSON hợp lệ, đủ các trường trên.'
  ].join('\n');
 }
+function markdownValue(value){
+ if(value==null)return '';
+ if(typeof value==='string')return value.trim();
+ if(Array.isArray(value))return value.map((item,i)=>typeof item==='string'?'- '+item:('- '+JSON.stringify(item))).join('\\n');
+ if(typeof value==='object')return Object.entries(value).map(([k,v])=>'**'+k+':**\\n\\n'+markdownValue(v)).join('\\n\\n');
+ return String(value);
+}
+function lessonToMarkdown(data,meta){
+ const sections=[
+  ['Mục tiêu',data.objectives],
+  ['Thiết bị và học liệu',data.equipment],
+  ['Tiến trình hoạt động dạy học',data.activities],
+  ['Nội dung bài giảng, ví dụ và minh họa',data.content],
+  ['Luyện tập, đánh giá, đáp án và lời giải dành cho giáo viên',data.assessment],
+  ['Bản tóm tắt dành cho học sinh',data.studentSummary]
+ ];
+ let out='# '+(data.title||meta.lesson)+'\\n\\n';
+ out+='- **Môn:** Toán\\n- **Khối:** '+meta.grade+'\\n- **Bộ sách / tập:** '+meta.book+'\\n- **Chương:** '+meta.chapter+'\\n- **Bài học:** '+meta.lesson+'\\n- **Chương trình:** GDPT 2018\\n\\n';
+ for(const [heading,value] of sections){if(value!==undefined&&value!==null&&String(markdownValue(value)).trim())out+='## '+heading+'\\n\\n'+markdownValue(value)+'\\n\\n';}
+ if(Array.isArray(data.studentExercises)&&data.studentExercises.length){
+  out+='## Câu hỏi trắc nghiệm tương tác\\n\\n';
+  data.studentExercises.forEach((q,i)=>{
+   out+='### Câu '+(i+1)+'. '+markdownValue(q.question)+'\\n\\n';
+   (q.options||[]).forEach((option,j)=>{out+='- '+String.fromCharCode(65+j)+'. '+markdownValue(option)+'\\n';});
+   out+='\\n**Đáp án đúng (chỉ dành cho giáo viên):** '+(Number.isInteger(q.correctIndex)?String.fromCharCode(65+q.correctIndex):'Chưa xác định')+'\\n\\n';
+   if(q.explanation)out+='**Giải thích:** '+markdownValue(q.explanation)+'\\n\\n';
+  });
+ }
+ out+='---\\n\\n*Bản soạn tham khảo theo Chương trình GDPT 2018; giáo viên cần kiểm duyệt trước khi sử dụng. Không phải nội dung trích nguyên văn sách.*\\n';
+ return out;
+}
+function downloadMarkdown(textValue,fileName){
+ const blob=new Blob(['\\ufeff',textValue],{type:'text/markdown;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=$('a',{href:url,download:fileName});
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 async function copyText(value,visibleBox){
  try{
   if(window.isSecureContext&&navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return true}
@@ -88,6 +124,27 @@ async function mount(){
   promptBox.addEventListener('click',()=>{promptBox.focus();promptBox.select();promptBox.setSelectionRange(0,promptBox.value.length)});
   copyOnly.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';const copied=await copyText(prompt,promptBox);status.textContent=copied?'Đã sao chép toàn bộ câu lệnh. Bạn có thể dán vào Gemini.':'Chưa được cấp quyền sao chép tự động. Nội dung đã được chọn; nhấn Ctrl+C (hoặc ⌘C) để sao chép.'}catch(e){status.textContent=e.message;if(promptBox.value){promptBox.style.display='block';promptBox.focus();promptBox.select()}}});
   copyOpen.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';const tab=window.open('https://gemini.google.com/app','_blank');const copied=await copyText(prompt,promptBox);status.textContent=copied?'Đã sao chép toàn bộ câu lệnh và mở Gemini ở tab mới. Hãy dán bằng Ctrl+V.':'Gemini đã được mở. Nội dung câu lệnh đang được chọn; nhấn Ctrl+C để sao chép, sau đó dán vào Gemini bằng Ctrl+V.';if(!tab)status.textContent+=' Nếu Gemini chưa mở, hãy cho phép cửa sổ bật lên rồi bấm lại.'}catch(e){status.textContent=e.message;if(promptBox.value){promptBox.style.display='block';promptBox.focus();promptBox.select()}}});
+  const mdPanel=$('div',{style:'display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff'});
+  mdPanel.append($('strong',{style:'font-size:14px;color:#312e81'},'📄 Tải giáo án dạng Markdown (.md)'));
+  mdPanel.append($('p',{style:'font-size:12px;line-height:1.5;color:#475569;margin:0'},'Sau khi Gemini soạn xong, sao chép toàn bộ JSON trả lời và dán vào ô dưới đây. Phần mềm sẽ chuyển thành file Markdown, giữ công thức LaTeX và kèm đáp án, lời giải dành cho giáo viên.'));
+  const answerBox=$('textarea',{rows:'8',placeholder:'Dán toàn bộ kết quả JSON do Gemini trả về vào đây…',style:css+';resize:vertical;line-height:1.55'});
+  mdPanel.append(answerBox);
+  const downloadMd=$('button',{type:'button',style:'justify-self:start;padding:10px 15px;border:0;border-radius:9px;background:#0f766e;color:white;font-weight:800;cursor:pointer'},'⬇ Tải giáo án Markdown (.md)');
+  mdPanel.append(downloadMd);
+  const mdStatus=$('p',{role:'status',style:'font-size:12px;color:#475569;margin:0'},'Chưa có nội dung JSON.');mdPanel.append(mdStatus);body.append(mdPanel);
+  downloadMd.addEventListener('click',()=>{
+   try{
+    const parsed=JSON.parse(answerBox.value.trim());
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Dữ liệu phải là một đối tượng JSON hợp lệ.');
+    const required=['title','objectives','equipment','activities','content','assessment','studentSummary','studentExercises'];
+    const missing=required.filter(k=>!(k in parsed));
+    if(missing.length)throw Error('JSON còn thiếu trường: '+missing.join(', '));
+    const markdown=lessonToMarkdown(parsed,{grade:grade.options[grade.selectedIndex]?.text||'',book:book.options[book.selectedIndex]?.text||'',chapter:chapter.options[chapter.selectedIndex]?.text||'',lesson:lesson.options[lesson.selectedIndex]?.text||parsed.title||'Giao an'});
+    const safe=(parsed.title||'giao-an').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'giao-an';
+    downloadMarkdown(markdown,safe+'.md');mdStatus.textContent='Đã tạo file '+safe+'.md. Hãy mở file để kiểm tra nội dung và công thức.';
+   }catch(e){mdStatus.textContent='Chưa thể xuất file: '+e.message;mdStatus.style.color='#b91c1c'}
+  });
+
  }catch(e){loading.textContent=e.message;loading.style.color='#b91c1c'}
 }
 let queued=false;function scheduleMount(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;mount().catch(()=>{})})}
