@@ -39,12 +39,13 @@ export function teacherMonthKey(value){
  const date=new Date(raw);
  return Number.isNaN(date.getTime())?'':date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
 }
+export function teacherAssignmentDeliveryDate(assignment={}){return assignment?.assignedAt||assignment?.createdAt||assignment?.assigned_at||assignment?.created_at||'';}
 export function teacherMonthlyTabStatistics({classes=[],exams=[],assignments=[],submissions=[],plans=[],reports=[]},month,classId='',username=''){
  const inMonth=value=>teacherMonthKey(value)===month;
  // Count exams in the month they were last saved; legacy records fall back to creation time.
  const monthExams=exams.filter(e=>inMonth(e.updatedAt||e.createdAt||e.updated_at||e.created_at));
  // A delivery belongs to its creation month, never its scheduled start or due date.
- const monthAssignments=assignments.filter(a=>inMonth(a.createdAt||a.assignedAt||a.created_at||a.assigned_at));
+ const monthAssignments=assignments.filter(a=>inMonth(teacherAssignmentDeliveryDate(a)));
  // Submission workload belongs to the student's submission month, even for older assignments.
  const monthSubmissions=submissions.filter(s=>inMonth(s.submittedAt||s.gradedAt||s.submitted_at||s.graded_at));
  const monthPlans=plans.filter(p=>inMonth(p.updatedAt||p.createdAt||p.date));
