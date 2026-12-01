@@ -765,7 +765,7 @@ import {mountAdminFamilyAccounts,openFamilyAccounts} from "/family-accounts-ui.m
 import {assignmentReminderFields,readAssignmentReminder} from "/assignment-reminder-fields.mjs";
 import {normalizeRosterDate,portalAccountLabel,assignmentTimingHTML,readRosterExcelDate,rosterMissingFields,classSchedule,scheduleSummary,notificationVisible} from "/center-workflows.mjs";
 import {videoLessonHTML,lessonMediaHTML,powerpointText} from "/lesson-media.mjs";
-import {assignmentExamScopeClassIds,examInTeacherClass,examsForAssignmentClasses,examsForTeacherScope,teacherTabStatistics,teacherMonthlyTabStatistics,teacherMonthKey as teacherMonthKeyValue} from "/teacher-scope.mjs?v=20261201-login-recovery-5";
+import {assignmentExamScopeClassIds,examInTeacherClass,examsForAssignmentClasses,examsForTeacherScope,teacherTabStatistics} from "/teacher-scope.mjs?v=20261201-login-recovery-inline-6";
 import * as TuitionReminders from "/tuition-reminders.mjs";
 import {schoolGrade,classGrade,examMatchesClass,attemptNo,attemptLimit,activeAttempt,nextAttemptNo,canAttempt,pupilRows,questionsFromKey,parseKeyMatrix,answersMatch,answersMatchQuestion,assignmentSource,studentExamCode,examCodes,validateVariantFiles} from "/teacher-tools.mjs";
 import {wordAttachment,readWordDocument} from "/word-preview.mjs";
@@ -1977,7 +1977,33 @@ const TS = (() => {
   },gradeStatsMonth,teacherScopeClassId,activeAccount?.username);
  }
  let gradeStatsMonth=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
- function teacherMonthKey(value){return teacherMonthKeyValue(value);}
+ function teacherMonthKey(value){
+  if(value===null||value===undefined||value==='')return '';
+  if(value instanceof Date)return Number.isNaN(value.getTime())?'':value.getFullYear()+'-'+String(value.getMonth()+1).padStart(2,'0');
+  const raw=String(value).trim();
+  let m=raw.match(/^(\\d{4})-(\\d{1,2})$/);
+  if(m){const month=Number(m[2]);return month>=1&&month<=12?m[1]+'-'+String(month).padStart(2,'0'):'';}
+  m=raw.match(/^(\\d{4})[/-](\\d{1,2})[/-](\\d{1,2})$/);
+  if(m){const month=Number(m[2]),day=Number(m[3]);return month>=1&&month<=12&&day>=1&&day<=31?m[1]+'-'+String(month).padStart(2,'0'):'';}
+  m=raw.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);
+  if(m){const month=Number(m[2]),day=Number(m[1]);return month>=1&&month<=12&&day>=1&&day<=31?m[3]+'-'+String(month).padStart(2,'0'):'';}
+  const date=new Date(raw);
+  return Number.isNaN(date.getTime())?'':date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+ }
+ function teacherMonthlyTabStatistics({classes=[],exams=[],assignments=[],submissions=[],plans=[],reports=[]},month,classId='',username=''){
+  const inMonth=value=>teacherMonthKey(value)===month;
+  const monthExams=exams.filter(e=>inMonth(e.updatedAt||e.createdAt||e.updated_at||e.created_at));
+  const monthAssignments=assignments.filter(a=>inMonth(a.createdAt||a.assignedAt||a.created_at||a.assigned_at));
+  const monthSubmissions=submissions.filter(s=>inMonth(s.submittedAt||s.gradedAt||s.submitted_at||s.graded_at));
+  const monthPlans=plans.filter(p=>inMonth(p.updatedAt||p.createdAt||p.date));
+  const monthReports=reports.filter(r=>inMonth(r.createdAt||r.created_at));
+  const counts=teacherTabStatistics({classes,exams:monthExams,assignments:monthAssignments,submissions:monthSubmissions,plans:monthPlans,reports:monthReports},classId,username);
+  const scopedClasses=classes.filter(c=>!classId||c.id===classId),classIds=new Set(scopedClasses.map(c=>c.id));
+  const activeAssignmentIds=new Set(assignments.filter(a=>!a.archivedAt&&classIds.has(a.classId)).map(a=>a.id));
+  counts.grade=monthSubmissions.filter(s=>classIds.has(s.classId)&&activeAssignmentIds.has(s.assignmentId)&&s.status!=='graded').length;
+  counts.practice=monthAssignments.filter(a=>a.lessonPractice||a.practiceSetId||a.sequenceId||a.dailySequenceId).length;
+  return counts;
+ }
  function isSelectedTeacherMonth(value){return teacherMonthKey(value)===gradeStatsMonth;}
  function selectedTeacherMonthLabel(){return 'Tháng '+Number(gradeStatsMonth.slice(5,7))+'/'+gradeStatsMonth.slice(0,4);}
  function changeGradeStatsMonth(value){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))return;gradeStatsMonth=value;const day=Math.max(1,Number(String(attendanceDate||'').slice(8,10))||1),last=new Date(Number(value.slice(0,4)),Number(value.slice(5,7)),0).getDate();attendanceDate=value+'-'+String(Math.min(day,last)).padStart(2,'0');shell();}
