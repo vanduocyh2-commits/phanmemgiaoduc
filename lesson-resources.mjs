@@ -13,11 +13,20 @@ export function validateLessonResource(plan){
  if(!String(plan.content||'').trim()&&!String(plan.sessions||'').trim()&&!plan.videoUrl&&!plan.mediaFiles?.length&&![plan.objectives,plan.equipment,plan.activities,plan.assessment].some(v=>String(v||'').trim()))throw Error('Soạn nội dung, gắn liên kết video hoặc tải tài liệu lên.');
 }
 export function lessonMarkdown(p){return [[p.objectives,'MỤC TIÊU'],[p.equipment,'THIẾT BỊ & HỌC LIỆU'],[p.activities,'HOẠT ĐỘNG DẠY HỌC'],[p.assessment,'KIỂM TRA & ĐÁNH GIÁ'],[p.sessions,p.planType==='special-topic'?'PHÂN PHỐI CHUYÊN ĐỀ THEO BUỔI':'PHÂN PHỐI NỘI DUNG THEO BUỔI'],[p.content,'NỘI DUNG BÀI GIẢNG']].filter(([body])=>String(body||'').trim()).map(([body,title])=>'## '+title+'\n\n'+body).join('\n\n');}
-export function publishLessonPlan(d,m,{planId,published=false}={}){
- const plan=d.lessonPlans.find(p=>p.id===planId);if(!m||!['admin','teacher'].includes(m.role)||!plan||m.role==='teacher'&&plan.owner!==m.username)throw Error('Không có quyền lưu giáo án / bài giảng này vào thư viện.');validateLessonResource(plan);
+export function publishLessonPlan(d,m,{planId,plan:incomingPlan,published=false}={}){
+ if(!m||!['admin','teacher'].includes(m.role))throw Error('Không có quyền lưu giáo án / bài giảng này vào thư viện.');
+ const now=new Date().toISOString();let plan;
+ if(incomingPlan&&typeof incomingPlan==='object'){
+  const id=String(incomingPlan.id||planId||'').trim();if(!/^[-\w]{3,120}$/.test(id))throw Error('Mã giáo án không hợp lệ.');
+  const old=d.lessonPlans.find(p=>p.id===id);if(m.role==='teacher'&&old&&old.owner!==m.username)throw Error('Không có quyền lưu giáo án / bài giảng này vào thư viện.');
+  plan={...structuredClone(incomingPlan),id,owner:old?.owner||m.username,createdAt:old?.createdAt||incomingPlan.createdAt||now,updatedAt:now};
+  validateLessonResource(plan);const index=d.lessonPlans.findIndex(p=>p.id===id);if(index>=0)d.lessonPlans[index]=plan;else d.lessonPlans.push(plan);
+ }else{
+  plan=d.lessonPlans.find(p=>p.id===planId);if(!plan||m.role==='teacher'&&plan.owner!==m.username)throw Error('Không có quyền lưu giáo án / bài giảng này vào thư viện.');validateLessonResource(plan);
+ }
  const c=d.classes.find(c=>c.id===plan.classId);if(!c||m.role==='teacher'&&c.teacherId!==m.account?.id)throw Error('Chọn lớp được phân công trước khi lưu vào thư viện.');
- const existing=d.centerLessons.find(l=>l.sourcePlanId===plan.id),now=new Date().toISOString();
- const row={...existing,id:existing?.id||'lesson_plan_'+plan.id,sourcePlanId:plan.id,owner:plan.owner,title:plan.title,subject:plan.subject||'',grade:plan.grade||'',chapter:plan.chapter||'',lesson:plan.lesson||'',content:lessonMarkdown(plan),studentSummary:String(plan.studentSummary||plan.content||'').slice(0,16000),studentExercises:Array.isArray(plan.studentExercises)?structuredClone(plan.studentExercises).slice(0,12):[],classIds:[plan.classId],published:published===true,resourceType:plan.resourceType||'plan',videoUrl:plan.videoUrl||'',mediaFiles:structuredClone(plan.mediaFiles||[]),textbook:plan.textbook||existing?.textbook||'Kết nối tri thức với cuộc sống',createdAt:existing?existing.createdAt||null:now,updatedAt:now};
+ const existing=d.centerLessons.find(l=>l.sourcePlanId===plan.id);
+ const row={...existing,id:existing?.id||'lesson_plan_'+plan.id,sourcePlanId:plan.id,owner:plan.owner,title:plan.title,subject:plan.subject||'',grade:plan.grade||'',chapter:plan.chapter||'',lesson:plan.lesson||'',content:lessonMarkdown(plan),studentSummary:String(plan.studentSummary||plan.content||plan.sessions||'').slice(0,16000),studentExercises:Array.isArray(plan.studentExercises)?structuredClone(plan.studentExercises).slice(0,12):[],classIds:[plan.classId],published:published===true,resourceType:plan.resourceType||'plan',planType:plan.planType||'standard',sessionCount:Number(plan.sessionCount)||1,sessions:plan.sessions||'',videoUrl:plan.videoUrl||'',mediaFiles:structuredClone(plan.mediaFiles||[]),textbook:plan.textbook||existing?.textbook||'Kết nối tri thức với cuộc sống',createdAt:existing?existing.createdAt||null:now,updatedAt:now};
  d.centerLessons=d.centerLessons.filter(l=>l.id!==row.id).concat(row);d._revision++;return row;
 }
 function wrap(text,width=76){const lines=[];for(const line of text.split(/\r?\n/)){let rest=line.trim();if(!rest){if(lines.at(-1)!=='')lines.push('');continue;}while(rest.length>width){let n=rest.lastIndexOf(' ',width);if(n<width/2)n=width;lines.push(rest.slice(0,n));rest=rest.slice(n).trimStart();}lines.push(rest);}return lines;}
