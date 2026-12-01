@@ -44,9 +44,15 @@ function buildPrompt(meta){
  'Chỉ trả về JSON hợp lệ, đủ các trường trên.'
  ].join('\n');
 }
-async function copyText(value){
- if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return true}
- const box=$('textarea',{style:css+';position:fixed;left:-9999px;top:0'});box.value=value;document.body.append(box);box.select();const ok=document.execCommand('copy');box.remove();if(!ok)throw Error('Trình duyệt không cho phép sao chép tự động. Hãy chọn và sao chép nội dung trong ô câu lệnh.');return true;
+async function copyText(value,visibleBox){
+ try{
+  if(window.isSecureContext&&navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return true}
+ }catch(_){}
+ try{
+  const box=$('textarea',{style:css+';position:fixed;left:0;top:0;opacity:0.01;z-index:-1'});box.value=value;document.body.append(box);box.focus();box.select();box.setSelectionRange(0,box.value.length);const ok=document.execCommand('copy');box.remove();if(ok)return true;
+ }catch(_){}
+ if(visibleBox){visibleBox.style.display='block';visibleBox.focus();visibleBox.select();visibleBox.setSelectionRange(0,visibleBox.value.length)}
+ return false;
 }
 async function mount(){
  uiDocument=document;const host=findHost();if(!host)return;
@@ -79,8 +85,9 @@ async function mount(){
   actions.append(copyOpen,copyOnly);body.append(actions);
   const promptBox=$('textarea',{rows:'9',readonly:'readonly',style:css+';resize:vertical;line-height:1.6;display:none'});promptBox.setAttribute('aria-label','Câu lệnh gửi Gemini');body.append(promptBox);
   const make=()=>{if(!grade.value||!book.value||!chapter.value||!lesson.value)throw Error('Hãy chọn đầy đủ khối, sách, chương và bài học.');return buildPrompt({grade:grade.options[grade.selectedIndex].text,book:book.options[book.selectedIndex].text,chapter:chapter.options[chapter.selectedIndex].text,lesson:lesson.options[lesson.selectedIndex].text})};
-  copyOnly.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';await copyText(prompt);status.textContent='Đã sao chép câu lệnh. Bạn có thể dán vào Gemini.'}catch(e){status.textContent=e.message;if(promptBox.value)promptBox.style.display='block'}});
-  copyOpen.addEventListener('click',async()=>{let tab=null;try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';tab=window.open('https://gemini.google.com/app','_blank','noopener');await copyText(prompt);status.textContent='Đã sao chép câu lệnh và mở Gemini ở tab mới. Hãy dán câu lệnh vào Gemini.';if(!tab)status.textContent+=' Nếu tab không tự mở, hãy cho phép cửa sổ bật lên rồi bấm lại.'}catch(e){status.textContent=e.message;if(promptBox.value)promptBox.style.display='block'}});
+  promptBox.addEventListener('click',()=>{promptBox.focus();promptBox.select();promptBox.setSelectionRange(0,promptBox.value.length)});
+  copyOnly.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';const copied=await copyText(prompt,promptBox);status.textContent=copied?'Đã sao chép toàn bộ câu lệnh. Bạn có thể dán vào Gemini.':'Chưa được cấp quyền sao chép tự động. Nội dung đã được chọn; nhấn Ctrl+C (hoặc ⌘C) để sao chép.'}catch(e){status.textContent=e.message;if(promptBox.value){promptBox.style.display='block';promptBox.focus();promptBox.select()}}});
+  copyOpen.addEventListener('click',async()=>{try{const prompt=make();promptBox.value=prompt;promptBox.style.display='block';const tab=window.open('https://gemini.google.com/app','_blank');const copied=await copyText(prompt,promptBox);status.textContent=copied?'Đã sao chép toàn bộ câu lệnh và mở Gemini ở tab mới. Hãy dán bằng Ctrl+V.':'Gemini đã được mở. Nội dung câu lệnh đang được chọn; nhấn Ctrl+C để sao chép, sau đó dán vào Gemini bằng Ctrl+V.';if(!tab)status.textContent+=' Nếu Gemini chưa mở, hãy cho phép cửa sổ bật lên rồi bấm lại.'}catch(e){status.textContent=e.message;if(promptBox.value){promptBox.style.display='block';promptBox.focus();promptBox.select()}}});
  }catch(e){loading.textContent=e.message;loading.style.color='#b91c1c'}
 }
 let queued=false;function scheduleMount(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;mount().catch(()=>{})})}
