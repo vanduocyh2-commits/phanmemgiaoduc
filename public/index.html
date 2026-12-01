@@ -1981,11 +1981,11 @@ const TS = (() => {
   if(value===null||value===undefined||value==='')return '';
   if(value instanceof Date)return Number.isNaN(value.getTime())?'':value.getFullYear()+'-'+String(value.getMonth()+1).padStart(2,'0');
   const raw=String(value).trim();
-  let m=raw.match(/^(\\d{4})-(\\d{1,2})$/);
+  let m=raw.match(/^(\d{4})-(\d{1,2})$/);
   if(m){const month=Number(m[2]);return month>=1&&month<=12?m[1]+'-'+String(month).padStart(2,'0'):'';}
-  m=raw.match(/^(\\d{4})[/-](\\d{1,2})[/-](\\d{1,2})$/);
+  m=raw.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
   if(m){const month=Number(m[2]),day=Number(m[3]);return month>=1&&month<=12&&day>=1&&day<=31?m[1]+'-'+String(month).padStart(2,'0'):'';}
-  m=raw.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);
+  m=raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
   if(m){const month=Number(m[2]),day=Number(m[1]);return month>=1&&month<=12&&day>=1&&day<=31?m[3]+'-'+String(month).padStart(2,'0'):'';}
   const date=new Date(raw);
   return Number.isNaN(date.getTime())?'':date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
@@ -2466,7 +2466,7 @@ function changeBankCatalogFilter(key,value){
  function selectBankCatalogLesson(bookId,chapterId,lessonId){
   const catalog=window.KNTTQuestionBankCatalog,book=catalog?.books?.find(x=>x.id===bookId),chapter=book?.chapters?.find(x=>x.id===chapterId);
   if(!book||!chapter)return toast('Không tìm thấy bài trong mục lục sách giáo khoa.');
-  const lesson=lessonId==='__chapter_practice__'?{title:'Bài tập cuối chương '+chapter.order+' - '+chapter.title,order:999}:lessonId==='__common_practice__'?{title:'Luyện tập chung (sau '+(chapter.lessons||[]).slice(0,2).map(x=>(String(x.title).match(/Bài\\s*(\\d+)/i)||[])[1]||x.order).join(', ')+')',order:998}:(chapter.lessons||[]).find(x=>x.id===lessonId);
+  const lesson=lessonId==='__chapter_practice__'?{title:'Bài tập cuối chương '+chapter.order+' - '+chapter.title,order:999}:lessonId==='__common_practice__'?{title:'Luyện tập chung (sau '+(chapter.lessons||[]).slice(0,2).map(x=>(String(x.title).match(/Bài\\s*(\d+)/i)||[])[1]||x.order).join(', ')+')',order:998}:(chapter.lessons||[]).find(x=>x.id===lessonId);
   if(!lesson)return toast('Không tìm thấy bài học được chọn.');
   const values={'qbg-grade':String(book.grade),'qbg-subject':String(book.subject||''),'qbg-curriculum':String(book.curriculum||'GDPT 2018'),'qbg-textbook':String(book.textbook||''),'qbg-chapter':String(chapter.title||''),'qbg-lesson':String(lesson.title||'')};
   for(const [id,value] of Object.entries(values)){const el=$(id);if(el)el.value=value;}
@@ -2904,7 +2904,7 @@ function copyBankGeminiRepairPromptAndOpen(){
   return Math.round(65*overlap/Math.max(aa.length,bb.length));
  }
  function geminiCatalogMatchScore(a,b){
-  const x=geminiNorm(a).replace(/^bai\\s*\\d+\\s*/,''),y=geminiNorm(b).replace(/^bai\\s*\\d+\\s*/,'');
+  const x=geminiNorm(a).replace(/^bai\\s*\d+\\s*/,''),y=geminiNorm(b).replace(/^bai\\s*\d+\\s*/,'');
   if(!x||!y)return 0;
   if(x===y)return 100;
   if(x.includes(y)||y.includes(x))return 96;
@@ -3141,10 +3141,10 @@ function wordPlainMath(value){
  for(let i=0;i<3;i++)s=s.replace(/\\(?:dfrac|tfrac|frac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,'($1)/($2)');
  s=s.replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^{}]*)\}/g,'$1√($2)').replace(/\\sqrt\s*\{([^{}]*)\}/g,'√($1)');
  s=s.replace(/\\(?:text|mathrm|textrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g,'$1');
- const symbols={'\\alpha':'α','\\beta':'β','\\gamma':'γ','\\delta':'δ','\\epsilon':'ε','\\theta':'θ','\\lambda':'λ','\\mu':'μ','\\pi':'π','\\rho':'ρ','\\sigma':'σ','\\phi':'φ','\\omega':'ω','\\Delta':'Δ','\\Sigma':'Σ','\\Omega':'Ω','\\infty':'∞','\\times':'×','\\cdot':'·','\\div':'÷','\\pm':'±','\\mp':'∓','\\leq':'≤','\\le':'≤','\\geq':'≥','\\ge':'≥','\\neq':'≠','\\approx':'≈','\\equiv':'≡','\\in':'∈','\\notin':'∉','\\subset':'⊂','\\cup':'∪','\\cap':'∩','\\Rightarrow':'⇒','\\rightarrow':'→','\\leftarrow':'←','\\degree':'°','\\circ':'°','\\sum':'∑','\\int':'∫','\\prod':'∏'};
+ const symbols={'\\alpha':'α','\\beta':'β','\\gamma':'γ','\delta':'δ','\\epsilon':'ε','\\theta':'θ','\\lambda':'λ','\\mu':'μ','\\pi':'π','\\rho':'ρ','\\sigma':'σ','\\phi':'φ','\\omega':'ω','\\Delta':'Δ','\\Sigma':'Σ','\\Omega':'Ω','\\infty':'∞','\\times':'×','\\cdot':'·','\div':'÷','\\pm':'±','\\mp':'∓','\\leq':'≤','\\le':'≤','\\geq':'≥','\\ge':'≥','\\neq':'≠','\\approx':'≈','\\equiv':'≡','\\in':'∈','\\notin':'∉','\\subset':'⊂','\\cup':'∪','\\cap':'∩','\\Rightarrow':'⇒','\\rightarrow':'→','\\leftarrow':'←','\degree':'°','\\circ':'°','\\sum':'∑','\\int':'∫','\\prod':'∏'};
  for(const key of Object.keys(symbols))s=s.split(key).join(symbols[key]);
  s=s.replace(/\\(?:log|ln|sin|cos|tan|cot|lim)\b/g,function(v){return v.slice(1);});
- s=s.replace(/\\left|\\right|\\displaystyle|\\textstyle|\\quad|\\qquad|\\,|\\;|\\!/g,' ').replace(/\\overline\s*\{([^{}]*)\}/g,'$1̅');
+ s=s.replace(/\\left|\\right|\displaystyle|\\textstyle|\\quad|\\qquad|\\,|\\;|\\!/g,' ').replace(/\\overline\s*\{([^{}]*)\}/g,'$1̅');
  s=s.replace(/\b(cm|mm|km|dm|m)([23])\b/gi,function(_,u,p){return u+wordSuperscript(p);});
  const sup={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','i':'ⁱ'};
  const sub={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','i':'ᵢ','n':'ₙ','o':'ₒ','r':'ᵣ','u':'ᵤ','v':'ᵥ','x':'ₓ'};
