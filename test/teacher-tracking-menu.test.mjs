@@ -1,5 +1,5 @@
 import {test} from 'node:test';
-import {teacherMonthlyTabStatistics,teacherMonthKey} from '../public/teacher-scope.mjs';
+import {teacherMonthlyTabStatistics,teacherMonthKey,teacherAssignmentDeliveryDate} from '../public/teacher-scope.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -32,6 +32,25 @@ test('teacher dashboard uses local month-aware helpers without a stale module de
     'the month parser must be defined locally so a stale static module cannot block login');
   assert.doesNotMatch(source, /teacherMonthlyTabStatistics,teacherMonthKey as teacherMonthKeyValue/,
     'the dashboard must not require new exports from the separately cached module');
+});
+
+test('assignment month follows delivery timestamp only, not scheduled start or due date', () => {
+  assert.equal(teacherAssignmentDeliveryDate({createdAt:'2026-11-30T12:00:00Z',start:'2026-12-01',end:'2026-12-31'}),'2026-11-30T12:00:00Z');
+  assert.equal(teacherAssignmentDeliveryDate({assignedAt:'2026-12-02T10:00:00Z',createdAt:'2026-11-30T12:00:00Z'}),'2026-12-02T10:00:00Z');
+  assert.equal(teacherAssignmentDeliveryDate({start:'2026-12-01',end:'2026-12-31'}),'');
+  const classes=[{id:'a',students:[]}];
+  const counts=teacherMonthlyTabStatistics({classes,exams:[],assignments:[
+    {id:'delivered-november',classId:'a',createdAt:'2026-11-30T12:00:00Z',start:'2026-12-01',end:'2026-12-31'},
+    {id:'delivered-december',classId:'a',assignedAt:'2026-12-02T10:00:00Z',createdAt:'2026-11-29T12:00:00Z'},
+    {id:'unknown-delivery-date',classId:'a',start:'2026-12-03',end:'2026-12-30'}
+  ],submissions:[],plans:[],reports:[]},'2026-12','a','');
+  assert.equal(counts.assign,1);
+});
+
+test('teacher assignment list and progress use the same delivery timestamp helper', () => {
+  assert.match(source,/teacherAssignableAssignments\(\)\.filter\(a=>isSelectedTeacherMonth\(teacherAssignmentDeliveryDate\(a\)\)\)/);
+  assert.match(source,/isSelectedTeacherMonth\(teacherAssignmentDeliveryDate\(a\)\)/);
+  assert.doesNotMatch(source,/isSelectedTeacherMonth\(a\.createdAt\|\|a\.start\|\|a\.end\)/);
 });
 
 test('monthly statistics use exam save month, assignment creation month and student submission month independently', () => {
