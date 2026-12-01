@@ -105,8 +105,50 @@ async function load(frame) {
   try { draw(root, await request(), frame); }
   catch (error) { root.textContent = error.message || 'Không tải được tiện ích.'; }
 }
+
+function repairMojibake(frame) {
+  try {
+    const doc = frame.contentDocument;
+    if (!doc || doc.documentElement.dataset.utf8Repaired === '1') return;
+    const cp1252 = [0x20ac,0x0081,0x201a,0x0192,0x201e,0x2026,0x2020,0x2021,0x02c6,0x2030,0x0160,0x2039,0x0152,0x008d,0x017d,0x008f,0x0090,0x2018,0x2019,0x201c,0x201d,0x2022,0x2013,0x2014,0x02dc,0x2122,0x0161,0x203a,0x0153,0x009d,0x017e,0x0178];
+    const reverse = new Map(cp1252.map((code, i) => [String.fromCodePoint(code), i + 0x80]));
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    const repair = value => {
+      if (!/[ÃÄÅÆáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ]/.test(value)) return value;
+      try {
+        const bytes = [];
+        for (const char of value) {
+          const code = char.codePointAt(0);
+          if (code <= 0xff) bytes.push(code);
+          else if (reverse.has(char)) bytes.push(reverse.get(char));
+          else return value;
+        }
+        const fixed = decoder.decode(new Uint8Array(bytes));
+        return fixed.includes('\ufffd') ? value : fixed;
+      } catch { return value; }
+    };
+    const walker = doc.createTreeWalker(doc.body || doc.documentElement, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const fixed = repair(node.nodeValue || '');
+      if (fixed !== node.nodeValue) node.nodeValue = fixed;
+    }
+    for (const el of doc.querySelectorAll('*')) {
+      for (const attr of ['title','placeholder','aria-label','alt']) {
+        if (el.hasAttribute(attr)) {
+          const value = el.getAttribute(attr), fixed = repair(value);
+          if (fixed !== value) el.setAttribute(attr, fixed);
+        }
+      }
+    }
+    doc.documentElement.dataset.utf8Repaired = '1';
+  } catch (error) { console.warn('Teacher workspace UTF-8 repair skipped:', error); }
+}
+
 window.addEventListener('message', event => {
   const frame = document.getElementById('teacher-workspace');
   if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'edu-teacher-ready') return;
+  repairMojibake(frame);
   load(frame);
 });
