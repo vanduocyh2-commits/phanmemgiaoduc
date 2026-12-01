@@ -37,5 +37,5 @@ test('teacher class selector is wired into both saved exam lists',async()=>{
  assert.match(html,/function scopedBankExams\(\)\{[^}]*return examsForTeacherScope\(state\.learningExams,classes,teacherScopeClassId\);\}/);
  assert.match(html,/function assignmentBankExams\(\)\{[^}]*return examsForAssignmentClasses\(scopedBankExams\(\),classes,scopeIds\);\}/);
  assert.match(html,/id="teacher-scope-class"[^>]*onchange="TS\.changeTeacherScope\(this\.value\)"/);
- assert.match(html,/import \{[^}]*examsForTeacherScope[^}]*\} from "\/teacher-scope\.mjs\?v=20261201-month-stats-1"/);
+ assert.match(html,/import \{[^}]*examsForTeacherScope[^}]*\} from "\/teacher-scope\.mjs\?v=20261201-login-recovery-inline-7"/);
 });
