@@ -26,6 +26,37 @@ export function teacherTabStatistics({classes=[],exams=[],assignments=[],submiss
  const submitted=submissions.filter(s=>ids.has(s.classId)&&given.some(a=>a.id===s.assignmentId));return {students:selected.reduce((n,c)=>n+(c.students||[]).length,0),author:bank.length,assign:given.length,grade:submitted.filter(s=>s.status!=='graded').length,reports:reports.filter(r=>ids.has(r.classId)&&r.status!=='resolved').length,lessons:plans.filter(p=>(!username||p.owner===username)&&(!classId||p.classId===classId)).length,mixing:bank.filter(e=>examCodes(e).length>1).length};
 }
 
+export function teacherMonthKey(value){
+ if(value===null||value===undefined||value==='')return '';
+ if(value instanceof Date)return Number.isNaN(value.getTime())?'':value.getFullYear()+'-'+String(value.getMonth()+1).padStart(2,'0');
+ const raw=String(value).trim();
+ let m=raw.match(/^(\d{4})-(\d{1,2})$/);
+ if(m){const month=Number(m[2]);return month>=1&&month<=12?m[1]+'-'+String(month).padStart(2,'0'):'';}
+ m=raw.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+ if(m){const month=Number(m[2]),day=Number(m[3]);return month>=1&&month<=12&&day>=1&&day<=31?m[1]+'-'+String(month).padStart(2,'0'):'';}
+ m=raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+ if(m){const month=Number(m[2]),day=Number(m[1]);return month>=1&&month<=12&&day>=1&&day<=31?m[3]+'-'+String(month).padStart(2,'0'):'';}
+ const date=new Date(raw);
+ return Number.isNaN(date.getTime())?'':date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+}
+export function teacherMonthlyTabStatistics({classes=[],exams=[],assignments=[],submissions=[],plans=[],reports=[]},month,classId='',username=''){
+ const inMonth=value=>teacherMonthKey(value)===month;
+ // Count exams in the month they were last saved; legacy records fall back to creation time.
+ const monthExams=exams.filter(e=>inMonth(e.updatedAt||e.createdAt||e.updated_at||e.created_at));
+ // A delivery belongs to its creation month, never its scheduled start or due date.
+ const monthAssignments=assignments.filter(a=>inMonth(a.createdAt||a.assignedAt||a.created_at||a.assigned_at));
+ // Submission workload belongs to the student's submission month, even for older assignments.
+ const monthSubmissions=submissions.filter(s=>inMonth(s.submittedAt||s.gradedAt||s.submitted_at||s.graded_at));
+ const monthPlans=plans.filter(p=>inMonth(p.updatedAt||p.createdAt||p.date));
+ const monthReports=reports.filter(r=>inMonth(r.createdAt||r.created_at));
+ const counts=teacherTabStatistics({classes,exams:monthExams,assignments:monthAssignments,submissions:monthSubmissions,plans:monthPlans,reports:monthReports},classId,username);
+ const scopedClasses=classes.filter(c=>!classId||c.id===classId),classIds=new Set(scopedClasses.map(c=>c.id));
+ const activeAssignmentIds=new Set(assignments.filter(a=>!a.archivedAt&&classIds.has(a.classId)).map(a=>a.id));
+ counts.grade=monthSubmissions.filter(s=>classIds.has(s.classId)&&activeAssignmentIds.has(s.assignmentId)&&s.status!=='graded').length;
+ counts.practice=monthAssignments.filter(a=>a.lessonPractice||a.practiceSetId||a.sequenceId||a.dailySequenceId).length;
+ return counts;
+}
+
 export async function openAssignmentExamPreview({doc=globalThis.document,ids=[],source='bank'}){
  const win=doc?.defaultView;if(!win||!Array.isArray(ids)||!ids.length)return;
  win.app?.closeSubjectModal?.();const modal=doc.createElement('div');modal.id='subject-edit-modal';modal.className='qcard-modal';

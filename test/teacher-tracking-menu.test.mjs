@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {teacherMonthlyTabStatistics,teacherMonthKey} from '../public/teacher-scope.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -24,19 +25,47 @@ test('teacher-facing exam authoring labels no longer mention Azota', () => {
     'the composer implementation must remain available');
 });
 
-test('teacher dashboard badges follow the selected month and class scope', () => {
-  assert.match(source, /function teacherMonthlyTabCounts\(\)\{/,
-    'the teacher menu must calculate period-specific counts');
-  assert.match(source, /teacherAssignments\(\)\.filter\(a=>inMonth\(a\.createdAt\|\|a\.start\|\|a\.end\)\)/,
-    'assignment counts must use the selected month');
-  assert.match(source, /teacherSubmissions\(\)\.filter\(s=>inMonth\(s\.submittedAt\|\|s\.gradedAt\)\)/,
-    'submission counts must use the selected month');
-  assert.match(source, /teacherMonthKey\(s\.submittedAt\|\|s\.gradedAt\)===month/,
-    'graded and pending totals must not include submissions from other months');
-  assert.match(source, /counts\.practice=monthAssignments\.filter\(a=>a\.lessonPractice\|\|a\.practiceSetId\|\|a\.sequenceId\|\|a\.dailySequenceId\)\.length/,
-    'the practice badge must count practice assignments for the selected month');
-  assert.match(source, /teacherMonthlyTabCounts\(\)\[k\]\?\?0/,
-    'menu badges must use the month-specific counts');
-  assert.match(source, /\},teacherScopeClassId,activeAccount\?\.username\);/,
-    'the menu counts must preserve the selected class and teacher scope');
+test('teacher dashboard menu delegates monthly counts to the shared month-aware helper', () => {
+  assert.match(source, /teacherMonthlyTabStatistics\(/,
+    'dashboard badges must use the shared month-aware statistics function');
+  assert.match(source, /teacherMonthKey\(value\)\{return teacherMonthKeyValue\(value\);\}/,
+    'all existing month filters must use the same month parser');
+  assert.match(source, /teacherMonthlyTabStatistics,teacherMonthKey as teacherMonthKeyValue/,
+    'the dashboard must import the shared month statistics and parser');
+});
+
+test('monthly statistics use exam save month, assignment creation month and student submission month independently', () => {
+  const classes=[{id:'a',name:'8A',students:[{id:'s1'}]},{id:'b',name:'9A',students:[{id:'s2'}]}];
+  const result=teacherMonthlyTabStatistics({
+    classes,
+    exams:[{id:'exam-old-created-recently-saved',classId:'a',owner:'teacher',createdAt:'2026-11-20T10:00:00',updatedAt:'2026-12-02T10:00:00'}],
+    assignments:[
+      {id:'dec-delivery',classId:'a',createdAt:'2026-12-03T10:00:00',start:'2026-11-30',end:'2027-01-05'},
+      {id:'nov-delivery',classId:'a',createdAt:'2026-11-28T10:00:00',start:'2026-12-01',end:'2026-12-31'}
+    ],
+    submissions:[{id:'nov-task-submitted-dec',assignmentId:'nov-delivery',classId:'a',submittedAt:'2026-12-04T10:00:00',status:'pending'}],
+    plans:[],reports:[]
+  },'2026-12','a','teacher');
+  assert.equal(result.author,1,'an exam saved in December is counted in December even if first created in November');
+  assert.equal(result.assign,1,'a December-created delivery is counted even when its scheduled start is in November');
+  assert.equal(result.grade,1,'a December submission on a November delivery remains in December grading workload');
+});
+
+test('monthly statistics do not treat due dates as assignment creation dates and respect class scope', () => {
+  const classes=[{id:'a',students:[]},{id:'b',students:[]}];
+  const assignments=[
+    {id:'old',classId:'a',createdAt:'2026-11-20',end:'2026-12-10'},
+    {id:'other',classId:'b',createdAt:'2026-12-02'}
+  ];
+  const all=teacherMonthlyTabStatistics({classes,assignments,exams:[],submissions:[],plans:[],reports:[]},'2026-12','','');
+  const one=teacherMonthlyTabStatistics({classes,assignments,exams:[],submissions:[],plans:[],reports:[]},'2026-12','a','');
+  assert.equal(all.assign,1);
+  assert.equal(one.assign,0);
+});
+
+test('month parser handles date-only, month-only and Vietnamese day-first values', () => {
+  assert.equal(teacherMonthKey('2026-12-01'),'2026-12');
+  assert.equal(teacherMonthKey('2026-12'),'2026-12');
+  assert.equal(teacherMonthKey('04/12/2026'),'2026-12');
+  assert.equal(teacherMonthKey('not-a-date'),'');
 });
