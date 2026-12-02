@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory} from '../portal-server.mjs';
+import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory,restoreClassAttendanceBillingMonths} from '../portal-server.mjs';
 import {rawSessionsInMonth} from '../tuition.mjs';
 import {attendanceHistory} from '../attendance-history.mjs';
 
@@ -50,12 +50,38 @@ test('only administrators may move billable attendance and non-billable absences
  save(d,'2026-10-04','1','Vắng');
  assert.throws(()=>moveAttendanceBillingMonth(d,admin,{classId:'c1',sbd:'S1',date:'2026-10-04',session:'1',targetMonth:'Tháng 11/2026'}),/không học bù/);
 });
-test('administrator tuition history includes every monthly record and numbered attendance sessions',()=>{
- const d=fixture();save(d,'2026-10-03','1');save(d,'2026-10-10','1');
+test('administrator tuition history preserves every distinct date/session pair and lesson number',()=>{
+ const d=fixture();save(d,'2026-10-03','1');save(d,'2026-10-03','2','Muộn');save(d,'2026-10-10','1');
  const history=studentTuitionHistory(d,admin,{classId:'c1',sbd:'S1'});
  assert.equal(history.student.name,'An');
  assert.equal(history.fees.length,1);
  assert.equal(history.fees[0].month,'Tháng 10/2026');
- assert.deepEqual(history.attendance.map(r=>r.lessonNo),[1,2]);
+ assert.deepEqual(history.attendance.map(r=>[r.date,r.session,r.lessonNo]),[['2026-10-03','1',1],['2026-10-03','2',2],['2026-10-10','1',3]]);
  assert.throws(()=>studentTuitionHistory(d,teacher,{classId:'c1',sbd:'S1'}),/Chỉ quản trị/);
+});
+
+test('moving one ca on a date changes only that date/session billing month',()=>{
+ const d=fixture();save(d,'2026-10-03','1');save(d,'2026-10-03','2','Muộn');
+ const s=d.classes[0].students[0];
+ const result=moveAttendanceBillingMonth(d,admin,{classId:'c1',sbd:'S1',date:'2026-10-03',session:'2',targetMonth:'Tháng 11/2026'});
+ assert.deepEqual(result,{changed:true,from:'Tháng 10/2026',to:'Tháng 11/2026'});
+ assert.equal(s.attendanceRecords.find(r=>r.session==='1').billingMonth,undefined);
+ assert.equal(s.attendanceRecords.find(r=>r.session==='2').billingMonth,'Tháng 11/2026');
+ assert.equal(rawSessionsInMonth(s,'Tháng 10/2026'),1);
+ assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),1);
+});
+test('class billing restoration resets assigned months to attendance dates and preserves paid receipts',()=>{
+ const d=fixture();save(d,'2026-11-03','1');save(d,'2026-11-03','2','Muộn');
+ const s=d.classes[0].students[0];s.fees['Tháng 11/2026']={amount:200000,status:'Đã đóng',paidAmount:200000,paymentDate:'2026-11-05',paymentNote:'Tiền mặt',calculation:{version:2,rate:100000,photo:0,otherFee:0,discountType:'none',discountValue:0,carry:true}};
+ for(const r of s.attendanceRecords)r.billingMonth='Tháng 12/2026';
+ d.classes[0].name='9A3';
+ const result=restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'});
+ assert.equal(result.changedRecords,2);assert.equal(result.changedStudents,1);
+ assert.equal(s.attendanceRecords.every(r=>!r.billingMonth),true);
+ assert.equal(s.attendanceRecords.every(r=>r.billingMonthHistory?.[0]?.to==='Tháng 11/2026'),true);
+ assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),2);assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
+ assert.equal(s.fees['Tháng 11/2026'].paidAmount,200000);assert.equal(s.fees['Tháng 11/2026'].paymentDate,'2026-11-05');assert.equal(s.fees['Tháng 11/2026'].paymentNote,'Tiền mặt');
+});
+test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
+ const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
 });
