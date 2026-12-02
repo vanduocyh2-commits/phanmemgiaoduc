@@ -6219,7 +6219,13 @@ function createWordDocx(html, options={}) {
           if(node.nodeType===3) return String(node.nodeValue||'').trim()?block(node,{compact:true}):'';
           if(node.nodeType!==1) return '';
           const tag=local(node);
-          if((tag==='p'||tag==='div'||tag==='span')&&!String(node.textContent||'').trim()&&!node.querySelector?.('math,img'))return '';
+          // Markdown line breaks are inline separators, not standalone Word paragraphs.
+          // Exporting a <br> through block() creates an empty paragraph and large vertical gaps.
+          if(tag==='br'||tag==='wbr')return '';
+          // Ignore empty/invisible spacer nodes (including zero-width characters) while
+          // preserving genuine formula-only and image-only content.
+          const visibleText=String(node.textContent||'').replace(/[\\s\\u200B-\\u200D\\uFEFF\\u00A0]/g,'');
+          if(!visibleText&&!node.querySelector?.('math,img'))return '';
           if(tag==='div')return children(node).map(lessonCellBlock).join('');
           return block(node,{compact:true});
         };
