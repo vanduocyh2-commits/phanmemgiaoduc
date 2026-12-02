@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory,restoreClassAttendanceBillingMonths} from '../portal-server.mjs';
-import {rawSessionsInMonth,setTuition} from '../tuition.mjs';
+import {rawSessionsInMonth,setTuition,tuitionOptionsFor} from '../tuition.mjs';
 import {attendanceHistory} from '../attendance-history.mjs';
 
 const teacher={role:'teacher',username:'teacher',account:{id:'t1'}};
@@ -94,7 +94,7 @@ test('one restore action returns November attendance for both 9A3 and 11A2 witho
  for(const c of d.classes){const s=c.students[0];for(const row of s.attendanceRecords)row.billingMonth='Tháng 12/2026';s.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10'};setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:true});setTuition(s,'Tháng 12/2026',{rate:40000,photo:10000,carry:true});if(c.id==='c1')s.attendanceRecords.push({date:'2026-10-20',session:'1',status:'Có mặt',recordedRole:'teacher',recordedBy:'teacher',billingMonth:'Tháng 10/2026',updatedAt:'2026-10-20T10:00:00.000Z'});}
  const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
  assert.deepEqual(result.classes.map(row=>row.className),['9A3','11A2']);
- assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);assert.equal(result.classes.reduce((n,row)=>n+row.carryDisabled,0),2);
+ assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);assert.equal(result.classes.reduce((n,row)=>n+row.carryDisabled,0),2);assert.deepEqual(d.classes.map(row=>row.tuitionCarryForwardDisabledMonths),[['Tháng 12/2026'],['Tháng 12/2026']]);
  for(const [c,expectedSessions,expectedAmount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
   const s=c.students[0];
   const novemberRows=s.attendanceRecords.filter(row=>row.date.startsWith('2026-11-'));
@@ -108,7 +108,7 @@ test('one restore action returns November attendance for both 9A3 and 11A2 witho
   assert.equal(s.fees['Tháng 12/2026'].calculation.sessions,0);
   assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,0);
   assert.equal(s.fees['Tháng 12/2026'].amount,0);
-  assert.equal(s.fees['Tháng 12/2026'].calculation.carry,false);
+  assert.equal(s.fees['Tháng 12/2026'].calculation.carry,false);assert.equal(tuitionOptionsFor(c,s,'Tháng 12/2026').carry,false);assert.equal(tuitionOptionsFor(c,s,'Tháng 11/2026').carry,true);
   assert.equal(s.fees['Tháng 11/2026'].transferredTo,undefined);
   assert.equal(s.fees['Tháng 10/2026'].paidAmount,100000);
   assert.equal(s.fees['Tháng 10/2026'].paymentDate,'2026-10-20');
