@@ -213,7 +213,7 @@ test('November recovery records the exact safe reason when the required class na
 });
 
 
-test('first ready health check triggers November recovery once through the portal store',async()=>{
+test('health checks report November recovery state without triggering any tuition mutation',async()=>{
  let d=emptyState('admin-test-123456'),mutations=0;
  d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
  const store={
@@ -226,12 +226,14 @@ test('first ready health check triggers November recovery once through the porta
  try{
   const url='http://127.0.0.1:'+server.address().port+'/api/health';
   const first=await (await fetch(url)).json();
-  assert.equal(first.tuitionRecovery.completed,true);
-  assert.equal(first.tuitionRecovery.attempted,true);
-  assert.equal(mutations,1);
+  assert.equal(first.tuitionRecovery.completed,false);
+  assert.equal(first.tuitionRecovery.attempted,false);
+  assert.equal(mutations,0);
+  assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycleV3,undefined);
   const second=await (await fetch(url)).json();
-  assert.equal(second.tuitionRecovery.completed,true);
-  assert.equal(mutations,1);
+  assert.equal(second.tuitionRecovery.completed,false);
+  assert.equal(second.tuitionRecovery.attempted,false);
+  assert.equal(mutations,0);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
