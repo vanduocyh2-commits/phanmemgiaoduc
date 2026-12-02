@@ -21,7 +21,7 @@ export function setTuition(student,month,options,{allowPaid=false}={}){student.f
 export function tuitionOptionsFor(c,s,month,overrides={}){
  const a=s.fees?.[month]?.calculation||{};
  const choose=(key,fallback)=>overrides[key]!==undefined&&overrides[key]!==null?overrides[key]:fallback;
- const disabledMonths=Array.isArray(c.tuitionCarryForwardDisabledMonths)?c.tuitionCarryForwardDisabledMonths:[];return {rate:choose('rate',c.tuitionRate??a.rate),photo:choose('photo',c.tuitionPhoto??a.photo??0),otherFee:choose('otherFee',c.tuitionOtherFee??a.otherFee??0),openingDebt:choose('openingDebt',a.openingDebt??0),otherLabel:choose('otherLabel',a.otherLabel??'Khoản thu khác'),discountType:choose('discountType',a.discountType??'none'),discountValue:choose('discountValue',a.discountValue??0),carry:choose('carry',!disabledMonths.includes(month))};
+ return {rate:choose('rate',c.tuitionRate??a.rate),photo:choose('photo',c.tuitionPhoto??a.photo??0),otherFee:choose('otherFee',c.tuitionOtherFee??a.otherFee??0),openingDebt:choose('openingDebt',a.openingDebt??0),otherLabel:choose('otherLabel',a.otherLabel??'Khoản thu khác'),discountType:choose('discountType',a.discountType??'none'),discountValue:choose('discountValue',a.discountValue??0),carry:choose('carry',true)};
 }
 export function feeSelectionKey(c,s){return JSON.stringify([c.id,s.sbd])}
 export function selectedTuitionRows(classes,selected){return classes.flatMap(c=>(c.students||[]).filter(s=>selected.has(feeSelectionKey(c,s))).map(s=>({c,s})))}
