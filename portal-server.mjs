@@ -252,11 +252,12 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
   if(classes.some(c=>!allowedNames.includes(String(c.name||'').trim().toUpperCase())))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A3 và 11A2.');
  }
  const at=new Date().toISOString(),actor=String(m.username||m.name||'admin'),targetMonth='Tháng 12/2026';
- let classPolicyChanges=0;
  const results=classes.map(c=>{
-  let changedRecords=0,changedStudents=0,carryDisabled=0;
-  const disabled=Array.isArray(c.tuitionCarryForwardDisabledMonths)?c.tuitionCarryForwardDisabledMonths:[];
-  if(!disabled.includes(targetMonth)){c.tuitionCarryForwardDisabledMonths=[...disabled,targetMonth];classPolicyChanges++;}
+  let changedRecords=0,changedStudents=0,carryEnabled=0;
+  if(Array.isArray(c.tuitionCarryForwardDisabledMonths)){
+   c.tuitionCarryForwardDisabledMonths=c.tuitionCarryForwardDisabledMonths.filter(month=>month!==targetMonth);
+   if(!c.tuitionCarryForwardDisabledMonths.length)delete c.tuitionCarryForwardDisabledMonths;
+  }
   for(const student of c.students||[]){
    let studentChanged=false;
    for(const record of student.attendanceRecords||[]){
@@ -267,15 +268,15 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
     delete record.billingMonth;changedRecords++;studentChanged=true;
    }
    const december=student.fees?.[targetMonth];
-   if(december?.calculation?.version===2&&december.calculation.carry!==false){december.calculation={...december.calculation,carry:false};carryDisabled++;studentChanged=true;}
+   if(december?.calculation?.version===2&&december.calculation.carry!==true){december.calculation={...december.calculation,carry:true};carryEnabled++;studentChanged=true;}
    if(Object.values(student.fees||{}).some(row=>row?.transferredTo===targetMonth))studentChanged=true;
    if(studentChanged){changedStudents++;recalculateTuition(student);}
   }
-  return {classId:c.id,className:c.name,changedRecords,changedStudents,carryDisabled,carryForwardDisabled:true};
+  return {classId:c.id,className:c.name,changedRecords,changedStudents,carryEnabled,carryForwardEnabled:true};
  });
  const changedRecords=results.reduce((n,row)=>n+row.changedRecords,0),changedStudents=results.reduce((n,row)=>n+row.changedStudents,0);
- if(classPolicyChanges||changedRecords||changedStudents)d._revision=(d._revision||0)+1;
- return {classes:results,changedRecords,changedStudents,classPolicyChanges,restoredAt:at};
+ if(results.some(row=>row.changedRecords||row.changedStudents||row.carryEnabled)||classes.some(c=>!Array.isArray(c.tuitionCarryForwardDisabledMonths)))d._revision=(d._revision||0)+1;
+ return {classes:results,changedRecords,changedStudents,restoredAt:at};
 }
 export function mergeTeacherRoster(d,old,rows,actor={username:'teacher'}){
  if(!Array.isArray(rows)||rows.length>5000)throw Error('Danh sách tối đa 5000 học sinh.');const fields=['name','dob','address','parentName','parentPhone','school','schoolClass','gender','studentPhone','email'];const seen=new Set(),incoming=new Map();
