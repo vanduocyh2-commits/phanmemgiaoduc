@@ -57,4 +57,64 @@ jobs:
             grep -Fq "restoreBothAffectedClasses:true" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Tính lại học phí T11" /tmp/phanmemgiaoduc-index-check.html
             rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html
+            echo "=== Read-only November tuition database verification ==="
+            cd /opt/phanmemgiaoduc
+            sudo -n /usr/bin/node --env-file=/opt/phanmemgiaoduc/.env --input-type=module <<'NODE'
+            import { Pool } from 'pg';
+            const month = 'Tháng 11/2026';
+            let data, source;
+            if (process.env.DATABASE_URL) {
+              const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+              try {
+                const result = await pool.query('SELECT data FROM portal_state WHERE id=1');
+                data = result.rows[0]?.data;
+                source = 'postgres';
+              } finally { await pool.end(); }
+            } else if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+              const base = process.env.SUPABASE_URL.replace(/\\/$/, '');
+              const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+              const response = await fetch(base + '/rest/v1/portal_state?id=eq.1&select=data', {
+                headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}) }
+              });
+              if (!response.ok) throw new Error('Supabase read failed: ' + response.status);
+              data = (await response.json())[0]?.data;
+              source = 'supabase';
+            } else throw new Error('No supported database connection is configured.');
+            if (!data) throw new Error('Portal state row was not found.');
+            const classes = ['9A3','11A2'].map(name => {
+              const c = (data.classes || []).find(row => String(row.name || '').trim().toUpperCase() === name);
+              if (!c) return { className: name, found: false };
+              const students = c.students || [];
+              const rows = students.map(s => {
+                const fee = s.fees?.[month] || {};
+                const calc = fee.calculation || {};
+                const amount = Math.max(0, Number(fee.amount) || 0);
+                const paid = fee.paidAmount !== undefined ? Math.max(0, Number(fee.paidAmount) || 0) :
+                  fee.status === 'Đã đóng' ? Math.max(0, amount - (Number(fee.creditApplied) || 0)) : 0;
+                return { amount, paid, sessions: Number(calc.sessions) || 0, rate: Number(calc.rate) || 0,
+                  waiver: calc.discountType === 'waiver', hasCalculation: calc.version === 2,
+                  status: fee.status || 'Chưa có hóa đơn', transfer: fee.transferredTo || null };
+              });
+              const sum = key => rows.reduce((n, row) => n + row[key], 0);
+              const count = fn => rows.filter(fn).length;
+              const statuses = {};
+              for (const row of rows) statuses[row.status] = (statuses[row.status] || 0) + 1;
+              return {
+                className: name, students: rows.length,
+                novemberInvoiceAmount: sum('amount'), actualPaid: sum('paid'),
+                studentsWithPositiveInvoice: count(r => r.amount > 0),
+                zeroAmountWithSessions: count(r => r.sessions > 0 && r.amount === 0 && !r.waiver),
+                zeroRateWithSessions: count(r => r.sessions > 0 && r.rate === 0),
+                studentsWithCalculation: count(r => r.hasCalculation),
+                studentsWithTransferMarker: count(r => !!r.transfer),
+                billableSessionsInStoredCalculations: sum('sessions'),
+                statuses
+              };
+            });
+            console.log('NOVEMBER_TUITION_DB_DIAGNOSTIC=' + JSON.stringify({
+              source, revision: data._revision || 0,
+              recoveryV3Completed: !!data._tuitionRecoveryMigrations?.november2026ClosedCycleV3,
+              classes
+            }));
+            NODE
             echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
