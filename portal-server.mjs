@@ -761,7 +761,7 @@ if(req.method==='GET'&&p==='/teacher-scope.mjs'){res.writeHead(200,{'Content-Typ
   return {students:rows.length,invoiceAmount:total('amount'),actuallyPaid:total('paid'),creditApplied:total('credit'),remainingBalance:total('balance'),studentsWithOutstanding:rows.filter(row=>row.balance>0).length,studentsWithPositiveInvoice:rows.filter(row=>row.amount>0).length,studentsWithNovemberSource:rows.filter(row=>row.novemberSourceAmount>0).length,novemberSourceAmount:total('novemberSourceAmount'),studentsTransferredToDecember:rows.filter(row=>row.transferredTo===decemberMonth).length,transferTargets,statuses};
  };
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const validAuditDueDate=date=>typeof date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date;
+ const validAuditDueDate=date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date;
  const classes=(d.classes||[]).map(c=>{
   const rows=(c.students||[]).map(student=>{
    const nov=student.fees?.[novemberMonth]||{},dec=student.fees?.[decemberMonth]||{};
