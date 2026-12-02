@@ -4726,21 +4726,24 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  function compareLesson(){captureLesson();const l=lessonDraft,c=state.classes.find(c=>c.id===l.classId),slots=state.timetable.filter(t=>t.classId===l.classId);$('lp-comparison').innerHTML=`<div class="ts-note"><b>Đối chiếu lịch học trung tâm — Lớp ${esc(c?.name||'Chưa chọn')}</b><p>Tuần bắt đầu: ${esc(l.week||'Chưa chọn')} · Giáo án: ${l.periods} tiết · Lịch hiện có: ${slots.length} ca/tuần.</p>${slots.map(t=>`<p>${esc(t.day)} · ${esc(t.time)} · ${esc(scheduleSubject(t,c))} · Phòng ${esc(t.room)}</p>`).join('')||'<p>Quản trị chưa xếp lịch cho lớp này.</p>'}<p>Mỗi ca có thể gồm nhiều tiết. Đây là đối chiếu lịch, cần giáo viên xác nhận phân phối nội dung từng ca.</p></div>`;}
  function normalizeLessonMarkdownTables(source){
   const lines=String(source??'').replace(/\r\n?/g,'\n').split('\n'),out=[];
-  const pipeCount=line=>String(line).split('|').length-1;
   const isSeparator=line=>/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+  const isStepStart=line=>/^\s*\|\s*(?:\*\*|__)?Bước\s*\d+\s*[.:]/i.test(line);
   for(let i=0;i<lines.length;i++){
    const header=lines[i],separator=lines[i+1];
-   if(header.includes('|')&&separator&&isSeparator(separator)){
-    const expected=pipeCount(header);
-    out.push(header.trim());out.push(separator.trim());i++;
-    while(i+1<lines.length&&lines[i+1].trim()&&lines[i+1].includes('|')){
-     let row=lines[++i].trim();
-     while(pipeCount(row)<expected&&i+1<lines.length&&lines[i+1].trim()){
-      row+=' <br> '+lines[++i].trim();
-     }
-     out.push(row);
+   if(/Hoạt động\s*của\s*Giáo viên/i.test(header)&&/Hoạt động\s*của\s*Học sinh/i.test(header)&&separator&&isSeparator(separator)){
+    out.push(header.trim(),separator.trim());i+=2;let row=[];
+    const flushRow=()=>{if(row.length){const merged=row.map(x=>x.trim()).filter(Boolean).join(' <br> ');if(merged)out.push(merged);row=[];}};
+    while(i<lines.length){
+     const line=lines[i];
+     if(!line.trim()){if(row.length)row.push('');i++;continue;}
+     if(isStepStart(line)){flushRow();row.push(line.trim());i++;continue;}
+     if(!row.length&&(/^\s{0,3}#{1,6}\s/.test(line)||/^(?:Hoạt động\s+\d+|[IVX]+\.\s)/i.test(line.trim())))break;
+     if(row.length)row.push(line.trim());else out.push(line);
+     i++;
     }
-   }else out.push(header);
+    flushRow();i--;continue;
+   }
+   out.push(header);
   }
   return out.join('\n');
  }
