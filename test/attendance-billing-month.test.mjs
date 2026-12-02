@@ -15,7 +15,7 @@ function fixture(){
 function save(d,date,session='1',status='Có mặt'){
  return saveClassAttendance(d,teacher,{classId:'c1',date,session,marks:[{sbd:'S1',status}]});
 }
-test('attendance history assigns one lesson number per date, without ca splits',()=>{
+test('attendance history numbers each ca separately within a month',()=>{
  const d=fixture();save(d,'2026-10-03','1');save(d,'2026-10-10','1');
  const history=attendanceHistory(d,teacher,['c1'],{classId:'c1'});
  assert.deepEqual(history.sessions.map(r=>[r.date,r.session,r.lessonNo]),[
@@ -85,3 +85,5 @@ test('class billing restoration resets assigned months to attendance dates and p
 test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
  const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
 });
+
+test('lesson numbering restarts at Buổi 1 in a new month while preserving ca order',()=>{const d=fixture();save(d,'2026-10-31','1');save(d,'2026-10-31','2');save(d,'2026-11-01','1');save(d,'2026-11-01','2');const h=attendanceHistory(d,teacher,['c1'],{classId:'c1'});assert.deepEqual(h.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-01','1',1],['2026-11-01','2',2],['2026-10-31','1',1],['2026-10-31','2',2]]);});
