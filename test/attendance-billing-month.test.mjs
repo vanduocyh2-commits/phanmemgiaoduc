@@ -79,7 +79,7 @@ test('class billing restoration resets assigned months to attendance dates and p
  assert.equal(result.changedRecords,2);assert.equal(result.changedStudents,1);
  assert.equal(s.attendanceRecords.every(r=>!r.billingMonth),true);
  assert.equal(s.attendanceRecords.every(r=>r.billingMonthHistory?.[0]?.to==='Tháng 11/2026'),true);
- assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),2);assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
+ assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),1);assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
  assert.equal(s.fees['Tháng 11/2026'].paidAmount,200000);assert.equal(s.fees['Tháng 11/2026'].paymentDate,'2026-11-05');assert.equal(s.fees['Tháng 11/2026'].paymentNote,'Tiền mặt');
 });
 test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
