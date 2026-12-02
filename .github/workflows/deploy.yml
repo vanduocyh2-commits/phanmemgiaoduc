@@ -61,7 +61,7 @@ jobs:
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "/api/tuition/restore-center-november" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Tính lại học phí tháng 11 · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
-            test "$(grep -o "window.app.fixNovemberCarry()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
+            test "$(grep -o "window.app.recalculateCenterMonth()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
             rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html
             echo "=== Verify live tuition history editor asset ==="
             curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:3000/admin-tuition-history-ui.mjs?v=20261202-enrollment-date-v2" -o /tmp/admin-tuition-history-ui-check.mjs
