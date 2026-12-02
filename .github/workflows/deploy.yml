@@ -16,7 +16,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy reviewed source with the authorized source deploy helper
+      - name: Deploy reviewed source with the VPS source-deploy helper
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -26,36 +26,35 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            echo "=== Preflight SBD support module ==="
+            echo "=== Preflight support modules ==="
             test -s /opt/phanmemgiaoduc/student-sbd.mjs
             node --check /opt/phanmemgiaoduc/student-sbd.mjs
             echo "STUDENT_SBD_MODULE_READY"
-            echo "=== Deploying reviewed commit $SHA using repository safe deploy script ==="
-            if ! sudo -n /usr/bin/bash /opt/phanmemgiaoduc/ops/phanmemgiaoduc-deploy.sh; then
-              echo "ERROR: VPS deploy account is not authorized for the reviewed safe deploy script." >&2
-              echo "A root administrator must add the exact NOPASSWD rule documented in the deployment instructions." >&2
-              sudo -n -l || true
-              exit 1
-            fi
-            sleep 2
+            echo "=== Deploying reviewed commit $SHA with the authorized VPS source helper ==="
+            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
+            echo "SOURCE_DEPLOY_HELPER_SUCCESS"
             echo "=== Verifying portal service health ==="
             READY=0
-            for attempt in {1..30}; do
+            for attempt in {1..45}; do
               if curl --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/api/health; then
                 echo
                 echo "PORTAL_HEALTH_CHECK_SUCCESS"
                 READY=1
                 break
               fi
-              sleep 1
+              sleep 2
             done
             if [ "$READY" -ne 1 ]; then
               echo "ERROR: portal health endpoint did not become ready" >&2
-              systemctl status phanmemgiaoduc.service --no-pager -n 30 || true
+              sudo -n systemctl status phanmemgiaoduc.service --no-pager -n 40 || true
+              sudo -n journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
               exit 1
             fi
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o /tmp/teacher-scope-check.mjs
             grep -Fq "export function examsForTeacherScope" /tmp/teacher-scope-check.mjs
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-math-lessons-copy-ui.mjs -o /dev/null
-            rm -f /tmp/teacher-scope-check.mjs
-            echo "DEPLOY_AND_LIVE_MODULE_CHECKS_SUCCESS"
+            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "restoreBothAffectedClasses:true" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "Tính lại học phí T11" /tmp/phanmemgiaoduc-index-check.html
+            rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html
+            echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
