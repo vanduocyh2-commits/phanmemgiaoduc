@@ -6211,7 +6211,7 @@ function createWordDocx(html, options={}) {
       // not input elements, so filtering input tags alone cannot remove them.
       let cellBody;
       if(isTf) cellBody=wordParagraph(ri===0||ci===0?inline(cell):'',{align:ci===0?'left':'center',after:70});
-      else if(isLessonPlan&&ri===0) cellBody=wordParagraph(inline(cell,{bold:true,color:'FFFFFF'}),{align:'center',after:70});
+      else if(isLessonPlan&&ri===0) cellBody=wordParagraph(inline(cell,{bold:true,color:'FFFFFF'}),{align:'center',before:0,after:0,line:240,lineRule:'auto'});
       else if(isLessonPlan) {
         // Markdown blank lines become empty paragraphs in HTML. Do not export
         // those spacer paragraphs: they create huge vertical gaps in Word.
@@ -6225,7 +6225,7 @@ function createWordDocx(html, options={}) {
         };
         cellBody=children(cell).map(lessonCellBlock).join('');
       } else cellBody=blockChildren(cell);
-      if(!cellBody)cellBody=wordParagraph(inline(cell));
+      if(!cellBody)cellBody=wordParagraph(inline(cell),isLessonPlan?{before:0,after:0,line:240,lineRule:'auto'}:{});
       // Keep each statement row intact, and chain the rows of a True/False
       // question so the complete four-statement table moves together when it fits.
       if(isTf&&ri<rows.length-1) cellBody=cellBody.replace(/<\/w:pPr>/g,'<w:keepNext/></w:pPr>').replace(new RegExp('<w:p>(?!<w:pPr>)','g'),'<w:p><w:pPr><w:keepNext/></w:pPr>');
@@ -6233,13 +6233,13 @@ function createWordDocx(html, options={}) {
       const headerFill=isLessonPlan&&ri===0?'003B70':ri===0?'E9EEF7':null;
       return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="'+(isLessonPlan?'top':'center')+'"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
     }).join('')+'</w:tr>').join('');
-    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+border+'</w:tblPr>'+grid+body+'</w:tbl>';
+    const lessonCellMargins=isLessonPlan?'<w:tblCellMar><w:top w:w="35" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="35" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>':'';\n    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+lessonCellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
   function blockChildren(node, options={}) {
     return children(node).map(child=>block(child,options)).join('');
   }
   function block(node, options={}) {
-    if(node.nodeType===3) return String(node.nodeValue||'').trim()?wordParagraph(wordRun(node.nodeValue)): '';
+    if(node.nodeType===3) return String(node.nodeValue||'').trim()?wordParagraph(wordRun(node.nodeValue),options.compact?{before:0,after:0,line:240,lineRule:'auto'}:{}): '';
     if(node.nodeType!==1)return '';
     const tag=local(node);
     // The browser preview uses CSS Grid/Flex for the exam header and choices.
@@ -6297,7 +6297,7 @@ function createWordDocx(html, options={}) {
     if(tag==='img')return wordParagraph(imageDrawing(node),{align:'center',after:100});
     if(/^h[1-6]$/.test(tag)) {
       const level=Number(tag.slice(1));
-      return wordParagraph(inline(node),{style:'Heading'+level,before:level===1?260:160,after:100,keep:true,align:level===1?'center':'left'});
+      return wordParagraph(inline(node),options.compact?{style:'Heading'+level,before:0,after:0,line:240,lineRule:'auto',keep:true,align:level===1?'center':'left'}:{style:'Heading'+level,before:level===1?260:160,after:100,keep:true,align:level===1?'center':'left'});
     }
     if(tag==='p') {
       const display=!!node.querySelector?.('math[display="block"]');
