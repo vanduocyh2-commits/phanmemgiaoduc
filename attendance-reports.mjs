@@ -126,11 +126,11 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
     };
   }
 
-  sessions.sort((a, b) => a.date.localeCompare(b.date));
-  const dates = sessions.map(row => row.date);
-  const byDate = dates.map(day => students.map(student => recordsByStudent.get(student.sbd)?.get(day) || null));
+  sessions.sort((a, b) => a.date.localeCompare(b.date)||Number(a.session)-Number(b.session));
+  const sessionKeys = sessions.map(row => row.date+'|'+String(row.session||'1'));
+  const byDate = sessionKeys.map(key => students.map(student => recordsByStudent.get(student.sbd)?.get(key) || null));
   const perStudent = students.map(student => {
-    const records = dates.map(day => recordsByStudent.get(student.sbd)?.get(day) || null);
+    const records = sessionKeys.map(key => recordsByStudent.get(student.sbd)?.get(key) || null);
     return countStatuses(records);
   });
   const rows = students.map((student, index) => {
@@ -153,7 +153,7 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
   });
   const totals = [
     '', '', 'TỔNG LƯỢT',
-    ...dates.map(() => ''),
+    ...sessions.map(() => ''),
     perStudent.reduce((sum, row) => sum + row.present, 0),
     perStudent.reduce((sum, row) => sum + row.absent, 0),
     perStudent.reduce((sum, row) => sum + row.excused, 0),
@@ -166,19 +166,19 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
   ];
   const headers = [
     'STT', 'SBD', 'Họ và tên',
-    ...dates.map(dateLabel),
+    ...sessions.map(row=>dateLabel(row.date)+' · Ca '+row.session+' · Buổi '+row.lessonNo),
     'Có mặt', 'Vắng', 'Có phép', 'Không phép', 'Chưa phân loại', 'Muộn', 'Học bù', 'Buổi đã học', 'Buổi đã điểm danh'
   ];
   const sheet = {
     name: 'Cả tháng',
     title: 'BẢNG TỔNG HỢP ĐIỂM DANH - LỚP ' + classLabel.toLocaleUpperCase('vi-VN'),
     subtitle: 'Tháng ' + Number(month.slice(5, 7)) + '/' + month.slice(0, 4) +
-      ' · Số buổi có dữ liệu: ' + dates.length,
+      ' · Số ca có dữ liệu: ' + sessions.length,
     countLabel: 'SỐ HỌC SINH',
     headers,
     rows,
     totals,
-    widths: [7, 17, 32, ...dates.map(() => 13), 12, 10, 10, 10, 10, 10, 10, 13, 17]
+    widths: [7, 17, 32, ...sessions.map(() => 19), 12, 10, 10, 10, 10, 10, 10, 13, 17]
   };
   return {
     filename: 'DIEM_DANH_THANG_' + safeName(classLabel) + '_' + month + '.xlsx',
