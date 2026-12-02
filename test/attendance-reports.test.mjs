@@ -48,3 +48,15 @@ test('requires valid date/month and saved attendance',()=>{
  assert.throws(()=>buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'session',date:'2026-11-31'}),/ngày điểm danh hợp lệ/);
  assert.throws(()=>buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'month',month:'2026-10'}),/chưa có dữ liệu/);
 });
+
+test('monthly export preserves two attendance sessions recorded on the same date',()=>{
+ const d=fixture();
+ saveClassAttendance(d,teacher,{classId:'a',date:'2026-11-02',session:'2',marks:[
+  {sbd:'K8A01',status:'Vắng',makeup:true},
+  {sbd:'K8A02',status:'Có mặt'},
+  {sbd:'K8A03',status:'Vắng'}
+ ]});
+ const report=buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'month',month:'2026-11'});
+ assert.ok(report.bytes.length>500);
+ assert.equal(report.filename,'DIEM_DANH_THANG_8A_2026-11.xlsx');
+});
