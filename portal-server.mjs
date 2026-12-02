@@ -14,7 +14,7 @@ import {normalizeRosterDate,rosterMissingFields,notificationVisible} from './pub
 import {sendDirectorNotification} from './director-notifications.mjs';
 import {buildClassReport,styledWorkbook} from './class-reports.mjs';
 import {buildAttendanceReport} from './attendance-reports.mjs';
-import {syncTuitionAttendance,resetTuitionDefaults,restoreTuitionDefaults,tuitionResetUndo,finalizeTuitionReset,recoveryCalculation} from './tuition-maintenance.mjs';
+import {syncTuitionAttendance,resetTuitionDefaults,restoreTuitionDefaults,tuitionResetUndo,finalizeTuitionReset} from './tuition-maintenance.mjs';
 import {prepareArchiveDeletion,archiveDeletionFiles,finishArchiveDeletion,archiveCenterStudent,restoreCenterStudent,publicArchive,activeArchive,archiveReferencesFile} from './student-archive.mjs';
 import {sendTuitionReminders,setTuitionReminderSchedule,processTuitionReminders,createTuitionReminderRunner} from './tuition-reminders.mjs';
 import {buildResultWord} from './result-word.mjs';
@@ -32,6 +32,20 @@ export function findStudentDuplicates(d){
 }
 function enrollmentDay(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});}
 const clone=x=>JSON.parse(JSON.stringify(x));
+function recoveryCalculation(d,c,s,month){
+ const current=s.fees?.[month]?.calculation;
+ if(current?.version===2&&Number(current.rate)>0)return current;
+ for(const batch of [...(d._tuitionResets||[])].reverse()){
+  if(batch.month!==month)continue;
+  const snapshot=(batch.students||[]).find(item=>item.classId===c.id&&item.sbd===s.sbd)?.before?.[month];
+  if(snapshot?.calculation?.version===2&&Number(snapshot.calculation.rate)>0)return snapshot.calculation;
+ }
+ const own=Object.entries(s.fees||{}).filter(([key,row])=>{try{return key!==month&&monthIndex(key)<monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).sort(([a],[b])=>monthIndex(b)-monthIndex(a));
+ if(own.length)return own[0][1].calculation;
+ const peers=(c.students||[]).filter(other=>other!==s).flatMap(other=>Object.entries(other.fees||{}).filter(([key,row])=>{try{return monthIndex(key)===monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).map(([,row])=>row.calculation));
+ if(peers.length){const rates=[...new Set(peers.map(row=>Number(row.rate)))];if(rates.length===1)return peers[0];}
+ return null;
+}
 const centerYearLinkedKeys=['gradeBook','learningSubmissions','learningAttempts','learningReports','lessonProgress','notifications','teacherSubmissions','teacherExams'];
 function centerYearAdmin(actor){if(!actor||actor.role!=='admin')throw Error('Chỉ quản trị trung tâm được tổng kết và chuyển lớp.');}
 export function centerYearPreview(d,actor,{fromYear,toYear}={}){
