@@ -157,24 +157,23 @@ async function mount(){
   mdPanel.append($('p',{style:'font-size:12px;line-height:1.5;color:#475569;margin:0'},'Gemini sẽ trả thẳng giáo án Markdown, không còn JSON. Sao chép toàn bộ phần trả lời của Gemini, dán vào ô dưới đây rồi tải file .md. Công thức LaTeX, bảng, đề mục và phần đáp án giáo viên được giữ nguyên.'));
   const answerBox=$('textarea',{rows:'12',placeholder:'Dán toàn bộ giáo án Markdown do Gemini trả về vào đây…',style:css+';resize:vertical;line-height:1.6'});
   mdPanel.append(answerBox);
-  const downloadMd=$('button',{type:'button',style:'justify-self:start;padding:10px 15px;border:0;border-radius:9px;background:#0f766e;color:white;font-weight:800;cursor:pointer'},'⬇ Tải giáo án Markdown (.md)');
-  mdPanel.append(downloadMd);
-  const mdStatus=$('p',{role:'status',style:'font-size:12px;color:#475569;margin:0'},'Chờ nội dung Markdown từ Gemini.');mdPanel.append(mdStatus);body.append(mdPanel);
+  const mdActions=$('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});
+  const downloadMd=$('button',{type:'button',style:'padding:10px 15px;border:0;border-radius:9px;background:#0f766e;color:white;font-weight:800;cursor:pointer'},'⬇ Tải giáo án Markdown (.md)');
+  const useInEditor=$('button',{type:'button',style:'padding:10px 15px;border:1px solid #a5b4fc;border-radius:9px;background:white;color:#3730a3;font-weight:800;cursor:pointer'},'↙ Đưa nội dung vào khung giáo án');
+  const chooseMd=$('label',{style:'padding:10px 15px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#334155;font-weight:700;cursor:pointer'},'📂 Chọn tệp .md');
+  const fileInput=$('input',{type:'file',accept:'.md,.txt,text/markdown,text/plain',style:'display:none'});
+  chooseMd.append(fileInput);mdActions.append(downloadMd,useInEditor,chooseMd);mdPanel.append(mdActions);
+  const mdStatus=$('p',{role:'status',style:'font-size:12px;color:#475569;margin:0'},'Chờ nội dung Markdown từ Gemini. Có thể dán câu trả lời hoặc chọn tệp .md/.txt.');mdPanel.append(mdStatus);
+  body.append(mdPanel);
+  fileInput.addEventListener('change',async()=>{const file=fileInput.files?.[0];if(!file)return;if(file.size>10*1024*1024){mdStatus.textContent='Tệp tối đa 10 MB.';fileInput.value='';return}try{answerBox.value=await file.text();mdStatus.textContent='Đã đọc '+file.name+'. Kiểm tra nội dung rồi tải .md hoặc đưa vào khung giáo án.';}catch(e){mdStatus.textContent='Không đọc được tệp: '+e.message;}finally{fileInput.value='';}});
+  function getLessonMarkdown(){let markdown=answerBox.value.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();if(!markdown)throw Error('Thầy hãy dán nội dung Markdown Gemini đã soạn hoặc chọn tệp .md/.txt.');const fence=String.fromCharCode(96).repeat(3);if(markdown.startsWith(fence)&&markdown.endsWith(fence)){const firstBreak=markdown.indexOf('\n'),opening=firstBreak>=0?markdown.slice(0,firstBreak).slice(3).trim():'';if(firstBreak>=0&&/^(?:markdown|md)?$/i.test(opening))markdown=markdown.slice(firstBreak+1,-3).trim();}if(/^\s*<(?:!doctype\s+html|html|body)\b/i.test(markdown))throw Error('Nội dung Gemini là HTML, chưa phải Markdown thuần.');if(!/^#\s+\S/m.test(markdown))throw Error('Chưa tìm thấy tiêu đề Markdown bắt đầu bằng #.');return markdown;}
+  useInEditor.addEventListener('click',()=>{try{const markdown=getLessonMarkdown(),editor=document.getElementById('lp-content');if(!editor)throw Error('Không tìm thấy khung Nội dung giáo án. Hãy mở mục Soạn giáo án rồi thử lại.');editor.value=markdown;editor.dispatchEvent(new Event('input',{bubbles:true}));mdStatus.textContent='Đã đưa nội dung Markdown vào khung Nội dung giáo án. Thầy có thể xem trước, lưu và xuất Word ngay bên dưới.';mdStatus.style.color='#047857';editor.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){mdStatus.textContent=e.message;mdStatus.style.color='#b91c1c';}});
   downloadMd.addEventListener('click',()=>{
-   let markdown=answerBox.value.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
-   if(!markdown){mdStatus.textContent='Thầy hãy dán nội dung Markdown Gemini đã soạn vào ô trên.';mdStatus.style.color='#b91c1c';return}
-   const fence=String.fromCharCode(96).repeat(3);
-   if(markdown.startsWith(fence)&&markdown.endsWith(fence)){
-    const firstBreak=markdown.indexOf('\n');
-    const opening=firstBreak>=0?markdown.slice(0,firstBreak).slice(3).trim():'';
-    if(firstBreak>=0&&/^(?:markdown|md)?$/i.test(opening))markdown=markdown.slice(firstBreak+1,-3).trim();
-   }
-   if(/^\s*<(?:!doctype\s+html|html|body)\b/i.test(markdown)){mdStatus.textContent='Gemini đang trả về HTML, không phải Markdown. Hãy sao chép phần trả lời Markdown thuần rồi dán lại.';mdStatus.style.color='#b91c1c';return}
-   if(!/^#\s+\S/m.test(markdown)){mdStatus.textContent='Nội dung chưa có tiêu đề Markdown bắt đầu bằng #. Hãy kiểm tra lại câu trả lời Gemini.';mdStatus.style.color='#b91c1c';return}
+   let markdown;try{markdown=getLessonMarkdown()}catch(e){mdStatus.textContent=e.message;mdStatus.style.color='#b91c1c';return}
    const title=(markdown.match(/^#\s+(.+)$/m)||[])[1]||lesson.options[lesson.selectedIndex]?.text||'giao-an';
    const safe=title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'giao-an';
    const file=downloadMarkdown(markdown+'\n',safe+'.md');
-   mdStatus.textContent='Đã tải '+file.fileName+' · định dạng Markdown (.md) · UTF-8. Nội dung LaTeX và bảng Markdown được giữ nguyên.';mdStatus.style.color='#047857';
+   mdStatus.textContent='Đã tải '+file.fileName+' · Markdown (.md) · UTF-8. Công thức LaTeX và bảng Markdown được giữ nguyên.';mdStatus.style.color='#047857';
   });
 
  }catch(e){loading.textContent=e.message;loading.style.color='#b91c1c'}
