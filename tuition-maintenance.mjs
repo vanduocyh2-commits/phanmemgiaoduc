@@ -4,7 +4,7 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const fingerprint=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
 function selected(d,m,p){if(m?.role!=='admin')throw Error('Chỉ quản trị được cập nhật bản tính học phí.');monthIndex(p.month);if(p.expectedRevision!==d._revision)throw Error('Dữ liệu vừa thay đổi. Tải lại trước khi cập nhật.');if(!Array.isArray(p.students)||!p.students.length||p.students.length>3000)throw Error('Chọn từ 1–3000 học sinh.');const seen=new Set();return p.students.map(r=>{const c=d.classes.find(c=>c.id===r?.classId),s=c?.students.find(s=>s.sbd===r?.sbd),key=JSON.stringify([r?.classId,r?.sbd]);if(!s||seen.has(key))throw Error('Học sinh không tồn tại hoặc bị trùng.');seen.add(key);return {c,s}});}
-function recoveryCalculation(d,c,s,month){
+export function recoveryCalculation(d,c,s,month){
  const current=s.fees?.[month]?.calculation;
  if(current?.version===2&&Number(current.rate)>0)return current;
  for(const batch of [...(d._tuitionResets||[])].reverse()){
