@@ -85,7 +85,7 @@ test('class billing restoration resets assigned months to attendance dates and p
 test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
  const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
 });
-test('one restore action returns November attendance for both 9A3 and 11A2 without duplicating December arrears or changing receipts',()=>{
+test('one restore action restores November billing and carries only its unpaid balance into December',()=>{
  const d=fixture(),base=d.classes[0];base.name='9A3';base.tuitionRate=40000;base.tuitionPhoto=10000;
  const second={...base,id:'c2',name:'11A2',students:[{...base.students[0],sbd:'S2',name:'Bình',fees:{},attendanceRecords:[]}]};d.classes.push(second);
  const saveFor=(classId,sbd,date)=>saveClassAttendance(d,teacher,{classId,date,session:'1',marks:[{sbd,status:'Có mặt'}]});
@@ -94,7 +94,7 @@ test('one restore action returns November attendance for both 9A3 and 11A2 witho
  for(const c of d.classes){const s=c.students[0];for(const row of s.attendanceRecords)row.billingMonth='Tháng 12/2026';s.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10'};setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:true});setTuition(s,'Tháng 12/2026',{rate:40000,photo:10000,carry:true});if(c.id==='c1')s.attendanceRecords.push({date:'2026-10-20',session:'1',status:'Có mặt',recordedRole:'teacher',recordedBy:'teacher',billingMonth:'Tháng 10/2026',updatedAt:'2026-10-20T10:00:00.000Z'});}
  const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
  assert.deepEqual(result.classes.map(row=>row.className),['9A3','11A2']);
- assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);assert.equal(result.classes.reduce((n,row)=>n+row.carryDisabled,0),2);assert.deepEqual(d.classes.map(row=>row.tuitionCarryForwardDisabledMonths),[['Tháng 12/2026'],['Tháng 12/2026']]);
+ assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);assert.equal(result.classes.reduce((n,row)=>n+row.carryEnabled,0),2);assert.equal(d.classes.every(row=>!row.tuitionCarryForwardDisabledMonths),true);
  for(const [c,expectedSessions,expectedAmount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
   const s=c.students[0];
   const novemberRows=s.attendanceRecords.filter(row=>row.date.startsWith('2026-11-'));
@@ -106,9 +106,9 @@ test('one restore action returns November attendance for both 9A3 and 11A2 witho
   assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,expectedSessions);
   assert.equal(s.fees['Tháng 11/2026'].amount,expectedAmount);
   assert.equal(s.fees['Tháng 12/2026'].calculation.sessions,0);
-  assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,0);
-  assert.equal(s.fees['Tháng 12/2026'].amount,0);
-  assert.equal(s.fees['Tháng 12/2026'].calculation.carry,false);assert.equal(tuitionOptionsFor(c,s,'Tháng 12/2026').carry,false);assert.equal(tuitionOptionsFor(c,s,'Tháng 11/2026').carry,true);
+  assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,expectedAmount);
+  assert.equal(s.fees['Tháng 12/2026'].amount,expectedAmount);
+  assert.equal(s.fees['Tháng 12/2026'].calculation.carry,true);assert.equal(tuitionOptionsFor(c,s,'Tháng 12/2026').carry,true);assert.equal(tuitionOptionsFor(c,s,'Tháng 11/2026').carry,true);
   assert.equal(s.fees['Tháng 11/2026'].transferredTo,undefined);
   assert.equal(s.fees['Tháng 10/2026'].paidAmount,100000);
   assert.equal(s.fees['Tháng 10/2026'].paymentDate,'2026-10-20');
