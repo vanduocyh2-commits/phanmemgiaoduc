@@ -3397,11 +3397,14 @@ async function confirmWordExport(){
   const names={exam:'Đề thi',matrix:'Ma trận đề thi',spec:'Bản đặc tả đề thi',answers:'Đáp án',solutions:'Lời giải chi tiết',rubric:'Hướng dẫn chấm và thang điểm',stats:'Thống kê câu hỏi'};
   exportStage='dựng các phần đề thi';
   const blocks=selected.map(key=>builders[key]());
+  const className=state.classes.find(c=>String(c.id)===String(draft?.classId))?.name||'';
+  if(className)blocks.unshift('<h1>LỚP '+esc(className)+'</h1>');
   const safeName=String(draft.title||'de-kiem-tra').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'de-kiem-tra';
+  const fileName=className?safeName+'-LOP-'+exportClassToken(className):safeName;
   exportStage='chuyển nội dung và công thức sang DOCX';
-  const result=await window.WordDocxExport.createWordDocx(blocks.join(''),{title:draft.title||'Đề kiểm tra'});
+  const result=await window.WordDocxExport.createWordDocx(blocks.join(''),{title:(draft.title||'Đề kiểm tra')+(className?' — Lớp '+className:'')});
   const url=URL.createObjectURL(result.blob),link=document.createElement('a');
-  link.href=url;link.download=safeName+'.docx';document.body.appendChild(link);link.click();link.remove();
+  link.href=url;link.download=fileName+'.docx';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
   const note=result.warnings.length?' · Lưu ý: '+result.warnings.join('; '):'';
   toast('Đã xuất DOCX có '+result.formulaCount+' công thức Word Equation'+(result.imageCount?' và '+result.imageCount+' hình':'')+'. Có thể mở MathType để chuyển công thức. Các phần: '+selected.map(x=>names[x]).join(', ')+'.'+note);
@@ -3460,10 +3463,13 @@ function deleteExamData(d,actor,examId){
   if(!e)return toast('Không tìm thấy đề để tải.');
   try{
    if(!window.WordDocxExport||typeof window.WordDocxExport.createWordDocx!=='function')throw Error('Bộ xuất Word chưa tải xong. Hãy tải lại trang rồi thử.');
-   const result=await window.WordDocxExport.createWordDocx(stripRepeatedExamMetadataFromWord(paperHTML(e,false)),{title:e.title||'Đề thi'});
+   const className=state.classes.find(c=>String(c.id)===String(e.classId))?.name||'';
+   const html=(className?'<h1>LỚP '+esc(className)+'</h1>':'')+stripRepeatedExamMetadataFromWord(paperHTML(e,false));
+   const result=await window.WordDocxExport.createWordDocx(html,{title:(e.title||'Đề thi')+(className?' — Lớp '+className:'')});
    const safeName=String(e.title||'de-thi').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'de-thi';
+   const fileName=className?safeName+'-LOP-'+exportClassToken(className):safeName;
    const url=URL.createObjectURL(result.blob),link=document.createElement('a');
-   link.href=url;link.download=safeName+'.docx';document.body.appendChild(link);link.click();link.remove();
+   link.href=url;link.download=fileName+'.docx';document.body.appendChild(link);link.click();link.remove();
    setTimeout(()=>URL.revokeObjectURL(url),30000);
    toast('Đã tạo file Word '+safeName+'.docx · '+result.formulaCount+' công thức Word Equation.');
   }catch(error){console.error('Download exam DOCX failed',error);toast('Không tải được file Word: '+(error?.message||error));}
@@ -4819,11 +4825,12 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  async function uploadLessonResources(inp){if(lessonUploading)return;const files=[...(inp.files||[])];if(!files.length)return;captureLesson();if((lessonDraft.mediaFiles||[]).length+files.length>10){inp.value='';return toast('Mỗi bản soạn tối đa 10 tệp.');}lessonUploading=true;const messages=[];try{for(const f of files){try{if(f.size>10*1024*1024)throw Error('Tệp tối đa 10 MB; video lớn dùng liên kết.');const ext=f.name.split('.').pop().toLowerCase(),types={mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',ppt:'application/vnd.ms-powerpoint',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',txt:'text/plain',md:'text/plain'},type=types[ext];if(!type)throw Error('Chọn video, PowerPoint, Word, PDF, TXT hoặc Markdown.');if($('lp-upload-status'))$('lp-upload-status').textContent='Đang tải: '+f.name;const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve('data:'+type+';base64,'+String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)}),remote=await PortalFiles.upload({name:f.name,size:f.size,type,data},'lesson');lessonDraft.mediaFiles=[...(lessonDraft.mediaFiles||[]),remote];if(!lessonDraft.title.trim())lessonDraft.title=f.name.replace(/\.[^.]+$/,'');if(['mp4','webm','mov'].includes(ext))lessonDraft.resourceType='video';if(['ppt','pptx'].includes(ext))lessonDraft.resourceType='slides';try{let text='';if(['txt','md'].includes(ext))text=await f.text();if(ext==='docx')text=(await readWordDocument(f)).text;if(ext==='pptx')text=powerpointText(await f.arrayBuffer(),XLSX,DOMParser);if(text)lessonDraft.content=(lessonDraft.content?lessonDraft.content+'\n\n':'')+text;messages.push('Đã tải '+f.name);}catch(e){messages.push('Đã giữ file gốc '+f.name+'. '+e.message);}}catch(e){messages.push(f.name+': '+e.message);}}}finally{lessonUploading=false;inp.value='';lessons();try{localStorage.setItem('edu_lesson_draft_'+activeAccount?.username,JSON.stringify({draft:lessonDraft,id:lessonEditing}));}catch{}toast(messages.join(' · '));}}
  function removeLessonFile(i){captureLesson();lessonDraft.mediaFiles=(lessonDraft.mediaFiles||[]).filter((_,n)=>n!==i);lessons();captureLesson();}
  async function downloadLessonFile(i){const file=lessonDraft?.mediaFiles?.[i];if(file)return window.app.downloadLessonResource(encodeURIComponent(JSON.stringify(file)));}
- async function exportLessonPowerPoint(){captureLesson();const plan={...copy(lessonDraft),id:lessonEditing||uid('lesson'),owner:activeAccount?.username||''};try{const r=await fetch('/api/lesson-plans/powerpoint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});if(!r.ok){const data=await r.json();throw Error(data.error);}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(lessonDraft.title||'BAI_GIANG')+'.pptx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Đã xuất PowerPoint từ nội dung bản soạn. File tải lên được tải riêng bằng Tải file gốc.');}catch(e){toast(e.message)}}
+ async function exportLessonPowerPoint(){captureLesson();const lessonClass=state.classes.find(c=>String(c.id)===String(lessonDraft?.classId))?.name||'';const plan={...copy(lessonDraft),className:lessonClass,id:lessonEditing||uid('lesson'),owner:activeAccount?.username||''};try{const r=await fetch('/api/lesson-plans/powerpoint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});if(!r.ok){const data=await r.json();throw Error(data.error);}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(lessonDraft.title||'BAI_GIANG')+(lessonClass?'-LOP-'+exportClassToken(lessonClass):'')+'.pptx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Đã xuất PowerPoint từ nội dung bản soạn. File tải lên được tải riêng bằng Tải file gốc.');}catch(e){toast(e.message)}}
  function exportLessonMarkdown(){
   captureLesson();
   const l=lessonDraft||lessonBlank();
   const clean=value=>String(value??'').replace(/\r\n?/g,'\n').trim();
+  const lessonClass=state.classes.find(c=>String(c.id)===String(l?.classId))?.name||'';
   const sections=[
    ['I. MỤC TIÊU',l.objectives],
    ['II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU',l.equipment],
@@ -4839,6 +4846,7 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
    '',
    '- **Giáo viên:** Bùi Văn Được',
    '- **Môn:** '+clean(l.subject)+' · **Khối:** '+clean(l.grade),
+   '- **Lớp trung tâm:** '+(lessonClass||'Chưa gắn lớp cụ thể'),
    '- **Bộ sách:** '+clean(l.textbook),
    '- **Chương / chủ đề:** '+clean(l.chapter),
    '- **Bài học:** '+clean(l.lesson||l.title),
@@ -4852,7 +4860,7 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
    '*Bản Markdown được xuất trực tiếp từ nội dung giáo án đang soạn. Công thức LaTeX, tiêu đề, danh sách và bảng Markdown được giữ nguyên để tiếp tục chỉnh sửa hoặc đưa sang Gemini.*'
   ].join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n';
   const safe=(clean(l.title)||'giao-an').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'giao-an';
-  download(safe+'.md','\ufeff'+body,'text/markdown;charset=utf-8');
+  download(safe+(lessonClass?'-lop-'+exportClassToken(lessonClass):'')+'.md','\ufeff'+body,'text/markdown;charset=utf-8');
   toast('Đã xuất tệp Markdown .md UTF-8, giữ nguyên công thức và bảng. Có thể mở bằng trình soạn thảo hoặc đưa vào Gemini.');
  }
 
@@ -4888,6 +4896,7 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  async function exportLesson(){
   captureLesson();
   const l=lessonDraft;
+  const lessonClass=state.classes.find(c=>String(c.id)===String(l?.classId))?.name||'';
   try{
    if(!window.WordDocxExport||typeof window.WordDocxExport.createWordDocx!=='function')throw Error('Bộ xuất DOCX/Equation chưa tải xong. Hãy tải lại trang rồi thử lại.');
    const sections=[
@@ -4906,7 +4915,7 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
     '<h2>'+esc(l.title||'Chưa đặt tên bài')+'</h2>'+
     '<p><b>Trường:</b> THPT ........................................</p>'+
     '<p><b>Tổ:</b> ........................................ · <b>Họ và tên giáo viên:</b> Bùi Văn Được</p>'+
-    '<p><b>Môn học/Hoạt động giáo dục:</b> '+esc(l.subject)+'; <b>lớp:</b> '+esc(l.grade)+'</p>'+
+    '<p><b>Môn học/Hoạt động giáo dục:</b> '+esc(l.subject)+'; <b>khối:</b> '+esc(l.grade)+'</p>'+(lessonClass?'<p><b>Lớp trung tâm:</b> '+esc(lessonClass)+'</p>':'')+
     '<p><b>Bộ sách:</b> '+esc(l.textbook||'')+' · <b>Chương/chủ đề:</b> '+esc(l.chapter||'')+'</p>'+
     '<p><b>Tên bài học:</b> '+esc(l.lesson||l.title||'')+' · <b>Thời gian thực hiện:</b> '+Number(l.periods||1)+' tiết · <b>Tuần:</b> '+esc(l.week||'Chưa xác định')+'</p>'+
     sections+digitalInfo+
@@ -4914,9 +4923,10 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
     (l.mediaFiles?.length?'<h2>TÀI LIỆU ĐÍNH KÈM</h2>'+l.mediaFiles.map(file=>'<p>'+esc(file.name)+'</p>').join(''):'')+
     '</body></html>';
    const safeName=String(l.title||'GIAO_AN_BAI_GIANG').normalize('NFC').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'GIAO_AN_BAI_GIANG';
-   const result=await window.WordDocxExport.createWordDocx(html,{title:l.title||'Kế hoạch bài dạy'});
+   const fileName=safeName+(lessonClass?'-LOP-'+exportClassToken(lessonClass):'');
+   const result=await window.WordDocxExport.createWordDocx(html,{title:(l.title||'Kế hoạch bài dạy')+(lessonClass?' — Lớp '+lessonClass:'')});
    const url=URL.createObjectURL(result.blob),link=document.createElement('a');
-   link.href=url;link.download=safeName+'.docx';link.rel='noopener';link.style.cssText='position:fixed;left:-10000px;top:0';
+   link.href=url;link.download=fileName+'.docx';link.rel='noopener';link.style.cssText='position:fixed;left:-10000px;top:0';
    document.body.appendChild(link);link.click();link.remove();
    setTimeout(()=>URL.revokeObjectURL(url),60000);
    const note=result.warnings?.length?' · Lưu ý: '+[...new Set(result.warnings)].join('; '):'';
@@ -5112,11 +5122,13 @@ async function saveMixed(){if(!staff()||!mixedVariants.length)return;const exist
   if(!window.WordDocxExport||typeof window.WordDocxExport.createWordDocx!=='function')throw Error('Bộ xuất Word chưa tải xong. Hãy tải lại trang rồi thử.');
   capture();
   const ex={...copy(draft),questions:copy(questionDraft)};
-  const html=stripRepeatedExamMetadataFromWord(paperHTML(ex,false));
-  const result=await window.WordDocxExport.createWordDocx(html,{title:draft.title||'Đề thi'});
+  const className=state.classes.find(c=>String(c.id)===String(draft?.classId))?.name||'';
+  const html=(className?'<h1>LỚP '+esc(className)+'</h1>':'')+stripRepeatedExamMetadataFromWord(paperHTML(ex,false));
+  const result=await window.WordDocxExport.createWordDocx(html,{title:(draft.title||'Đề thi')+(className?' — Lớp '+className:'')});
   const safeName=String(draft.title||'de-thi').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'de-thi';
+  const fileName=className?safeName+'-LOP-'+exportClassToken(className):safeName;
   const url=URL.createObjectURL(result.blob),link=document.createElement('a');
-  link.href=url;link.download=safeName+'.docx';document.body.appendChild(link);link.click();link.remove();
+  link.href=url;link.download=fileName+'.docx';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
   const note=result.warnings?.length?' · Lưu ý: '+result.warnings.join('; '):'';
   toast('Đã tạo file Word '+safeName+'.docx · '+result.formulaCount+' công thức Word Equation'+(result.imageCount?' · '+result.imageCount+' hình':'')+note);
