@@ -6263,7 +6263,8 @@ function createWordDocx(html, options={}) {
       const headerFill=isLessonPlan&&ri===0?'003B70':ri===0?'E9EEF7':null;
       return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="'+(isLessonPlan?'top':'center')+'"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
     }).join('')+'</w:tr>').join('');
-    const lessonCellMargins=isLessonPlan?'<w:tblCellMar><w:top w:w="35" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="35" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>':'';\n    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+lessonCellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
+    const lessonCellMargins=isLessonPlan?'<w:tblCellMar><w:top w:w="35" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="35" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>':'';
+    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+lessonCellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
   function blockChildren(node, options={}) {
     return children(node).map(child=>block(child,options)).join('');
