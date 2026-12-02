@@ -356,7 +356,7 @@ export function createWordDocx(html, options={}) {
       else cellBody=blockChildren(cell);
       if(!cellBody)cellBody=wordParagraph(inline(cell));
       const headerFill=isLessonPlan&&ri===0?'003B70':ri===0?'E9EEF7':null;
-      return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="center"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
+      return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="'+(isLessonPlan?'top':'center')+'"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
     }).join('')+'</w:tr>').join('');
     return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+cellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
