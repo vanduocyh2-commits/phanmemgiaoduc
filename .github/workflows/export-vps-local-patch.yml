@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fetch existing patch from VPS over SSH
+      - name: Fetch patch and repository metadata from VPS over SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -31,6 +31,8 @@ jobs:
           chmod 600 "$HOME/.ssh/vps_export_key"
           ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
           chmod 600 "$HOME/.ssh/known_hosts"
+          SSH_ARGS=(-i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22)
+          ssh "${SSH_ARGS[@]}" "$VPS_USER@$VPS_HOST" 'set -eu; cd /opt/phanmemgiaoduc; echo "=== BRANCH ==="; git branch --show-current; echo "=== HEAD ==="; git rev-parse HEAD; echo "=== LAST COMMITS ==="; git log -5 --oneline; echo "=== STATUS ==="; git status --short; echo "=== REMOTE ==="; git remote -v'
           scp -q -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -P 22 "$VPS_USER@$VPS_HOST:/opt/phanmemgiaoduc-backups/vps-local-20261202.patch" "$RUNNER_TEMP/vps-local-20261202.patch"
           test -s "$RUNNER_TEMP/vps-local-20261202.patch"
           echo "Patch file retrieved:"
