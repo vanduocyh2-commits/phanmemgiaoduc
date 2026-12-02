@@ -77,7 +77,7 @@ test('class billing restoration resets assigned months to attendance dates and p
  d.classes[0].name='9A3';
  const result=restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'});
  assert.equal(result.changedRecords,2);assert.equal(result.changedStudents,1);
- assert.equal(s.attendanceRecords.every(r=>!r.billingMonth),true);
+ assert.equal(s.attendanceRecords.every(r=>r.billingMonth==='Tháng 11/2026'),true);
  assert.equal(s.attendanceRecords.every(r=>r.billingMonthHistory?.[0]?.to==='Tháng 11/2026'),true);
  assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),1);assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
  assert.equal(s.fees['Tháng 11/2026'].paidAmount,200000);assert.equal(s.fees['Tháng 11/2026'].paymentDate,'2026-11-05');assert.equal(s.fees['Tháng 11/2026'].paymentNote,'Tiền mặt');
@@ -94,7 +94,7 @@ test('one restore action restores November billing and carries only its unpaid b
  for(const c of d.classes){const s=c.students[0];c.tuitionCarryForwardDisabledMonths=['Tháng 12/2026'];for(const row of s.attendanceRecords)row.billingMonth='Tháng 12/2026';s.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10'};setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:true});s.fees['Tháng 11/2026'].status='Quá hạn';setTuition(s,'Tháng 12/2026',{rate:40000,photo:10000,carry:false});if(c.id==='c1')s.attendanceRecords.push({date:'2026-10-20',session:'1',status:'Có mặt',recordedRole:'teacher',recordedBy:'teacher',billingMonth:'Tháng 10/2026',updatedAt:'2026-10-20T10:00:00.000Z'});}
  const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
  assert.deepEqual(result.classes.map(row=>row.className),['9A3','11A2']);
- assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);assert.equal(result.classes.reduce((n,row)=>n+row.carryEnabled,0),2);assert.equal(d.classes.every(row=>!row.tuitionCarryForwardDisabledMonths),true);
+ assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);assert.equal(result.recalculatedStudents,2);assert.equal(d.classes.every(row=>!row.tuitionCarryForwardDisabledMonths),true);
  for(const [c,expectedSessions,expectedAmount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
   const s=c.students[0];
   const novemberRows=s.attendanceRecords.filter(row=>row.date.startsWith('2026-11-'));
