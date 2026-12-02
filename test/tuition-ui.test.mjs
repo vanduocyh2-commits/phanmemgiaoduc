@@ -52,3 +52,4 @@ test('recalculate selected tuition persists the exact rate and fee options shown
  ]);
  assert.match(scope,/bản xem trước/);
 });
+
