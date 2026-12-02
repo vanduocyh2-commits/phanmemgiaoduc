@@ -85,3 +85,13 @@ test('class billing restoration resets assigned months to attendance dates and p
 test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
  const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
 });
+
+test('lesson numbers continue across months and remain independent for each class',()=>{
+ const d=fixture();save(d,'2026-10-30','1');save(d,'2026-10-30','2','Muộn');save(d,'2026-11-02','1');
+ d.classes.push({id:'c2',name:'8B',teacherId:'t1',students:[{sbd:'S2',name:'Bình',fees:{},attendanceRecords:[]}]});
+ saveClassAttendance(d,teacher,{classId:'c2',date:'2026-10-30',session:'1',marks:[{sbd:'S2',status:'Có mặt'}]});
+ const a=attendanceHistory(d,teacher,['c1'],{classId:'c1'});
+ const b=attendanceHistory(d,teacher,['c2'],{classId:'c2'});
+ assert.deepEqual(a.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-02','1',3],['2026-10-30','2',2],['2026-10-30','1',1]]);
+ assert.deepEqual(b.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-10-30','1',1]]);
+});
