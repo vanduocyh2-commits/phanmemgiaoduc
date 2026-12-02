@@ -341,26 +341,24 @@ export function createWordDocx(html, options={}) {
       rows.splice(0,rows.length,{cells:options});
     }
     const cols=Math.max(1,...rows.map(row=>Array.from(row.cells||[]).length));
-    const firstCellText=String(rows[0]?.cells?.[0]?.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();
-    // Detect the true/false answer table even when saved question HTML loses its class.
+    const firstCellText=String(rows[0]?.cells?.[0]?.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+    const isLessonPlan=hasClass(table,'lesson-plan-table')&&cols===2;
     const isTf=hasClass(table,'tf-answer-table') || (cols===3 && firstCellText.includes('nội dung mệnh đề') && String(rows[0]?.cells?.[1]?.textContent||'').replace(/\s+/g,' ').trim().toLowerCase()==='đúng' && String(rows[0]?.cells?.[2]?.textContent||'').replace(/\s+/g,' ').trim().toLowerCase()==='sai');
-    // A4 content width with 960-twip left/right margins: 11906 - 2*960 = 9986.
-    // Give the statement column most of the width and keep the answer columns narrow.
-    const widths=isTf?[8188,899,899]:Array(cols).fill(Math.floor(9000/cols));
+    const widths=isLessonPlan?[4980,4980]:isTf?[8188,899,899]:Array(cols).fill(Math.floor(9000/cols));
     const tableWidth=widths.reduce((sum,width)=>sum+width,0);
-    const border='<w:tblBorders><w:top w:val="single" w:sz="6" w:color="555555"/><w:left w:val="single" w:sz="6" w:color="555555"/><w:bottom w:val="single" w:sz="6" w:color="555555"/><w:right w:val="single" w:sz="6" w:color="555555"/><w:insideH w:val="single" w:sz="4" w:color="888888"/><w:insideV w:val="single" w:sz="4" w:color="888888"/></w:tblBorders>';
+    const border='<w:tblBorders><w:top w:val="single" w:sz="8" w:color="1F2937"/><w:left w:val="single" w:sz="8" w:color="1F2937"/><w:bottom w:val="single" w:sz="8" w:color="1F2937"/><w:insideH w:val="single" w:sz="6" w:color="64748B"/><w:insideV w:val="single" w:sz="6" w:color="64748B"/></w:tblBorders>';
+    const cellMargins='<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar>';
     const grid='<w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>';
     const body=rows.map((row,ri)=>'<w:tr><w:trPr>'+(ri===0?'<w:tblHeader w:val="true"/>':'')+'<w:cantSplit/></w:trPr>'+Array.from(row.cells||[]).map((cell,ci)=>{
-      // Keep the polished three-column answer table, but leave student
-      // response cells blank. The source HTML contains literal "□" text,
-      // not input elements, so filtering input tags alone cannot remove them.
-      let cellBody=isTf
-        ? wordParagraph(ri===0||ci===0?inline(cell):'',{align:ci===0?'left':'center',after:70,keep:ci===0&&ri<rows.length-1})
-        : blockChildren(cell);
+      let cellBody;
+      if(isTf)cellBody=wordParagraph(ri===0||ci===0?inline(cell):'',{align:ci===0?'left':'center',after:70,keep:ci===0&&ri<rows.length-1});
+      else if(isLessonPlan&&ri===0)cellBody=wordParagraph(inline(cell,{bold:true,color:'FFFFFF'}),{align:'center',after:70});
+      else cellBody=blockChildren(cell);
       if(!cellBody)cellBody=wordParagraph(inline(cell));
-      return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="center"/>'+(ri===0?'<w:shd w:fill="E9EEF7"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
+      const headerFill=isLessonPlan&&ri===0?'003B70':ri===0?'E9EEF7':null;
+      return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="center"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
     }).join('')+'</w:tr>').join('');
-    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+border+'</w:tblPr>'+grid+body+'</w:tbl>';
+    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+cellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
   function blockChildren(node) {
     return children(node).map(child=>block(child)).join('');
