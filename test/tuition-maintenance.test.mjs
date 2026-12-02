@@ -198,3 +198,16 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
   assert.equal(JSON.stringify(body).includes('private-a'),false);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+
+test('November recovery records the exact safe reason when the required class name is missing',async()=>{
+ let d=emptyState('admin-test-123456');
+ d.classes=[{id:'a',name:'9A3',students:[]}];
+ const store={
+  read:async()=>structuredClone(d),
+  mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d);}
+ };
+ await assert.rejects(()=>restoreNovemberTuitionOnce(store),/11A2/);
+ assert.match(d._tuitionRecoveryMigrations.november2026ClosedCycleError.message,/11A2/);
+ assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycle,undefined);
+});
