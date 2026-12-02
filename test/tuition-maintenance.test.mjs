@@ -139,7 +139,7 @@ test('November recovery runs once during store initialization and records a priv
 });
 
 
-test('November startup recovery remains retryable when a student's historical rate is missing',async()=>{
+test('November startup recovery remains retryable when a historical student rate is missing',async()=>{
  const d=emptyState('admin-test-123456');
  d.classes=[
   {id:'a',name:'9A3',tuitionRate:0,students:[{sbd:'A1',name:'An',attendanceRecords:[{date:'2026-11-03',session:'1',status:'Có mặt',recordedRole:'teacher'}],fees:{}}]},
