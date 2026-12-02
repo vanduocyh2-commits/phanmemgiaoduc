@@ -1,4 +1,4 @@
-name: Read-only VPS health and module ownership check
+name: Read-only VPS tuition module compatibility check
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Inspect deployed module ownership and write access without changes
+      - name: Compare production server imports to current module exports
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -28,17 +28,14 @@ jobs:
           script: |
             set -u
             cd /opt/phanmemgiaoduc
-            echo "=== REMOTE ID ==="
-            id
-            echo "=== FILE OWNERSHIP ==="
-            id centerapp 2>/dev/null || getent passwd centerapp || true
-            stat -c '%n owner=%U uid=%u group=%G gid=%g mode=%a bytes=%s' . tuition-maintenance.mjs portal-server.mjs
-            echo "=== WRITE ACCESS ==="
-            test -w . && echo APP_DIR_WRITABLE=yes || echo APP_DIR_WRITABLE=no
-            test -w tuition-maintenance.mjs && echo TUITION_MODULE_WRITABLE=yes || echo TUITION_MODULE_WRITABLE=no
-            test -w portal-server.mjs && echo SERVER_MODULE_WRITABLE=yes || echo SERVER_MODULE_WRITABLE=no
-            echo "=== CURRENT MODULE GIT BLOB ==="
-            git hash-object tuition-maintenance.mjs 2>&1 || true
-            echo "=== LIVE SERVICE ==="
+            echo "=== LIVE SERVER TUITION IMPORT ==="
+            grep -n "tuition-maintenance" portal-server.mjs || true
+            echo "=== LIVE MODULE EXPORTS ==="
+            grep -n '^export ' tuition-maintenance.mjs || true
+            echo "=== CURRENT GITHUB MODULE EXPECTED EXPORTS ==="
+            echo "recoveryCalculation syncTuitionAttendance resetTuitionDefaults restoreTuitionDefaults tuitionResetUndo finalizeTuitionReset"
+            echo "=== GITHUB CURRENT MODULE BLOB ==="
+            git hash-object tuition-maintenance.mjs || true
+            echo "=== LIVE PROCESS AND HEALTH ==="
             systemctl is-active phanmemgiaoduc.service || true
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health || true
