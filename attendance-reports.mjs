@@ -11,8 +11,9 @@ const latestRecords = student => {
   const records = new Map();
   for (const row of student?.attendanceRecords || []) {
     if (!validDate(row.date)) continue;
-    const old = records.get(row.date);
-    if (!old || String(row.updatedAt || '') >= String(old.updatedAt || '')) records.set(row.date, row);
+    const key = String(row.date) + '|' + String(row.session || '1');
+    const old = records.get(key);
+    if (!old || String(row.updatedAt || '') >= String(old.updatedAt || '')) records.set(key, row);
   }
   return records;
 };
@@ -82,7 +83,7 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
 
   if (mode === 'session') {
     const session = sessions[0];
-    const records = students.map(student => recordsByStudent.get(student.sbd)?.get(date) || null);
+    const records = students.map(student => recordsByStudent.get(student.sbd)?.get(String(date) + '|' + String(session.session || '1')) || null);
     const counts = countStatuses(records);
     const rows = students.map((student, index) => {
       const record = records[index];
@@ -124,10 +125,10 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
   }
 
   sessions.sort((a, b) => a.date.localeCompare(b.date));
-  const dates = sessions.map(row => row.date);
-  const byDate = dates.map(day => students.map(student => recordsByStudent.get(student.sbd)?.get(day) || null));
+  const dates = sessions.map(row => ({ date: row.date, session: String(row.session || '1') }));
+  const byDate = dates.map(slot => students.map(student => recordsByStudent.get(student.sbd)?.get(slot.date + '|' + slot.session) || null));
   const perStudent = students.map(student => {
-    const records = dates.map(day => recordsByStudent.get(student.sbd)?.get(day) || null);
+    const records = dates.map(slot => recordsByStudent.get(student.sbd)?.get(slot.date + '|' + slot.session) || null);
     return countStatuses(records);
   });
   const rows = students.map((student, index) => {
@@ -163,7 +164,7 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
   ];
   const headers = [
     'STT', 'SBD', 'Họ và tên',
-    ...dates.map(dateLabel),
+    ...dates.map(slot => dateLabel(slot.date) + ' · Buổi ' + slot.session),
     'Có mặt', 'Vắng', 'Có phép', 'Không phép', 'Chưa phân loại', 'Muộn', 'Học bù', 'Buổi đã học', 'Buổi đã điểm danh'
   ];
   const sheet = {
