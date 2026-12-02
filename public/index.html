@@ -6214,16 +6214,20 @@ function createWordDocx(html, options={}) {
       else if(isLessonPlan) {
         // Markdown blank lines become empty paragraphs in HTML. Do not export
         // those spacer paragraphs: they create huge vertical gaps in Word.
-        cellBody=children(cell).filter(el=>{
-          const tag=el.nodeType===1?String(el.tagName||'').toUpperCase():'';
-          if(tag==='P'&&!String(el.textContent||'').trim()&&!el.querySelector?.('math,img'))return false;
-          return true;
-        }).map(el=>block(el)).join('');
+        const lessonCellBlock=node=>{
+          if(node.nodeType===3) return String(node.nodeValue||'').trim()?block(node):'';
+          if(node.nodeType!==1) return '';
+          const tag=local(node);
+          if((tag==='p'||tag==='div'||tag==='span')&&!String(node.textContent||'').trim()&&!node.querySelector?.('math,img'))return '';
+          if(tag==='div'||tag==='span')return children(node).map(lessonCellBlock).join('');
+          return block(node);
+        };
+        cellBody=children(cell).map(lessonCellBlock).join('');
       } else cellBody=blockChildren(cell);
       if(!cellBody)cellBody=wordParagraph(inline(cell));
       // Keep each statement row intact, and chain the rows of a True/False
       // question so the complete four-statement table moves together when it fits.
-      if(ri<rows.length-1) cellBody=cellBody.replace(/<\/w:pPr>/g,'<w:keepNext/></w:pPr>').replace(new RegExp('<w:p>(?!<w:pPr>)','g'),'<w:p><w:pPr><w:keepNext/></w:pPr>');
+      if(isTf&&ri<rows.length-1) cellBody=cellBody.replace(/<\/w:pPr>/g,'<w:keepNext/></w:pPr>').replace(new RegExp('<w:p>(?!<w:pPr>)','g'),'<w:p><w:pPr><w:keepNext/></w:pPr>');
 
       const headerFill=isLessonPlan&&ri===0?'003B70':ri===0?'E9EEF7':null;
       return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="'+(isLessonPlan?'top':'center')+'"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
