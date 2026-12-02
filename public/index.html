@@ -6214,8 +6214,8 @@ function createWordDocx(html, options={}) {
       else if(isLessonPlan) {
         // Markdown blank lines become empty paragraphs in HTML. Do not export
         // those spacer paragraphs: they create huge vertical gaps in Word.
-        cellBody=Array.from(cell.children||[]).filter(el=>{
-          const tag=String(el.tagName||'').toUpperCase();
+        cellBody=children(cell).filter(el=>{
+          const tag=el.nodeType===1?String(el.tagName||'').toUpperCase():'';
           if(tag==='P'&&!String(el.textContent||'').trim()&&!el.querySelector?.('math,img'))return false;
           return true;
         }).map(el=>block(el)).join('');
