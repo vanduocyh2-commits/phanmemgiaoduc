@@ -86,4 +86,4 @@ test('bulk billing restoration is restricted to the two confirmed affected class
  const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
 });
 
-test('lesson numbering restarts at Buổi 1 in a new month while preserving ca order',()=>{const d=fixture();save(d,'2026-10-31','1');save(d,'2026-10-31','2');save(d,'2026-11-01','1');save(d,'2026-11-01','2');const h=attendanceHistory(d,teacher,['c1'],{classId:'c1'});assert.deepEqual(h.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-01','2',2],['2026-11-01','1',1],['2026-10-31','2',2],['2026-10-31','1',1]]);});
+test('lesson numbering restarts at Buổi 1 in a new month while preserving ca order (regression)',()=>{const d=fixture();save(d,'2026-10-31','1');save(d,'2026-10-31','2');save(d,'2026-11-01','1');save(d,'2026-11-01','2');const h=attendanceHistory(d,teacher,['c1'],{classId:'c1'});assert.deepEqual(h.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-01','2',2],['2026-11-01','1',1],['2026-10-31','2',2],['2026-10-31','1',1]]);});
