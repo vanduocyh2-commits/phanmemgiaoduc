@@ -30,10 +30,8 @@ jobs:
             test -s /opt/phanmemgiaoduc/student-sbd.mjs
             node --check /opt/phanmemgiaoduc/student-sbd.mjs
             echo "STUDENT_SBD_MODULE_READY"
-            echo "=== Deploying reviewed commit $SHA through authorized source deploy ==="
-            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
-            echo "=== Restarting portal service after source swap ==="
-            sudo -n systemctl restart phanmemgiaoduc.service
+            echo "=== Deploying reviewed commit $SHA through guarded VPS deploy helper ==="
+            sudo -n /usr/local/sbin/phanmemgiaoduc-deploy
             sleep 2
             echo "=== Verifying portal service health ==="
             READY=0
