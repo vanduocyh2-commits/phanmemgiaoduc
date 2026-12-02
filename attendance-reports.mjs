@@ -109,9 +109,9 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
       session.locked ? 'ĐÃ KHÓA' : 'Chưa khóa'
     ].join(' · ');
     const sheet = {
-      name: 'Theo buổi',
+      name: 'Buoi ' + classLabel,
       title: 'DANH SÁCH ĐIỂM DANH - LỚP ' + classLabel.toLocaleUpperCase('vi-VN'),
-      subtitle,
+      subtitle: 'LỚP: ' + classLabel.toLocaleUpperCase('vi-VN') + ' · ' + subtitle,
       countLabel: 'SỐ HỌC SINH',
       headers: ['STT', 'SBD', 'Họ và tên', 'Trạng thái', 'Giáo viên điểm danh', 'Thời điểm lưu'],
       rows,
@@ -168,9 +168,9 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
     'Có mặt', 'Vắng', 'Có phép', 'Không phép', 'Chưa phân loại', 'Muộn', 'Học bù', 'Buổi đã học', 'Buổi đã điểm danh'
   ];
   const sheet = {
-    name: 'Cả tháng',
+    name: 'Thang ' + classLabel,
     title: 'BẢNG TỔNG HỢP ĐIỂM DANH - LỚP ' + classLabel.toLocaleUpperCase('vi-VN'),
-    subtitle: 'Tháng ' + Number(month.slice(5, 7)) + '/' + month.slice(0, 4) +
+    subtitle: 'LỚP: ' + classLabel.toLocaleUpperCase('vi-VN') + ' · Tháng ' + Number(month.slice(5, 7)) + '/' + month.slice(0, 4) +
       ' · Số buổi có dữ liệu: ' + dates.length,
     countLabel: 'SỐ HỌC SINH',
     headers,
