@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fetch patch and repository metadata from VPS over SSH
+      - name: Inspect VPS git base and confirm patch
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -32,12 +32,10 @@ jobs:
           ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
           chmod 600 "$HOME/.ssh/known_hosts"
           SSH_ARGS=(-i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22)
-          ssh "${SSH_ARGS[@]}" "$VPS_USER@$VPS_HOST" 'set -eu; cd /opt/phanmemgiaoduc; echo "=== BRANCH ==="; git branch --show-current; echo "=== HEAD ==="; git rev-parse HEAD; echo "=== LAST COMMITS ==="; git log -5 --oneline; echo "=== STATUS ==="; git status --short; echo "=== REMOTE ==="; git remote -v'
+          ssh "${SSH_ARGS[@]}" "$VPS_USER@$VPS_HOST" 'cd /opt/phanmemgiaoduc; echo "=== WHO ==="; id; echo "=== GIT DIR ==="; ls -ld .git .git/HEAD; echo "=== HEAD FILE ==="; cat .git/HEAD; echo "=== BRANCH ==="; git branch --show-current 2>&1 || true; echo "=== REV-PARSE ==="; git rev-parse --verify HEAD^{commit} 2>&1 || true; echo "=== SHOW-REF ==="; git show-ref 2>&1 || true; echo "=== LOCAL STATUS ==="; git status --short 2>&1 || true; echo "=== PATCH BASE BLOBS ==="; for oid in 1f7a5c0 8b3dccd c3f47c7; do printf "%s: " "$oid"; git cat-file -t "$oid" 2>&1 || true; done; echo "=== REMOTE ==="; git remote -v 2>&1 || true; echo "=== REMOTE MAIN ==="; git ls-remote origin refs/heads/main 2>&1 || true'
           scp -q -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -P 22 "$VPS_USER@$VPS_HOST:/opt/phanmemgiaoduc-backups/vps-local-20261202.patch" "$RUNNER_TEMP/vps-local-20261202.patch"
           test -s "$RUNNER_TEMP/vps-local-20261202.patch"
-          echo "Patch file retrieved:"
           ls -lh "$RUNNER_TEMP/vps-local-20261202.patch"
-          sha256sum "$RUNNER_TEMP/vps-local-20261202.patch"
       - name: Upload patch as a private workflow artifact
         uses: actions/upload-artifact@v4
         with:
