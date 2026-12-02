@@ -25,3 +25,30 @@ test('monthly tuition summary follows the visible class filter independently of 
  assert.equal(fields['fin-total-unpaid'].innerText,'70000');
  assert.match(fields['fee-total-scope'].textContent,/1 lớp · 1 học sinh/);
 });
+
+
+test('recalculate selected tuition persists the exact rate and fee options shown in the bulk preview',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const start=html.indexOf('function recalculateSelectedFees('),line=start>=0?html.slice(start).split(String.fromCharCode(10),1)[0].trim():'';
+ assert.ok(line,'recalculateSelectedFees function');
+ const selected=[{c:{id:'9a2'},s:{sbd:'A01'}},{c:{id:'9a3'},s:{sbd:'B01'}}];
+ const preview=[
+  {c:selected[0].c,s:selected[0].s,rate:40000,photo:10000,openingDebt:0,otherFee:0,otherLabel:'Khoản thu khác',discountType:'none',discountValue:0,skip:false,error:''},
+  {c:selected[1].c,s:selected[1].s,rate:40000,photo:10000,openingDebt:0,otherFee:5000,otherLabel:'Tài liệu',discountType:'percent',discountValue:10,skip:false,error:''}
+ ];
+ let submitted=null,scope='';
+ const context=vm.createContext({
+  state:{classes:[]},selectedFeeStudents:new Set(),
+  Tuition:{selectedTuitionRows:()=>selected},
+  feeBulkRows:(includeAll,ignoreReset,sourceRows)=>{assert.equal(includeAll,true);assert.equal(ignoreReset,false);assert.deepEqual(sourceRows,selected);return preview;},
+  persistSelectedTuition:(students,label)=>{submitted=students;scope=label;return 'submitted';},
+  toast:message=>message
+ });
+ vm.runInContext(line,context);
+ assert.equal(vm.runInContext('recalculateSelectedFees()',context),'submitted');
+ assert.deepEqual(submitted,[
+  {classId:'9a2',sbd:'A01',options:{rate:40000,photo:10000,openingDebt:0,carry:true,otherFee:0,otherLabel:'Khoản thu khác',discountType:'none',discountValue:0}},
+  {classId:'9a3',sbd:'B01',options:{rate:40000,photo:10000,openingDebt:0,carry:true,otherFee:5000,otherLabel:'Tài liệu',discountType:'percent',discountValue:10}}
+ ]);
+ assert.match(scope,/bản xem trước/);
+});
