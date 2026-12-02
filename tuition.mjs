@@ -13,7 +13,7 @@ export function tuitionIsOverdue(record,day=vietnamToday()){
 }
 export function monthIndex(month){const m=String(month).match(/^(?:Tháng\s+)?(\d{1,2})\/(\d{4})$/);if(!m||+m[1]<1||+m[1]>12)throw Error('Tháng học phí không hợp lệ.');return +m[2]*12+(+m[1]-1)}
 export function rawSessionsInMonth(student,month){
- const i=monthIndex(month),joined=String(student.enrolledAt||'').slice(0,10),validJoined=/^\\d{4}-\\d{2}-\\d{2}$/.test(joined),latest=new Map();
+ const i=monthIndex(month),joined=String(student.enrolledAt||'').slice(0,10),validJoined=/^\d{4}-\d{2}-\d{2}$/.test(joined),latest=new Map();
  // One billable tuition session is one distinct date + class session (ca 1/2/3).
  // Collapse duplicate historical rows for the same session, keeping the latest edit.
  for(const record of student.attendanceRecords||[]){
