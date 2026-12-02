@@ -25,25 +25,37 @@ jobs:
           command_timeout: 10m
           script: |
             set -euo pipefail
-            echo "=== VPS deployment diagnostics ==="
-            id
-            echo "--- sudo permissions ---"
-            sudo -n -l || true
-            echo "--- installed deployment helpers ---"
-            ls -l /usr/local/sbin/phanmemgiaoduc-* 2>&1 || true
-            for f in /usr/local/sbin/phanmemgiaoduc-deploy /usr/local/sbin/phanmemgiaoduc-source-deploy; do
-              if [ -r "$f" ]; then
-                echo "HELPER=$f"
-                head -n 35 "$f" || true
+            SHA="${{ github.sha }}"
+            echo "=== Preflight SBD support module ==="
+            test -s /opt/phanmemgiaoduc/student-sbd.mjs
+            node --check /opt/phanmemgiaoduc/student-sbd.mjs
+            echo "STUDENT_SBD_MODULE_READY"
+            echo "=== Deploying reviewed commit $SHA using repository safe deploy script ==="
+            if ! sudo -n /usr/bin/bash /opt/phanmemgiaoduc/ops/phanmemgiaoduc-deploy.sh; then
+              echo "ERROR: VPS deploy account is not authorized for the reviewed safe deploy script." >&2
+              echo "A root administrator must add the exact NOPASSWD rule documented in the deployment instructions." >&2
+              sudo -n -l || true
+              exit 1
+            fi
+            sleep 2
+            echo "=== Verifying portal service health ==="
+            READY=0
+            for attempt in {1..30}; do
+              if curl --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/api/health; then
+                echo
+                echo "PORTAL_HEALTH_CHECK_SUCCESS"
+                READY=1
+                break
               fi
+              sleep 1
             done
-            echo "--- repository state ---"
-            runuser -u centerapp -- git -C /opt/phanmemgiaoduc status --short --branch || true
-            echo "--- production source hashes ---"
-            sha256sum /opt/phanmemgiaoduc/portal-server.mjs /opt/phanmemgiaoduc/public/index.html || true
-            echo "--- service state ---"
-            systemctl is-active phanmemgiaoduc.service || true
-            systemctl status phanmemgiaoduc.service --no-pager -n 30 || true
-            echo "--- recent service journal ---"
-            journalctl -u phanmemgiaoduc.service -n 60 --no-pager || true
-            echo "VPS_DIAGNOSTICS_COMPLETE"
+            if [ "$READY" -ne 1 ]; then
+              echo "ERROR: portal health endpoint did not become ready" >&2
+              systemctl status phanmemgiaoduc.service --no-pager -n 30 || true
+              exit 1
+            fi
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o /tmp/teacher-scope-check.mjs
+            grep -Fq "export function examsForTeacherScope" /tmp/teacher-scope-check.mjs
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-math-lessons-copy-ui.mjs -o /dev/null
+            rm -f /tmp/teacher-scope-check.mjs
+            echo "DEPLOY_AND_LIVE_MODULE_CHECKS_SUCCESS"
