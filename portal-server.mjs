@@ -397,7 +397,7 @@ export function recalculateSelectedTuition(d,m,{month,students,expectedRevision}
   const c=d.classes.find(c=>c.id===entry?.classId),s=c?.students?.find(s=>s.sbd===entry?.sbd),key=JSON.stringify([entry?.classId,entry?.sbd]);
   if(!s||seen.has(key))throw Error('Danh sách học sinh không hợp lệ hoặc bị trùng.');seen.add(key);
   const old=s.fees?.[month];
-  if(old?.transferredTo||old?.status==='Đã đóng'&&old.calculation?.discountType!=='waiver'){skipped++;continue;}
+  if(old?.status==='Đã đóng'&&old.calculation?.discountType!=='waiver'){skipped++;continue;}
   const draft=clone(s),options=entry.options===undefined?tuitionOptionsFor(c,s,month):entry.options;
   if(!options||typeof options!=='object'||Array.isArray(options))throw Error('Cách tính học phí chưa hợp lệ.');
   setTuition(draft,month,options,{allowPaid:true});updates.push({s,draft});
