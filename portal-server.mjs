@@ -21,7 +21,7 @@ import {buildResultWord} from './result-word.mjs';
 import {schoolGrade,classGrade,examMatchesClass,attemptNo,attemptLimit,activeAttempt,nextAttemptNo,canAttempt,pupilRows,validateAnswerVariants,answersMatch,answersMatchQuestion,assignmentSource,examCodes,studentExamCode,studentSnapshot,validateVariantFiles} from './teacher-tools.mjs';
 import {buildEnrollmentWord} from './enrollment-word.mjs';
 import {buildTaxWorkbook,taxRows} from './tax-export.mjs';
-import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth} from './tuition.mjs';
+import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth,rawSessionsInMonth} from './tuition.mjs';
 import {createEssayFileCleanupRunner} from './essay-file-cleanup.mjs';
 import http from 'node:http';import {readFile,writeFile,mkdir,rename,unlink,readdir,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {createHmac,randomUUID,randomBytes,pbkdf2,pbkdf2Sync,timingSafeEqual} from 'node:crypto';import path from 'node:path';
 export function findStudentDuplicates(d){
@@ -266,6 +266,8 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
   if(classes.some(c=>!allowedNames.includes(String(c.name||'').trim().toUpperCase())))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A3 và 11A2.');
  }
  const targetMonth='Tháng 11/2026',nextMonth='Tháng 12/2026',at=new Date().toISOString(),actor=String(m.username||m.name||'admin');
+ const attendanceRoles=new Map((d.accounts||[]).map(account=>[String(account.username||'').trim(),account.role==='teacher'?'teacher':['admin','superadmin'].includes(account.role)?'admin':null]).filter(([username])=>!!username));
+ let repairedRoles=0;
  const results=classes.map(c=>{
   let changedRecords=0,changedStudents=0,recalculatedStudents=0,needsRate=0;
   if(Array.isArray(c.tuitionCarryForwardDisabledMonths)){
@@ -277,6 +279,11 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
    student.attendanceRecords=Array.isArray(student.attendanceRecords)?student.attendanceRecords:[];
    for(const record of student.attendanceRecords){
     if(!validAttendanceDate(record.date)||attendanceMonthLabel(record.date)!==targetMonth)continue;
+    // Backfill the historical actor role from the account directory. Only known accounts are classified.
+    if((!record.recordedRole||record.recordedRole==='unknown')&&record.recordedBy){
+     const inferredRole=attendanceRoles.get(String(record.recordedBy).trim());
+     if(inferredRole){record.recordedRole=inferredRole;repairedRoles++;studentChanged=true;}
+    }
     if(record.billingMonth!==targetMonth){
      const previous=record.billingMonth===undefined?'(theo ngày điểm danh)':String(record.billingMonth);
      record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];
@@ -284,7 +291,8 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
      record.billingMonth=targetMonth;changedRecords++;studentChanged=true;
     }
    }
-   const sessions=sessionsInMonth(student,targetMonth),oldNovember=student.fees?.[targetMonth];
+   // Ignore a stale zero billing override while restoring; recalculate from repaired, original attendance records.
+   const sessions=rawSessionsInMonth(student,targetMonth),oldNovember=student.fees?.[targetMonth];
    if(sessions>0){
     const saved=recoveryCalculation(d,c,student,targetMonth);
     const classRate=Number(c.tuitionRate),rate=Number.isFinite(classRate)&&classRate>0?classRate:Number(saved?.rate);
@@ -305,7 +313,7 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
   return {classId:c.id,className:c.name,students:(c.students||[]).length,changedRecords,changedStudents,recalculatedStudents,needsRate,carryForwardEnabled:true};
  });
  d._revision=(d._revision||0)+1;
- return {classes:results,changedRecords:results.reduce((n,row)=>n+row.changedRecords,0),changedStudents:results.reduce((n,row)=>n+row.changedStudents,0),recalculatedStudents:results.reduce((n,row)=>n+row.recalculatedStudents,0),needsRate:results.reduce((n,row)=>n+row.needsRate,0),restoredAt:at};
+ return {classes:results,changedRecords:results.reduce((n,row)=>n+row.changedRecords,0),repairedRoles,changedStudents:results.reduce((n,row)=>n+row.changedStudents,0),recalculatedStudents:results.reduce((n,row)=>n+row.recalculatedStudents,0),needsRate:results.reduce((n,row)=>n+row.needsRate,0),restoredAt:at};
 }
 export function mergeTeacherRoster(d,old,rows,actor={username:'teacher'}){
  if(!Array.isArray(rows)||rows.length>5000)throw Error('Danh sách tối đa 5000 học sinh.');const fields=['name','dob','address','parentName','parentPhone','school','schoolClass','gender','studentPhone','email'];const seen=new Set(),incoming=new Map();
