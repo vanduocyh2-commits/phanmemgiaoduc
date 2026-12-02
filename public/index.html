@@ -4687,12 +4687,38 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  async function exportLessonPowerPoint(){captureLesson();const plan={...copy(lessonDraft),id:lessonEditing||uid('lesson'),owner:activeAccount?.username||''};try{const r=await fetch('/api/lesson-plans/powerpoint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});if(!r.ok){const data=await r.json();throw Error(data.error);}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(lessonDraft.title||'BAI_GIANG')+'.pptx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Đã xuất PowerPoint từ nội dung bản soạn. File tải lên được tải riêng bằng Tải file gốc.');}catch(e){toast(e.message)}}
  function exportLessonMarkdown(){
   captureLesson();
-  const l=lessonDraft;
+  const l=lessonDraft||lessonBlank();
+  const clean=value=>String(value??'').replace(/\r\n?/g,'\n').trim();
+  const sections=[
+   ['I. MỤC TIÊU',l.objectives],
+   ['II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU',l.equipment],
+   ['III. TIẾN TRÌNH DẠY HỌC',l.activities],
+   ['IV. KIỂM TRA VÀ ĐÁNH GIÁ',l.assessment],
+   ['PHÂN PHỐI NỘI DUNG THEO BUỔI',l.sessions],
+   ['NỘI DUNG GIÁO ÁN / BÀI GIẢNG',l.content],
+   ['VIDEO BÀI GIẢNG',l.videoUrl],
+   ['GỢI Ý TÍCH HỢP NĂNG LỰC SỐ',l.digitalCompetenceEnabled?'Đã bật tích hợp năng lực số. '+(l.digitalCompetenceNotes||'Giáo viên lựa chọn miền năng lực phù hợp và gắn với nhiệm vụ, sản phẩm, minh chứng và tiêu chí đánh giá.'):'Không bật tích hợp năng lực số.']
+  ].filter(([,value])=>clean(value));
   const body=[
-   '# '+l.title,
-   ...[['Thông tin chung','Môn '+l.subject+' · Khối '+l.grade+' · '+l.periods+' tiết · Bộ sách '+(l.textbook||'')],['Mục tiêu',l.objectives],['Thiết bị & học liệu',l.equipment],['Hoạt động dạy học',l.activities],['Kiểm tra & đánh giá',l.assessment],['Phân phối theo buổi',l.sessions],['Tích hợp năng lực số',l.digitalCompetenceEnabled?'Đã bật tích hợp theo Khung năng lực số cho người học. '+(l.digitalCompetenceNotes||'Nội dung cụ thể được thể hiện trong tiến trình dạy học.'):'Không bật tích hợp năng lực số.'],['Nội dung bài giảng',l.content],['Video',l.videoUrl]].filter(([,v])=>v).map(([h,v])=>'## '+h+'\n\n'+v)
-  ].join('\n\n');
-  download((l.title||'BAI_GIANG')+'.md',body,'text/markdown;charset=utf-8');
+   '# '+(clean(l.title)||'KẾ HOẠCH BÀI DẠY'),
+   '',
+   '- **Giáo viên:** Bùi Văn Được',
+   '- **Môn:** '+clean(l.subject)+' · **Khối:** '+clean(l.grade),
+   '- **Bộ sách:** '+clean(l.textbook),
+   '- **Chương / chủ đề:** '+clean(l.chapter),
+   '- **Bài học:** '+clean(l.lesson||l.title),
+   '- **Loại giáo án:** '+({standard:'Giáo án bài học','special-topic':'Giáo án chuyên đề nhiều buổi',review:'Giáo án ôn tập',remedial:'Giáo án phụ đạo / bồi dưỡng'}[l.planType]||'Giáo án bài học'),
+   '- **Số tiết:** '+(Number(l.periods)||1)+' · **Số buổi chuyên đề:** '+(Number(l.sessionCount)||1),
+   '- **Tuần:** '+(clean(l.week)||'Chưa xác định'),
+   '',
+   ...sections.flatMap(([heading,value])=>['## '+heading,'',clean(value),'']),
+   '---',
+   '',
+   '*Bản Markdown được xuất trực tiếp từ nội dung giáo án đang soạn. Công thức LaTeX, tiêu đề, danh sách và bảng Markdown được giữ nguyên để tiếp tục chỉnh sửa hoặc đưa sang Gemini.*'
+  ].join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n';
+  const safe=(clean(l.title)||'giao-an').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'giao-an';
+  download(safe+'.md','\ufeff'+body,'text/markdown;charset=utf-8');
+  toast('Đã xuất tệp Markdown .md UTF-8, giữ nguyên công thức và bảng. Có thể mở bằng trình soạn thảo hoặc đưa vào Gemini.');
  }
 
  function loadLesson(id){const p=state.lessonPlans.find(p=>p.id===id&&(state.sessionRole==='admin'||p.owner===activeAccount?.username));if(!p)return;lessonSequenceSelectedIds=[];lessonDraft=JSON.parse(JSON.stringify(p));lessonEditing=id;lessons();}
