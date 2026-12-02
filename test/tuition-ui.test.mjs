@@ -7,7 +7,7 @@ test('bulk tuition panel supports selected, visible and center-wide scopes plus 
 
 test('selected monthly tuition totals recalculate students retained outside the current class filter',async()=>{
  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
- const line=html.split('\\n').find(line=>line.trimStart().startsWith('function refreshFinanceTotals('));
+ const start=html.indexOf('function refreshFinanceTotals('),end=start>=0?html.indexOf('\\n',start):-1,line=start>=0?html.slice(start,end>start?end:undefined).trim():'';
  assert.ok(line,'refreshFinanceTotals function');
  const student={sbd:'01',name:'Student',attendanceRecords:[
   {date:'2026-11-03',session:'1',status:'Có mặt',recordedRole:'teacher'},
