@@ -116,6 +116,22 @@ test('one restore action restores November billing and carries only its unpaid b
  }
 });
 
+test('restore repairs a stale December transfer marker when the November invoice is zeroed',()=>{
+ const d=fixture(),c=d.classes[0];c.name='9A3';c.tuitionRate=40000;c.tuitionPhoto=10000;
+ const s=c.students[0];
+ for(let day=1;day<=9;day++)save(d,'2026-11-'+String(day).padStart(2,'0'));
+ s.fees['Tháng 11/2026']={amount:0,status:'Chưa đóng',paidAmount:0,transferredTo:'Tháng 12/2026',resetToDefault:true,calculation:{version:2,rate:0,photo:0,otherFee:0,discountType:'none',discountValue:0,carry:false}};
+ s.fees['Tháng 12/2026']={amount:0,status:'Chưa đóng',paidAmount:0};
+ const result=restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'});
+ assert.equal(result.recalculatedStudents,1);
+ assert.equal(result.protectedTransferredStudents,0);
+ assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,9);
+ assert.equal(s.fees['Tháng 11/2026'].amount,370000);
+ assert.equal(s.fees['Tháng 11/2026'].status,'Chưa đóng');
+ assert.equal(s.fees['Tháng 11/2026'].transferredTo,undefined);
+ assert.equal(s.fees['Tháng 12/2026'].amount,0);
+});
+
 test('restore recalculates November tuition even when a previous restore already removed billingMonth and the November invoice is zeroed',()=>{
  const d=fixture(),base=d.classes[0];base.name='9A3';base.tuitionRate=40000;base.tuitionPhoto=10000;
  const second={...base,id:'c2',name:'11A2',students:[{...base.students[0],sbd:'S2',name:'Bình',fees:{},attendanceRecords:[]}]};d.classes.push(second);

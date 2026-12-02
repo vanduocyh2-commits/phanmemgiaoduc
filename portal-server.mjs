@@ -389,6 +389,12 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
    const decemberCanReceiveNovemberCarry=december?.calculation?.version===2&&!december.transferredTo&&!decemberFullyPaid;
    const priorCarryLink=novemberFee.transferredTo===nextMonth&&decemberCanReceiveNovemberCarry
     &&(december.calculation.sources||[]).some(source=>source.month===targetMonth);
+   // A transfer marker to December is stale when the receiving invoice is still unpaid,
+   // has not itself moved onward, but no longer contains November as a source. Clear only
+   // that orphan marker so the zeroed November invoice can be rebuilt from attendance.
+   // Keep links to later months and links attached to paid invoices protected.
+   const staleDecemberLink=novemberFee.transferredTo===nextMonth&&!december?.transferredTo&&!decemberFullyPaid&&!priorCarryLink;
+   if(staleDecemberLink){delete novemberFee.transferredTo;studentChanged=true;}
    // A transferTo marker is derived from the receiving invoice's sources. Rebuild this link only
    // when December is still unpaid and is not itself transferred to a later month.
    if(novemberFee.transferredTo&&!priorCarryLink){
