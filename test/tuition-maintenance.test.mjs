@@ -133,6 +133,8 @@ test('November recovery runs once during store initialization and records a priv
  assert.equal(summary.classes.length,2);
  assert.deepEqual(summary.classes.map(row=>row.className),['9A3','11A2']);
  assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycle);
+ assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycleAttempt);
+ assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleAttempt.needsRate,0);
  assert.equal(mutations,1);
  assert.equal(await restoreNovemberTuitionOnce(fakeStore),null);
  assert.equal(mutations,1);
@@ -152,6 +154,7 @@ test('November startup recovery remains retryable when a historical student rate
  const summary=await restoreNovemberTuitionOnce(store);
  assert.equal(summary.needsRate,1);
  assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycle,undefined);
+ assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycleAttempt?.needsRate,1);
 });
 
 
@@ -171,6 +174,27 @@ test('health endpoint reports only aggregated November recovery status',async()=
   assert.equal(body.tuitionRecovery.recalculatedStudents,20);
   assert.equal(body.tuitionRecovery.historicalSessions,63);
   assert.deepEqual(body.tuitionRecovery.classes.map(row=>row.className),['9A3','11A2']);
+  assert.equal(JSON.stringify(body).includes('private-a'),false);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('health endpoint reports incomplete recovery attempt and missing rates without exposing student identifiers',async()=>{
+ const d=emptyState('admin-test-123456');
+ d._tuitionRecoveryMigrations={november2026ClosedCycleAttempt:{
+  attemptedAt:'2026-12-02T13:00:00.000Z',needsRate:2,repairedRoles:6,changedRecords:9,
+  classes:[{classId:'private-a',className:'9A3',recalculatedStudents:4,historicalRestoredStudents:2,historicalSessions:18,needsRate:1,changedRecords:5},{classId:'private-b',className:'11A2',recalculatedStudents:3,historicalRestoredStudents:1,historicalSessions:12,needsRate:1,changedRecords:4}]
+ }};
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d)}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
+  const body=await response.json();
+  assert.equal(body.tuitionRecovery.completed,false);
+  assert.equal(body.tuitionRecovery.attempted,true);
+  assert.equal(body.tuitionRecovery.needsRate,2);
+  assert.equal(body.tuitionRecovery.recalculatedStudents,7);
+  assert.equal(body.tuitionRecovery.historicalSessions,30);
   assert.equal(JSON.stringify(body).includes('private-a'),false);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
