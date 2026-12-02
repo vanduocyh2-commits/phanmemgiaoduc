@@ -174,7 +174,7 @@ test('November restoration does not charge December entrants for a closed previo
 
 test('November recovery runs once during store initialization and records a private marker',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
+ d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
  let mutations=0;
  const fakeStore={
   read:async()=>structuredClone(d),
@@ -253,7 +253,7 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
 
 test('November recovery records the exact safe reason when the required class name is missing',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a',name:'9A3',students:[]}];
+ d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]}];
  const store={
   read:async()=>structuredClone(d),
   mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d);}
@@ -409,7 +409,7 @@ test('November recovery repairs a derived transfer to an unpaid December invoice
  assert.equal(result.recalculatedStudents,1);
 });
 
-test('V2 recovery runs once even when the earlier V1 completion marker already exists',async()=>{
+test('V4 recovery runs once even when earlier V1-V3 completion markers already exist',async()=>{
  let d=emptyState('admin-test-123456');
  d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
  d._tuitionRecoveryMigrations={november2026ClosedCycle:{restoredAt:'2026-12-02T13:00:00.000Z',classes:[]}};
