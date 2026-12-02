@@ -160,7 +160,7 @@ test('November startup recovery remains retryable when a historical student rate
 
 test('health endpoint reports only aggregated November recovery status',async()=>{
  const d=emptyState('admin-test-123456');
- d._tuitionRecoveryMigrations={november2026ClosedCycle:{
+ d._tuitionRecoveryMigrations={november2026ClosedCycleV2:{version:2,
   restoredAt:'2026-12-02T13:00:00.000Z',
   classes:[{classId:'private-a',className:'9A3',recalculatedStudents:12,historicalRestoredStudents:5,historicalSessions:45},{classId:'private-b',className:'11A2',recalculatedStudents:8,historicalRestoredStudents:3,historicalSessions:18}]
  }};
@@ -279,7 +279,7 @@ test('November recovery never reopens or recalculates an invoice already transfe
  const d=emptyState('admin-test-123456');
  const november={amount:100000,status:'Quá hạn',paidAmount:0,transferredTo:'Tháng 12/2026',
   calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:2,tuition:100000,amount:100000,sources:[]}};
- const december={amount:100000,status:'Chưa đóng',paidAmount:0,
+ const december={amount:100000,status:'Quá hạn',paidAmount:0,transferredTo:'Tháng 01/2027',
   calculation:{version:2,mode:'attendance',rate:0,photo:0,otherFee:0,openingDebt:100000,forceOpeningDebt:true,discountType:'none',discountValue:0,carry:true,sessions:0,tuition:0,amount:100000,sources:[{month:'Tháng 11/2026',amount:100000}]}};
  const student={sbd:'TRANSFER-01',name:'Transferred',
   attendanceRecords:['2026-11-03','2026-11-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:'Tháng 11/2026'})),
@@ -330,4 +330,42 @@ test('November overdue debt carries to December once after subtracting November 
  assert.equal(student.fees['Tháng 12/2026'].amount,175000);
  assert.equal(student.fees['Tháng 11/2026'].transferredTo,'Tháng 12/2026');
  assert.deepEqual(student.fees['Tháng 12/2026'].calculation.sources,[{month:'Tháng 11/2026',amount:75000}]);
+});
+
+
+test('November recovery repairs a derived transfer to an unpaid December invoice and refreshes only that carry invoice',()=>{
+ const d=emptyState('admin-test-123456');
+ const student={sbd:'LINK-01',name:'Linked',
+  attendanceRecords:['2026-11-03','2026-11-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:'Tháng 11/2026'})),
+  fees:{
+   'Tháng 11/2026':{amount:10000,status:'Quá hạn',paidAmount:0,transferredTo:'Tháng 12/2026',
+    calculation:{version:2,mode:'attendance',rate:25000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:1,tuition:25000,amount:10000,sources:[]}},
+   'Tháng 12/2026':{amount:10000,status:'Chưa đóng',paidAmount:0,
+    calculation:{version:2,mode:'attendance',rate:0,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:true,sessions:0,tuition:0,amount:10000,sources:[{month:'Tháng 11/2026',amount:10000}]}}
+  }};
+ d.classes=[{id:'a',name:'9A3',tuitionRate:0,students:[student]},{id:'b',name:'11A2',tuitionRate:0,students:[]}];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(student.fees['Tháng 11/2026'].amount,50000);
+ assert.equal(student.fees['Tháng 11/2026'].calculation.sessions,2);
+ assert.equal(student.fees['Tháng 12/2026'].amount,50000);
+ assert.equal(student.fees['Tháng 12/2026'].calculation.arrears,50000);
+ assert.deepEqual(student.fees['Tháng 12/2026'].calculation.sources,[{month:'Tháng 11/2026',amount:50000}]);
+ assert.equal(student.fees['Tháng 11/2026'].transferredTo,'Tháng 12/2026');
+ assert.equal(result.repairedTransferredStudents,1);
+ assert.equal(result.protectedTransferredStudents,0);
+ assert.equal(result.recalculatedStudents,1);
+});
+
+test('V2 recovery runs once even when the earlier V1 completion marker already exists',async()=>{
+ let d=emptyState('admin-test-123456');
+ d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
+ d._tuitionRecoveryMigrations={november2026ClosedCycle:{restoredAt:'2026-12-02T13:00:00.000Z',classes:[]}};
+ let mutations=0;
+ const store={read:async()=>structuredClone(d),mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}};
+ const summary=await restoreNovemberTuitionOnce(store);
+ assert.equal(summary.classes.length,2);
+ assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleV2.version,2);
+ assert.equal(mutations,1);
+ assert.equal(await restoreNovemberTuitionOnce(store),null);
+ assert.equal(mutations,1);
 });
