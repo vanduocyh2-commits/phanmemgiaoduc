@@ -972,10 +972,11 @@ export async function restoreNovemberTuitionOnce(store){
    };
    delete current._tuitionRecoveryMigrations.november2026ClosedCycleError;
    if(summary.needsRate===0){
-    const completedMarker={version:3,restoredAt:summary.restoredAt,classes};
-    current._tuitionRecoveryMigrations.november2026ClosedCycleV3=completedMarker;
-    current._tuitionRecoveryMigrations.november2026ClosedCycleV2=completedMarker;
-    current._tuitionRecoveryMigrations.november2026ClosedCycle=completedMarker;
+    const completedMarkerV3={version:3,restoredAt:summary.restoredAt,classes};
+    const completedMarkerV2={version:2,restoredAt:summary.restoredAt,classes};
+    current._tuitionRecoveryMigrations.november2026ClosedCycleV3=completedMarkerV3;
+    current._tuitionRecoveryMigrations.november2026ClosedCycleV2=completedMarkerV2;
+    current._tuitionRecoveryMigrations.november2026ClosedCycle=completedMarkerV2;
    }
    current._revision=(current._revision||0)+1;
    return current;
