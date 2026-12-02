@@ -71,3 +71,51 @@ test('November class recovery API returns refreshed portal view after saving bot
   assert.equal(d.classes[1].students[0].attendanceRecords[0].recordedRole,'teacher');
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+
+test('November restoration recovers a closed class cycle invoice and payments from tuitionCycleHistory',()=>{
+ const d=emptyState('admin-test-123456');
+ const attendanceRecords=Array.from({length:9},(_,i)=>({
+  date:'2026-11-'+String(i+1).padStart(2,'0'),session:'1',status:'Có mặt',
+  recordedBy:'legacy-teacher',recordedRole:'teacher',billingMonth:'Tháng 12/2026',tuitionCycleClosed:true
+ }));
+ const historicalFee={amount:0,status:'Chưa đóng',paidAmount:0,resetToDefault:true,
+  calculation:{version:2,mode:'attendance',rate:0,photo:0,otherFee:0,otherLabel:'Khoản thu khác',openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:0,tuition:0,netTuition:0,photoCharge:0,discount:0,arrears:0,sources:[],amount:0}};
+ const student={sbd:'9A3-NEW',name:'An',enrolledAt:'2026-12-02',attendanceRecords,fees:{'Tháng 11/2026':{...historicalFee}},
+  tuitionCycleHistory:[{id:'old-cycle',classId:'class-9a3',className:'9A3',studentSbd:'9A3-OLD',startedAt:'2026-10-01',endedAt:'2026-11-30',
+   fees:{'Tháng 11/2026':historicalFee}}]};
+ d.accounts=[{username:'legacy-teacher',role:'teacher'}];
+ d._tuitionResets=[{id:'reset-old-cycle',month:'Tháng 11/2026',students:[{classId:'class-9a3',sbd:'9A3-OLD',before:{'Tháng 11/2026':{
+  amount:370000,status:'Chưa đóng',paidAmount:50000,paymentDate:'2026-11-20',paymentNote:'Đã thu một phần',
+  calculation:{version:2,mode:'attendance',rate:40000,photo:10000,otherFee:0,otherLabel:'Khoản thu khác',openingDebt:0,discountType:'none',discountValue:0,carry:true,sessions:9,tuition:360000,netTuition:360000,photoCharge:10000,discount:0,arrears:0,sources:[],amount:370000}
+ }}}]}];
+ d.classes=[{id:'class-9a3',name:'9A3',tuitionRate:0,tuitionPhoto:0,students:[student]},{id:'class-11a2',name:'11A2',tuitionRate:40000,students:[]}];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ const fee=student.fees['Tháng 11/2026'];
+ assert.equal(result.recalculatedStudents,1);
+ assert.equal(student.attendanceRecords.every(row=>row.tuitionCycleClosed===true),true);
+ assert.equal(fee.billingAttendanceOverride,9);
+ assert.equal(fee.calculation.sessions,9);
+ assert.equal(fee.calculation.rate,40000);
+ assert.equal(fee.amount,370000);
+ assert.equal(fee.paidAmount,50000);
+ assert.equal(fee.paymentNote,'Đã thu một phần');
+ assert.equal(fee.status,'Chưa đóng');
+ assert.equal(result.historicalRestoredStudents,1);
+ assert.equal(result.historicalSessions,9);
+ // Re-running the same recovery must not duplicate sessions or payments.
+ const again=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(again.recalculatedStudents,1);
+ assert.equal(student.fees['Tháng 11/2026'].calculation.sessions,9);
+ assert.equal(student.fees['Tháng 11/2026'].amount,370000);
+ assert.equal(student.fees['Tháng 11/2026'].paidAmount,50000);
+});
+
+test('November restoration does not charge December entrants for a closed previous-class attendance cycle',()=>{
+ const d=emptyState('admin-test-123456');
+ const student={sbd:'NEW-01',name:'New',enrolledAt:'2026-12-02',attendanceRecords:[{date:'2026-11-20',session:'1',status:'Có mặt',recordedRole:'teacher',tuitionCycleClosed:true}],fees:{}};
+ d.classes=[{id:'class-9a3',name:'9A3',tuitionRate:40000,students:[student]},{id:'class-11a2',name:'11A2',tuitionRate:40000,students:[]}];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(result.recalculatedStudents,0);
+ assert.equal(student.fees['Tháng 11/2026'],undefined);
+});

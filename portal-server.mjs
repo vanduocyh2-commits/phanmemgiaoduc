@@ -32,18 +32,75 @@ export function findStudentDuplicates(d){
 }
 function enrollmentDay(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});}
 const clone=x=>JSON.parse(JSON.stringify(x));
+function tuitionHistoryCyclesForClass(c,s){
+ const className=String(c?.name||'').trim().toUpperCase();
+ return (Array.isArray(s?.tuitionCycleHistory)?s.tuitionCycleHistory:[]).filter(cycle=>
+  cycle&&((cycle.classId&&String(cycle.classId)===String(c.id))||(!cycle.classId&&String(cycle.className||'').trim().toUpperCase()===className))
+ );
+}
+function cycleContainsDate(cycle,date){
+ const start=String(cycle?.startedAt||'').slice(0,10),end=String(cycle?.endedAt||'').slice(0,10);
+ return (!/^\d{4}-\d{2}-\d{2}$/.test(start)||date>=start)&&(!/^\d{4}-\d{2}-\d{2}$/.test(end)||date<=end);
+}
+function recoveryFeeSnapshot(d,c,cycle,month){
+ const stored=cycle?.fees?.[month]||null;
+ const storedUsable=stored&&!stored.resetToDefault&&(Number(stored.amount)>0||received(stored)>0||Number(stored.calculation?.rate)>0);
+ if(storedUsable)return stored;
+ const historicalSbd=String(cycle?.studentSbd||'');
+ for(const batch of [...(d._tuitionResets||[])].reverse()){
+  if(batch.month!==month)continue;
+  const snapshot=(batch.students||[]).find(item=>item.classId===c.id&&historicalSbd&&item.sbd===historicalSbd)?.before?.[month];
+  if(snapshot&&(Number(snapshot.amount)>0||received(snapshot)>0||Number(snapshot.calculation?.rate)>0))return snapshot;
+ }
+ return stored;
+}
+function historicalTuitionMonth(d,c,s,month,attendanceRoles){
+ const cycles=tuitionHistoryCyclesForClass(c,s);
+ const cycle=[...cycles].reverse().find(item=>item.fees&&Object.prototype.hasOwnProperty.call(item.fees,month))
+  ||[...cycles].reverse().find(item=>(s.attendanceRecords||[]).some(record=>validAttendanceDate(record.date)&&attendanceMonthLabel(record.date)===month&&record.tuitionCycleClosed===true&&cycleContainsDate(item,record.date)));
+ if(!cycle)return {cycle:null,fee:null,sessions:0};
+ const fee=recoveryFeeSnapshot(d,c,cycle,month),dates=new Set();
+ for(const record of s.attendanceRecords||[]){
+  if(!validAttendanceDate(record.date)||attendanceMonthLabel(record.date)!==month||!cycleContainsDate(cycle,record.date))continue;
+  if(!(['Có mặt','Muộn'].includes(record.status)||record.status==='Vắng'&&record.makeup===true))continue;
+  const role=record.recordedRole||(record.recordedBy?attendanceRoles.get(String(record.recordedBy).trim()):null);
+  if(role==='teacher')dates.add(record.date);
+ }
+ const savedSessions=Number(fee?.calculation?.sessions);
+ const sessions=Math.max(Number.isInteger(savedSessions)&&savedSessions>0?savedSessions:0,dates.size);
+ return {cycle,fee,sessions};
+}
 function recoveryCalculation(d,c,s,month){
  const current=s.fees?.[month]?.calculation;
  if(current?.version===2&&Number(current.rate)>0)return current;
  for(const batch of [...(d._tuitionResets||[])].reverse()){
   if(batch.month!==month)continue;
-  const snapshot=(batch.students||[]).find(item=>item.classId===c.id&&item.sbd===s.sbd)?.before?.[month];
-  if(snapshot?.calculation?.version===2&&Number(snapshot.calculation.rate)>0)return snapshot.calculation;
+  const direct=(batch.students||[]).find(item=>item.classId===c.id&&item.sbd===s.sbd)?.before?.[month];
+  if(direct?.calculation?.version===2&&Number(direct.calculation.rate)>0)return direct.calculation;
+  // A transfer can change the student's SBD while the old reset snapshot remains keyed to the previous cycle.
+  for(const cycle of [...tuitionHistoryCyclesForClass(c,s)].reverse()){
+   const historicalSbd=String(cycle.studentSbd||'');
+   const prior=(batch.students||[]).find(item=>item.classId===c.id&&historicalSbd&&item.sbd===historicalSbd)?.before?.[month];
+   if(prior?.calculation?.version===2&&Number(prior.calculation.rate)>0)return prior.calculation;
+  }
+ }
+ for(const cycle of [...tuitionHistoryCyclesForClass(c,s)].reverse()){
+  const historical=cycle.fees?.[month]?.calculation;
+  if(historical?.version===2&&Number(historical.rate)>0)return historical;
+  for(const batch of [...(d._tuitionResets||[])].reverse()){
+   if(batch.month!==month)continue;
+   const historicalSbd=String(cycle.studentSbd||'');
+   const prior=(batch.students||[]).find(item=>item.classId===c.id&&historicalSbd&&item.sbd===historicalSbd)?.before?.[month];
+   if(prior?.calculation?.version===2&&Number(prior.calculation.rate)>0)return prior.calculation;
+  }
  }
  const own=Object.entries(s.fees||{}).filter(([key,row])=>{try{return key!==month&&monthIndex(key)<monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).sort(([a],[b])=>monthIndex(b)-monthIndex(a));
  if(own.length)return own[0][1].calculation;
- const peers=(c.students||[]).filter(other=>other!==s).flatMap(other=>Object.entries(other.fees||{}).filter(([key,row])=>{try{return monthIndex(key)===monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).map(([,row])=>row.calculation));
- if(peers.length){const rates=[...new Set(peers.map(row=>Number(row.rate)))];if(rates.length===1)return peers[0];}
+ const peerRows=(c.students||[]).filter(other=>other!==s).flatMap(other=>[
+  ...Object.entries(other.fees||{}).filter(([key,row])=>{try{return monthIndex(key)===monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).map(([,row])=>row.calculation),
+  ...tuitionHistoryCyclesForClass(c,other).map(cycle=>cycle.fees?.[month]?.calculation).filter(row=>row?.version===2&&Number(row.rate)>0)
+ ]);
+ if(peerRows.length){const rates=[...new Set(peerRows.map(row=>Number(row.rate)))];if(rates.length===1)return peerRows[0];}
  return null;
 }
 const centerYearLinkedKeys=['gradeBook','learningSubmissions','learningAttempts','learningReports','lessonProgress','notifications','teacherSubmissions','teacherExams'];
@@ -269,7 +326,7 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
  const attendanceRoles=new Map((d.accounts||[]).map(account=>[String(account.username||'').trim(),account.role==='teacher'?'teacher':['admin','superadmin'].includes(account.role)?'admin':null]).filter(([username])=>!!username));
  let repairedRoles=0;
  const results=classes.map(c=>{
-  let changedRecords=0,changedStudents=0,recalculatedStudents=0,needsRate=0;
+  let changedRecords=0,changedStudents=0,recalculatedStudents=0,needsRate=0,historicalRestoredStudents=0,historicalSessions=0;
   if(Array.isArray(c.tuitionCarryForwardDisabledMonths)){
    c.tuitionCarryForwardDisabledMonths=c.tuitionCarryForwardDisabledMonths.filter(month=>month!==nextMonth);
    if(!c.tuitionCarryForwardDisabledMonths.length)delete c.tuitionCarryForwardDisabledMonths;
@@ -277,9 +334,11 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
   for(const student of c.students||[]){
    let studentChanged=false;
    student.attendanceRecords=Array.isArray(student.attendanceRecords)?student.attendanceRecords:[];
+   const history=historicalTuitionMonth(d,c,student,targetMonth,attendanceRoles);
    for(const record of student.attendanceRecords){
     if(!validAttendanceDate(record.date)||attendanceMonthLabel(record.date)!==targetMonth)continue;
-    // Backfill the historical actor role from the account directory. Only known accounts are classified.
+    // Closed records are only brought back into this class's bill when a matching old class cycle proves ownership.
+    if(record.tuitionCycleClosed===true&&(!history.cycle||!cycleContainsDate(history.cycle,record.date)))continue;
     if((!record.recordedRole||record.recordedRole==='unknown')&&record.recordedBy){
      const inferredRole=attendanceRoles.get(String(record.recordedBy).trim());
      if(inferredRole){record.recordedRole=inferredRole;repairedRoles++;studentChanged=true;}
@@ -291,18 +350,53 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
      record.billingMonth=targetMonth;changedRecords++;studentChanged=true;
     }
    }
-   // Ignore a stale zero billing override while restoring; recalculate from repaired, original attendance records.
-   const sessions=rawSessionsInMonth(student,targetMonth),oldNovember=student.fees?.[targetMonth];
-   if(sessions>0){
-    const saved=recoveryCalculation(d,c,student,targetMonth);
-    const classRate=Number(c.tuitionRate),rate=Number.isFinite(classRate)&&classRate>0?classRate:Number(saved?.rate);
-    if(!Number.isFinite(rate)||rate<=0){needsRate++;continue;}
-    const options=tuitionOptionsFor(c,student,targetMonth,{...(saved||{}),rate,photo:c.tuitionPhoto!==undefined&&c.tuitionPhoto!==null?c.tuitionPhoto:(saved?.photo??0),carry:true});
+   // A moved student's previous invoice is stored in tuitionCycleHistory. Restore that ledger
+   // and keep its historical session count in a month override; never unfreeze attendance rows.
+   const activeSessions=rawSessionsInMonth(student,targetMonth);
+   const sessions=activeSessions+history.sessions;
+   if(history.cycle)historicalSessions+=history.sessions;
+   const currentFee=student.fees?.[targetMonth];
+   const currentPaid=received(currentFee);
+   const historyPaid=received(history.fee);
+   const restoreHistoricalFee=!!history.fee&&(!currentFee||currentFee.resetToDefault===true||
+    Number(currentFee.amount)===0&&currentPaid===0);
+   if(restoreHistoricalFee){
+    if(history.cycle)historicalRestoredStudents++;
     student.fees=student.fees||{};
-    setTuition(student,targetMonth,options,{allowPaid:true});
-    recalculatedStudents++;studentChanged=true;
+    student.fees[targetMonth]=clone(history.fee);
+    const restoredPaid=Math.max(currentPaid,historyPaid);
+    if(restoredPaid>0)student.fees[targetMonth].paidAmount=restoredPaid;
+    if(currentPaid>historyPaid){
+     if(currentFee.paymentDate)student.fees[targetMonth].paymentDate=currentFee.paymentDate;
+     if(currentFee.paymentNote)student.fees[targetMonth].paymentNote=currentFee.paymentNote;
+    }
+    delete student.fees[targetMonth].resetToDefault;
+    studentChanged=true;
+   }
+   const oldNovember=student.fees?.[targetMonth];
+   if(sessions>0){
+    const saved=recoveryCalculation(d,c,student,targetMonth)||history.fee?.calculation||null;
+    const classRate=Number(c.tuitionRate),rate=Number(saved?.rate)>0?Number(saved.rate):(Number.isFinite(classRate)&&classRate>0?classRate:0);
+    if(!Number.isFinite(rate)||rate<=0){
+     // An already-computed historical invoice can still be restored exactly without inventing a rate.
+     if(history.fee&&Number(history.fee.amount)>0&&history.fee.calculation?.version!==2){
+      student.fees[targetMonth]=clone(history.fee);
+      student.fees[targetMonth].billingAttendanceOverride=sessions;
+      recalculatedStudents++;studentChanged=true;
+     }else{needsRate++;continue;}
+    }else{
+     const options=tuitionOptionsFor(c,student,targetMonth,{...(saved||{}),rate,photo:saved?.photo!==undefined&&saved?.photo!==null?saved.photo:(c.tuitionPhoto??0),carry:true});
+     student.fees=student.fees||{};
+     // Keep pending debt for the next eligible month; do not silently add it to November.
+     const pendingDebt=student.pendingTuitionDebt;
+     delete student.pendingTuitionDebt;
+     setTuition(student,targetMonth,options,{allowPaid:true});
+     if(pendingDebt!==undefined)student.pendingTuitionDebt=pendingDebt;
+     if(sessions!==activeSessions)student.fees[targetMonth].billingAttendanceOverride=sessions;
+     recalculateTuition(student);
+     recalculatedStudents++;studentChanged=true;
+    }
    }else if(oldNovember?.calculation?.version===2){
-    // Keep an existing zero-session invoice but refresh its source calculations.
     oldNovember.calculation={...oldNovember.calculation,carry:true};
     studentChanged=true;
    }
@@ -310,10 +404,10 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
    if(december?.calculation?.version===2&&december.calculation.carry!==true){december.calculation={...december.calculation,carry:true};studentChanged=true;}
    if(studentChanged){recalculateTuition(student);changedStudents++;}
   }
-  return {classId:c.id,className:c.name,students:(c.students||[]).length,changedRecords,changedStudents,recalculatedStudents,needsRate,carryForwardEnabled:true};
+  return {classId:c.id,className:c.name,students:(c.students||[]).length,changedRecords,changedStudents,recalculatedStudents,needsRate,historicalRestoredStudents,historicalSessions,carryForwardEnabled:true};
  });
  d._revision=(d._revision||0)+1;
- return {classes:results,changedRecords:results.reduce((n,row)=>n+row.changedRecords,0),repairedRoles,changedStudents:results.reduce((n,row)=>n+row.changedStudents,0),recalculatedStudents:results.reduce((n,row)=>n+row.recalculatedStudents,0),needsRate:results.reduce((n,row)=>n+row.needsRate,0),restoredAt:at};
+ return {classes:results,changedRecords:results.reduce((n,row)=>n+row.changedRecords,0),repairedRoles,changedStudents:results.reduce((n,row)=>n+row.changedStudents,0),recalculatedStudents:results.reduce((n,row)=>n+row.recalculatedStudents,0),needsRate:results.reduce((n,row)=>n+row.needsRate,0),historicalRestoredStudents:results.reduce((n,row)=>n+row.historicalRestoredStudents,0),historicalSessions:results.reduce((n,row)=>n+row.historicalSessions,0),restoredAt:at};
 }
 export function mergeTeacherRoster(d,old,rows,actor={username:'teacher'}){
  if(!Array.isArray(rows)||rows.length>5000)throw Error('Danh sách tối đa 5000 học sinh.');const fields=['name','dob','address','parentName','parentPhone','school','schoolClass','gender','studentPhone','email'];const seen=new Set(),incoming=new Map();
