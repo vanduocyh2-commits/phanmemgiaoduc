@@ -109,7 +109,7 @@ test('one restore action restores November billing and carries only its unpaid b
   assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,expectedAmount);
   assert.equal(s.fees['Tháng 12/2026'].amount,expectedAmount);
   assert.equal(s.fees['Tháng 12/2026'].calculation.carry,true);assert.equal(tuitionOptionsFor(c,s,'Tháng 12/2026').carry,true);assert.equal(tuitionOptionsFor(c,s,'Tháng 11/2026').carry,true);
-  assert.equal(s.fees['Tháng 11/2026'].transferredTo,undefined);
+  assert.equal(s.fees['Tháng 11/2026'].transferredTo,'Tháng 12/2026');
   assert.equal(s.fees['Tháng 10/2026'].paidAmount,100000);
   assert.equal(s.fees['Tháng 10/2026'].paymentDate,'2026-10-20');
   assert.equal(s.fees['Tháng 10/2026'].paymentNote,'Đã thu tháng 10');
