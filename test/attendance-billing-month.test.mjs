@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory,restoreClassAttendanceBillingMonths} from '../portal-server.mjs';
-import {rawSessionsInMonth} from '../tuition.mjs';
+import {rawSessionsInMonth,setTuition} from '../tuition.mjs';
 import {attendanceHistory} from '../attendance-history.mjs';
 
 const teacher={role:'teacher',username:'teacher',account:{id:'t1'}};
@@ -84,6 +84,32 @@ test('class billing restoration resets assigned months to attendance dates and p
 });
 test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
  const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
+});
+test('one restore action returns November attendance for both 9A3 and 11A2 without duplicating December arrears or changing receipts',()=>{
+ const d=fixture(),base=d.classes[0];base.name='9A3';base.tuitionRate=40000;base.tuitionPhoto=10000;
+ const second={...base,id:'c2',name:'11A2',students:[{...base.students[0],sbd:'S2',name:'Bình',fees:{},attendanceRecords:[]}]};d.classes.push(second);
+ const saveFor=(classId,sbd,date)=>saveClassAttendance(d,teacher,{classId,date,session:'1',marks:[{sbd,status:'Có mặt'}]});
+ for(let day=1;day<=9;day++)saveFor('c1','S1',`2026-11-${String(day).padStart(2,'0')}`);
+ for(let day=10;day<=12;day++)saveFor('c2','S2',`2026-11-${String(day).padStart(2,'0')}`);
+ for(const c of d.classes){const s=c.students[0];for(const row of s.attendanceRecords)row.billingMonth='Tháng 12/2026';s.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10'};setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:true});setTuition(s,'Tháng 12/2026',{rate:40000,photo:10000,carry:true});}
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.deepEqual(result.classes.map(row=>row.className),['9A3','11A2']);
+ assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);
+ for(const [c,expectedSessions,expectedAmount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
+  const s=c.students[0];
+  assert.equal(s.attendanceRecords.every(row=>!row.billingMonth),true);
+  assert.equal(s.attendanceRecords.every(row=>row.billingMonthHistory.at(-1).from==='Tháng 12/2026'&&row.billingMonthHistory.at(-1).to==='Tháng 11/2026'),true);
+  assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),expectedSessions);
+  assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
+  assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,expectedSessions);
+  assert.equal(s.fees['Tháng 11/2026'].amount,expectedAmount);
+  assert.equal(s.fees['Tháng 12/2026'].calculation.sessions,0);
+  assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,expectedAmount);
+  assert.equal(s.fees['Tháng 11/2026'].transferredTo,'Tháng 12/2026');
+  assert.equal(s.fees['Tháng 10/2026'].paidAmount,100000);
+  assert.equal(s.fees['Tháng 10/2026'].paymentDate,'2026-10-20');
+  assert.equal(s.fees['Tháng 10/2026'].paymentNote,'Đã thu tháng 10');
+ }
 });
 
 test('lesson numbering restarts at Buổi 1 in a new month while preserving ca order',()=>{const d=fixture();save(d,'2026-10-31','1');save(d,'2026-10-31','2');save(d,'2026-11-01','1');save(d,'2026-11-01','2');const h=attendanceHistory(d,teacher,['c1'],{classId:'c1'});assert.deepEqual(h.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-01','1',1],['2026-11-01','2',2],['2026-10-31','1',1],['2026-10-31','2',2]]);});
