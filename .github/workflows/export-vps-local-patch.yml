@@ -1,4 +1,4 @@
-name: Read-only VPS health and tuition module check
+name: Read-only VPS health and module ownership check
 
 on:
   push:
@@ -16,9 +16,9 @@ concurrency:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Check live VPS state and tuition module exports without changing files
+      - name: Inspect deployed module ownership and write access without changes
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -28,19 +28,17 @@ jobs:
           script: |
             set -u
             cd /opt/phanmemgiaoduc
-            echo "=== SERVICE ==="
+            echo "=== REMOTE ID ==="
+            id
+            echo "=== FILE OWNERSHIP ==="
+            id centerapp 2>/dev/null || getent passwd centerapp || true
+            stat -c '%n owner=%U uid=%u group=%G gid=%g mode=%a bytes=%s' . tuition-maintenance.mjs portal-server.mjs
+            echo "=== WRITE ACCESS ==="
+            test -w . && echo APP_DIR_WRITABLE=yes || echo APP_DIR_WRITABLE=no
+            test -w tuition-maintenance.mjs && echo TUITION_MODULE_WRITABLE=yes || echo TUITION_MODULE_WRITABLE=no
+            test -w portal-server.mjs && echo SERVER_MODULE_WRITABLE=yes || echo SERVER_MODULE_WRITABLE=no
+            echo "=== CURRENT MODULE GIT BLOB ==="
+            git hash-object tuition-maintenance.mjs 2>&1 || true
+            echo "=== LIVE SERVICE ==="
             systemctl is-active phanmemgiaoduc.service || true
-            systemctl status phanmemgiaoduc.service --no-pager -n 15 || true
-            echo "=== HEALTH ==="
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health || true
-            echo
-            echo "=== MODULE FILE ==="
-            ls -l tuition-maintenance.mjs tuition.mjs portal-server.mjs 2>&1 || true
-            sha256sum tuition-maintenance.mjs tuition.mjs portal-server.mjs 2>&1 || true
-            echo "=== MODULE EXPORT SOURCE ==="
-            grep -n "recoveryCalculation" tuition-maintenance.mjs || true
-            echo "=== NODE MODULE IMPORT TEST ==="
-            node --input-type=module -e "import('./tuition-maintenance.mjs').then(m=>console.log('RECOVERY_CALCULATION_EXPORT='+typeof m.recoveryCalculation)).catch(e=>{console.error(e);process.exitCode=1})" || true
-            echo "=== PRODUCTION PAGE MARKERS ==="
-            curl --fail --silent --show-error --max-time 8 http://127.0.0.1:3000/ | grep -o -E 'Tính lại học phí T11|restoreBothAffectedClasses:true' | sort -u || true
-            echo "=== READ_ONLY_DIAGNOSTICS_COMPLETE ==="
