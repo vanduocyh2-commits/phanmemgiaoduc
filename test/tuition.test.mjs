@@ -19,3 +19,16 @@ test('bulk other fee supports add and replace modes without losing partial recei
 test('bulk status actions skip pupils without a created monthly fee record',()=>{const s={attendanceRecords:[],fees:{}},c={id:'c1',name:'8A',tuitionRate:0};const result=applyTuitionBulkChange(s,c,'Tháng 11/2026',{status:'Chưa đóng'});assert.equal(result.changed,false);assert.equal(result.skippedNoAmount,true);assert.equal(s.fees?.['Tháng 11/2026'],undefined);});
 
 test('tuition counts distinct sessions on the same date and deduplicates edits to the same session',()=>{const s={attendanceRecords:[{date:'2026-12-01',session:'1',status:'Có mặt',recordedRole:'teacher'},{date:'2026-12-01',session:'1',status:'Muộn',recordedRole:'teacher'},{date:'2026-12-01',session:'2',status:'Vắng',makeup:true,recordedRole:'teacher'},{date:'2026-12-01',session:'3',status:'Vắng',makeup:false,recordedRole:'teacher'},{date:'2026-12-02',session:'1',status:'Muộn',recordedRole:'admin'}]};assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),2);const q=quoteTuition(s,'Tháng 12/2026',{rate:50000});assert.equal(q.sessions,2);assert.equal(q.tuition,100000);});
+
+test('a new tuition cycle excludes frozen old-class attendance but keeps newly recorded sessions',()=>{
+ const s={enrolledAt:'2026-12-02',attendanceRecords:[
+  {date:'2026-12-02',session:'1',status:'Có mặt',recordedRole:'teacher',tuitionCycleClosed:true},
+  {date:'2026-12-02',session:'2',status:'Có mặt',recordedRole:'teacher'},
+  {date:'2026-12-03',session:'1',status:'Muộn',recordedRole:'teacher',tuitionCycleClosed:true},
+  {date:'2026-12-03',session:'2',status:'Vắng',makeup:true,recordedRole:'teacher'}
+ ]};
+ assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),2);
+ const q=quoteTuition(s,'Tháng 12/2026',{rate:50000});
+ assert.equal(q.sessions,2);
+ assert.equal(q.amount,100000);
+});
