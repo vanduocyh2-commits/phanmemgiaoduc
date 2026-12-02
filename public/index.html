@@ -1306,8 +1306,10 @@ const attSel = (c,s) => attendanceSelector(c,s);
                     await onlineFlush();
                     if(onlineDirty||onlineBusy)throw Error('Máy chủ chưa xác nhận lưu tiền nộp. Vui lòng thử lại.');
                 }
-                refreshUI();
-                toast('Đã lưu tiền nộp và cập nhật dư / thiếu các tháng.');
+                // Chỉ cập nhật bảng học phí tại chỗ; không dựng lại toàn bộ giao diện
+                // để giữ nguyên màn hình thu tiền và bộ lọc lớp/tháng đang thao tác.
+                previewBulkFees();
+                toast('Đã lưu tiền nộp. Bạn có thể tiếp tục thu cho học sinh tiếp theo.');
             }catch(e){
                 // Keep the edited amount visible and pending for retry; do not report success.
                 setBadge(false);
