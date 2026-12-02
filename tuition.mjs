@@ -52,8 +52,7 @@ export function applyTuitionBulkChange(student,classInfo,month,{status='',otherF
  }
  record=student.fees?.[month]||{};
  if(status){
-  
-  else if(status==='Đã đóng'){
+  if(status==='Đã đóng'){
    const paid=received(record),due=collectible(record);
    if(due<=0&&paid<=0)summary.skippedNoAmount=true;
    else if(outstanding(record)===0&&paid>0)summary.skippedPaidStatus=true;

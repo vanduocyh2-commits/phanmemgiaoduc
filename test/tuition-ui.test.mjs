@@ -4,3 +4,21 @@ test('finance checkboxes add classes cumulatively, retain selection across filte
 test('select all tuition students selects every active student in the center, regardless of current filters',async()=>{const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8'),line=(()=>{const start=html.indexOf('function selectFeeAll('),end=start>=0?html.indexOf('async function persistSelectedTuition',start):-1;return start>=0&&end>start?html.slice(start,end).trim():''})();assert.ok(line,'selectFeeAll function');assert.ok(html.includes('selectFeeVisible,selectFeeAll,applyFeeBulkChanges,previewBulkFees'),'selectFeeAll is exposed to the finance UI');const students=[{c:{id:'a'},s:{sbd:'01'}},{c:{id:'a'},s:{sbd:'02'}},{c:{id:'b'},s:{sbd:'01'}}],selectedFeeStudents=new Set();let renders=0,notice='';const context=vm.createContext({state:{sessionRole:'admin'},selectedFeeStudents,allStudents:()=>students,feeSelectionKey:(c,s)=>JSON.stringify([c.id,s.sbd]),renderAdminFinance:()=>renders++,toast:message=>{notice=message;}});vm.runInContext(line,context);vm.runInContext('selectFeeAll()',context);assert.deepEqual([...selectedFeeStudents],['["a","01"]','["a","02"]','["b","01"]']);assert.equal(renders,1);assert.match(notice,/3 học sinh trong toàn trung tâm/);});
 
 test('bulk tuition panel supports selected, visible and center-wide scopes plus add/replace fee modes',async()=>{const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8'),tuition=await readFile(new URL('../tuition.mjs',import.meta.url),'utf8');assert.match(html,/id="fee-bulk-target"[^>]*>[\s\S]*?<option value="selected">[\s\S]*?<option value="visible">[\s\S]*?<option value="all">/);assert.match(html,/id="fee-bulk-other-mode"[^>]*>[\s\S]*?<option value="add">[\s\S]*?<option value="replace">/);assert.match(html,/scope==='visible'\?financeRows\(\)/);assert.match(tuition,/otherMode==='add'\?previousOther\+Number\(otherFee\):Number\(otherFee\)/);});
+
+test('selected monthly tuition totals recalculate students retained outside the current class filter',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const start=html.indexOf('function refreshFinanceTotals('),line=start>=0?html.slice(start).split(String.fromCharCode(10),1)[0].trim():'';
+ assert.ok(line,'refreshFinanceTotals function');
+ const student={sbd:'01',name:'Student',attendanceRecords:[
+  {date:'2026-11-03',session:'1',status:'Có mặt',recordedRole:'teacher'},
+  {date:'2026-11-03',session:'2',status:'Có mặt',recordedRole:'teacher'}
+ ],fees:{'Tháng 11/2026':{amount:100000,status:'Chưa đóng',paidAmount:30000,calculation:{version:2,rate:100000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:true}}}};
+ const c={id:'a',name:'A',students:[student]};
+ const fields=Object.fromEntries(['admin-fee-month','fin-total-due','fin-total-paid','fin-total-unpaid','fee-total-scope','fee-class-options'].map(id=>[id,{value:'Tháng 11/2026',innerText:'',textContent:'',after(){}}]));
+ const context=vm.createContext({state:{classes:[c]},selectedFeeStudents:new Set([Tuition.feeSelectionKey(c,student)]),Tuition,$:id=>fields[id],money:n=>String(n)});
+ vm.runInContext(line,context);
+ vm.runInContext('refreshFinanceTotals()',context);
+ assert.equal(fields['fin-total-due'].innerText,'200000');
+ assert.equal(fields['fin-total-paid'].innerText,'30000');
+ assert.equal(fields['fin-total-unpaid'].innerText,'170000');
+});
