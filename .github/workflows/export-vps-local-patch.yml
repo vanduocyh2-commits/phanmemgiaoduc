@@ -1,4 +1,4 @@
-name: Reconcile VPS patch and inspect production checkout (read only)
+name: Read-only VPS health and tuition module check
 
 on:
   push:
@@ -18,16 +18,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Inspect VPS Git status, code hashes and service without modifying production
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-        run: |
-          set -euo pipefail
-          install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/vps_export_key"
-          chmod 600 "$HOME/.ssh/vps_export_key"
-          ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
-          chmod 600 "$HOME/.ssh/known_hosts"
-          ssh -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22 "$VPS_USER@$VPS_HOST" 'set -eu; cd /opt/phanmemgiaoduc; echo "=== BRANCH ==="; git branch --show-current; echo "=== HEAD ==="; git rev-parse --verify HEAD^{commit}; echo "=== ORIGIN MAIN ==="; git ls-remote origin refs/heads/main; echo "=== UNSTAGED FILES ==="; git diff --name-only; echo "=== STAGED FILES ==="; git diff --cached --name-only; echo "=== STATUS ==="; git status --short; echo "=== WORKTREE BLOBS ==="; for f in portal-server.mjs public/index.html teacher-tools.mjs; do git hash-object "$f"; done; echo "=== FILE SHA256 ==="; sha256sum portal-server.mjs public/index.html teacher-tools.mjs; echo "=== SERVICE ==="; systemctl is-active phanmemgiaoduc.service; echo "=== HEALTH ==="; curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health'
+      - name: Check live VPS state and tuition module exports without changing files
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 2m
+          script: |
+            set -u
+            cd /opt/phanmemgiaoduc
+            echo "=== SERVICE ==="
+            systemctl is-active phanmemgiaoduc.service || true
+            systemctl status phanmemgiaoduc.service --no-pager -n 15 || true
+            echo "=== HEALTH ==="
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health || true
+            echo
+            echo "=== MODULE FILE ==="
+            ls -l tuition-maintenance.mjs tuition.mjs portal-server.mjs 2>&1 || true
+            sha256sum tuition-maintenance.mjs tuition.mjs portal-server.mjs 2>&1 || true
+            echo "=== MODULE EXPORT SOURCE ==="
+            grep -n "recoveryCalculation" tuition-maintenance.mjs || true
+            echo "=== NODE MODULE IMPORT TEST ==="
+            node --input-type=module -e "import('./tuition-maintenance.mjs').then(m=>console.log('RECOVERY_CALCULATION_EXPORT='+typeof m.recoveryCalculation)).catch(e=>{console.error(e);process.exitCode=1})" || true
+            echo "=== PRODUCTION PAGE MARKERS ==="
+            curl --fail --silent --show-error --max-time 8 http://127.0.0.1:3000/ | grep -o -E 'Tính lại học phí T11|restoreBothAffectedClasses:true' | sort -u || true
+            echo "=== READ_ONLY_DIAGNOSTICS_COMPLETE ==="
