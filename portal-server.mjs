@@ -327,7 +327,7 @@ export function moveAttendanceBillingMonth(d,m,{classId,sbd,date,session,targetM
 }
 export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restoreBothAffectedClasses=false,restoreWholeCenter=false}={}){
  if(m?.role!=='admin')throw Error('Chỉ quản trị được khôi phục tháng tính học phí.');
- const allowedNames=['9A3','11A2'];
+ const allowedNames=['9A2','9A3','11A2'];
  let classes;
  if(restoreWholeCenter===true){
   classes=Array.isArray(d.classes)?d.classes.slice():[];
