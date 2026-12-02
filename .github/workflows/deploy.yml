@@ -18,14 +18,11 @@ jobs:
     steps:
       - name: Deploy reviewed source with the VPS source-deploy helper
         uses: appleboy/ssh-action@v1.2.0
-        env:
-          GITHUB_COMMIT_MESSAGE: ${{ github.event.head_commit.message || '' }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           command_timeout: 10m
-          envs: GITHUB_COMMIT_MESSAGE
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
@@ -52,16 +49,6 @@ jobs:
               sudo -n systemctl status phanmemgiaoduc.service --no-pager -n 40 || true
               sudo -n journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
               exit 1
-            fi
-            if [[ "${GITHUB_COMMIT_MESSAGE:-}" == *"[RUN-NOVEMBER-TUITION-RECOVERY]"* ]]; then
-              echo "=== One-time November tuition recovery from closed class-cycle history ==="
-              sudo -n -u centerapp /usr/bin/node --env-file=/opt/phanmemgiaoduc/.env --input-type=module -e '
-                import {runNovemberTuitionRecovery} from "/opt/phanmemgiaoduc/portal-server.mjs";
-                const summary = await runNovemberTuitionRecovery();
-                console.log("NOVEMBER_TUITION_RECOVERY_SUMMARY=" + JSON.stringify(summary));
-                if (summary.needsRate > 0) console.log("WARNING: Some students still need a verified historical/class rate.");
-              '
-              echo "ONE_TIME_NOVEMBER_TUITION_RECOVERY_FINISHED"
             fi
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o /tmp/teacher-scope-check.mjs
             grep -Fq "export function examsForTeacherScope" /tmp/teacher-scope-check.mjs
