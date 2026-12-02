@@ -25,102 +25,25 @@ jobs:
           command_timeout: 10m
           script: |
             set -euo pipefail
-            SHA="${{ github.sha }}"
-            echo "=== Preflight SBD support module ==="
-            test -s /opt/phanmemgiaoduc/student-sbd.mjs
-            node --check /opt/phanmemgiaoduc/student-sbd.mjs
-            echo "STUDENT_SBD_MODULE_READY"
-            echo "=== Deploying reviewed commit $SHA through guarded VPS deploy helper ==="
-            sudo -n bash /opt/phanmemgiaoduc/ops/phanmemgiaoduc-deploy.sh
-            sleep 2
-            echo "=== Verifying portal service health ==="
-            READY=0
-            for attempt in {1..20}; do
-              if curl --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/api/health; then
-                echo
-                echo "PORTAL_HEALTH_CHECK_SUCCESS"
-                READY=1
-                break
-              fi
-              sleep 2
-            done
-            if [ "$READY" -ne 1 ]; then
-              echo "ERROR: portal health endpoint did not become ready" >&2
-              sudo -n systemctl is-active phanmemgiaoduc.service >&2 || true
-              sudo -n journalctl -u phanmemgiaoduc.service -n 50 --no-pager >&2 || true
-              exit 1
-            fi
-            echo "=== Verifying live JavaScript modules ==="
-            MODULE_CHECK_TMP="$(mktemp /tmp/teacher-scope-check.XXXXXX.mjs)"
-            trap 'rm -f "$MODULE_CHECK_TMP"' EXIT
-            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o "$MODULE_CHECK_TMP" || {
-              echo "ERROR: live teacher-scope module is unavailable" >&2
-              exit 1
-            }
-            grep -Fq "export function examsForTeacherScope" "$MODULE_CHECK_TMP" || {
-              echo "ERROR: live teacher-scope module is stale" >&2
-              cat "$MODULE_CHECK_TMP" >&2
-              exit 1
-            }
-            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-math-lessons-copy-ui.mjs -o /dev/null || {
-              echo "ERROR: standalone AI lesson UI module is unavailable" >&2
-              exit 1
-            }
-            rm -f "$MODULE_CHECK_TMP"
-            echo "LIVE_JAVASCRIPT_MODULES_VERIFIED"
-            echo "=== Diagnosing the exact page file used by the running Node process ==="
-            APP_PID="$(systemctl show -p MainPID --value phanmemgiaoduc.service)"
-            echo "SERVICE_MAINPID=$APP_PID"
-            sudo -n ss -ltnp 2>/dev/null | grep ':3000' || true
-            sudo -n ps -eo pid,ppid,user,args | grep -E '[n]ode|[p]ortal-server' || true
-            if [ -n "$APP_PID" ] && [ "$APP_PID" != "0" ]; then
-              echo "PROCESS_CMDLINE=$(tr '\0' ' ' < "/proc/$APP_PID/cmdline")"
-              echo "PROCESS_CWD=$(readlink -f "/proc/$APP_PID/cwd")"
-              echo "PROCESS_ROOT=$(readlink -f "/proc/$APP_PID/root")"
-              echo "PROCESS_MOUNT_NS=$(readlink "/proc/$APP_PID/ns/mnt" || true)"
-              echo "HOST_MOUNT_NS=$(readlink "/proc/1/ns/mnt" || true)"
-              PROC_INDEX="/proc/$APP_PID/root/opt/phanmemgiaoduc/public/index.html"
-              PROC_SERVER="/proc/$APP_PID/root/opt/phanmemgiaoduc/portal-server.mjs"
-              ls -l "$PROC_INDEX" "$PROC_SERVER" || true
-              sha256sum "$PROC_INDEX" "$PROC_SERVER" 2>/dev/null || true
-              for marker in fee-open-full-button fee-payment-amount; do
-                if grep -Fq "$marker" "$PROC_INDEX"; then
-                  echo "PROCESS_VIEW_HAS_MARKER=$marker"
-                else
-                  echo "PROCESS_VIEW_MISSING_MARKER=$marker"
-                fi
-              done
-            fi
-            REAL_SERVER="$(readlink -f /opt/phanmemgiaoduc/portal-server.mjs)"
-            REAL_INDEX="$(dirname "$REAL_SERVER")/public/index.html"
-            echo "REAL_SERVER=$REAL_SERVER"
-            echo "REAL_INDEX=$REAL_INDEX"
-            ls -l /opt/phanmemgiaoduc/public/index.html "$REAL_INDEX" || true
-            sha256sum /opt/phanmemgiaoduc/public/index.html "$REAL_INDEX" 2>/dev/null || true
-            for marker in fee-open-full-button fee-payment-amount 'Xem toàn bộ học phí'; do
-              if grep -Fq "$marker" "$REAL_INDEX"; then
-                echo "DISK_HAS_MARKER=$marker"
-              else
-                echo "DISK_MISSING_MARKER=$marker"
+            echo "=== VPS deployment diagnostics ==="
+            id
+            echo "--- sudo permissions ---"
+            sudo -n -l || true
+            echo "--- installed deployment helpers ---"
+            ls -l /usr/local/sbin/phanmemgiaoduc-* 2>&1 || true
+            for f in /usr/local/sbin/phanmemgiaoduc-deploy /usr/local/sbin/phanmemgiaoduc-source-deploy; do
+              if [ -r "$f" ]; then
+                echo "HELPER=$f"
+                head -n 35 "$f" || true
               fi
             done
-            echo "DISK_INDEX_BYTES=$(wc -c < "$REAL_INDEX")"
-            echo "=== Verifying deployed tuition row controls on disk ==="
-            INDEX_FILE="/opt/phanmemgiaoduc/public/index.html"
-            grep -Fq 'fee-open-full-button' "$INDEX_FILE" || {
-              echo "ERROR: deployed index missing the student Xem button" >&2
-              exit 1
-            }
-            grep -Fq 'fee-payment-amount' "$INDEX_FILE" || {
-              echo "ERROR: deployed index missing the standalone payment amount cell" >&2
-              exit 1
-            }
-            grep -Fq 'button[data-open-student-fee-history]{display:none!important}' "$INDEX_FILE" || {
-              echo "ERROR: deployed index does not hide the legacy duplicate history button" >&2
-              exit 1
-            }
-            grep -Fq 'historyButton.click()' "$INDEX_FILE" || {
-              echo "ERROR: the visible student Xem button is not wired to the history action" >&2
-              exit 1
-            }
-            echo "TUITION_ROW_CONTROLS_VERIFIED_ON_DISK"
+            echo "--- repository state ---"
+            runuser -u centerapp -- git -C /opt/phanmemgiaoduc status --short --branch || true
+            echo "--- production source hashes ---"
+            sha256sum /opt/phanmemgiaoduc/portal-server.mjs /opt/phanmemgiaoduc/public/index.html || true
+            echo "--- service state ---"
+            systemctl is-active phanmemgiaoduc.service || true
+            systemctl status phanmemgiaoduc.service --no-pager -n 30 || true
+            echo "--- recent service journal ---"
+            journalctl -u phanmemgiaoduc.service -n 60 --no-pager || true
+            echo "VPS_DIAGNOSTICS_COMPLETE"
