@@ -251,39 +251,47 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
   if(classes.some(c=>!c))throw Error('Không tìm thấy lớp cần khôi phục.');
   if(classes.some(c=>!allowedNames.includes(String(c.name||'').trim().toUpperCase())))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A3 và 11A2.');
  }
- const at=new Date().toISOString(),actor=String(m.username||m.name||'admin'),targetMonth='Tháng 12/2026';
+ const targetMonth='Tháng 11/2026',nextMonth='Tháng 12/2026',at=new Date().toISOString(),actor=String(m.username||m.name||'admin');
  const results=classes.map(c=>{
-  let changedRecords=0,changedStudents=0,carryEnabled=0;
+  let changedRecords=0,changedStudents=0,recalculatedStudents=0,needsRate=0;
   if(Array.isArray(c.tuitionCarryForwardDisabledMonths)){
-   c.tuitionCarryForwardDisabledMonths=c.tuitionCarryForwardDisabledMonths.filter(month=>month!==targetMonth);
+   c.tuitionCarryForwardDisabledMonths=c.tuitionCarryForwardDisabledMonths.filter(month=>month!==nextMonth);
    if(!c.tuitionCarryForwardDisabledMonths.length)delete c.tuitionCarryForwardDisabledMonths;
   }
   for(const student of c.students||[]){
    let studentChanged=false;
-   for(const record of student.attendanceRecords||[]){
-    if(!record.billingMonth||!validAttendanceDate(record.date)||attendanceMonthLabel(record.date)!=='Tháng 11/2026'||effectiveAttendanceMonth(record)!==targetMonth)continue;
-    const previous=String(record.billingMonth);
-    record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];
-    record.billingMonthHistory.push({from:previous,to:attendanceMonthLabel(record.date),at,by:actor,reason:'restore-november-2026-to-date-month'});
-    delete record.billingMonth;changedRecords++;studentChanged=true;
+   student.attendanceRecords=Array.isArray(student.attendanceRecords)?student.attendanceRecords:[];
+   for(const record of student.attendanceRecords){
+    if(!validAttendanceDate(record.date)||attendanceMonthLabel(record.date)!==targetMonth)continue;
+    if(record.billingMonth!==targetMonth){
+     const previous=record.billingMonth===undefined?'(theo ngày điểm danh)':String(record.billingMonth);
+     record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];
+     record.billingMonthHistory.push({from:previous,to:targetMonth,at,by:actor,reason:'restore-november-2026-billing'});
+     record.billingMonth=targetMonth;changedRecords++;studentChanged=true;
+    }
    }
-   const december=student.fees?.[targetMonth];
-   if(december?.calculation?.version===2&&december.calculation.carry!==true){december.calculation={...december.calculation,carry:true};carryEnabled++;studentChanged=true;}
-   if(Object.values(student.fees||{}).some(row=>row?.transferredTo===targetMonth))studentChanged=true;
-   if(studentChanged){
-    changedStudents++;
-    const november=student.fees?.['Tháng 11/2026']?.calculation;
-    const december=student.fees?.[targetMonth]?.calculation;
-    if(november?.version===2)setTuition(student,'Tháng 11/2026',{...november,carry:false},{allowPaid:true});
-    if(december?.version===2)setTuition(student,targetMonth,{...december,carry:true},{allowPaid:true});
-    recalculateTuition(student);
+   const sessions=sessionsInMonth(student,targetMonth),oldNovember=student.fees?.[targetMonth];
+   if(sessions>0){
+    const saved=recoveryCalculation(d,c,student,targetMonth);
+    const classRate=Number(c.tuitionRate),rate=Number.isFinite(classRate)&&classRate>0?classRate:Number(saved?.rate);
+    if(!Number.isFinite(rate)||rate<=0){needsRate++;continue;}
+    const options=tuitionOptionsFor(c,student,targetMonth,{...(saved||{}),rate,photo:c.tuitionPhoto!==undefined&&c.tuitionPhoto!==null?c.tuitionPhoto:(saved?.photo??0),carry:true});
+    student.fees=student.fees||{};
+    setTuition(student,targetMonth,options,{allowPaid:true});
+    recalculatedStudents++;studentChanged=true;
+   }else if(oldNovember?.calculation?.version===2){
+    // Keep an existing zero-session invoice but refresh its source calculations.
+    oldNovember.calculation={...oldNovember.calculation,carry:true};
+    studentChanged=true;
    }
+   const december=student.fees?.[nextMonth];
+   if(december?.calculation?.version===2&&december.calculation.carry!==true){december.calculation={...december.calculation,carry:true};studentChanged=true;}
+   if(studentChanged){recalculateTuition(student);changedStudents++;}
   }
-  return {classId:c.id,className:c.name,changedRecords,changedStudents,carryEnabled,carryForwardEnabled:true};
+  return {classId:c.id,className:c.name,students:(c.students||[]).length,changedRecords,changedStudents,recalculatedStudents,needsRate,carryForwardEnabled:true};
  });
- const changedRecords=results.reduce((n,row)=>n+row.changedRecords,0),changedStudents=results.reduce((n,row)=>n+row.changedStudents,0);
- if(results.some(row=>row.changedRecords||row.changedStudents||row.carryEnabled)||classes.some(c=>!Array.isArray(c.tuitionCarryForwardDisabledMonths)))d._revision=(d._revision||0)+1;
- return {classes:results,changedRecords,changedStudents,restoredAt:at};
+ d._revision=(d._revision||0)+1;
+ return {classes:results,changedRecords:results.reduce((n,row)=>n+row.changedRecords,0),changedStudents:results.reduce((n,row)=>n+row.changedStudents,0),recalculatedStudents:results.reduce((n,row)=>n+row.recalculatedStudents,0),needsRate:results.reduce((n,row)=>n+row.needsRate,0),restoredAt:at};
 }
 export function mergeTeacherRoster(d,old,rows,actor={username:'teacher'}){
  if(!Array.isArray(rows)||rows.length>5000)throw Error('Danh sách tối đa 5000 học sinh.');const fields=['name','dob','address','parentName','parentPhone','school','schoolClass','gender','studentPhone','email'];const seen=new Set(),incoming=new Map();
