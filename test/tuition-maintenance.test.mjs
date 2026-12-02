@@ -73,6 +73,50 @@ test('center-wide November recovery API returns refreshed portal view for all cl
 });
 
 
+test('admin November-December tuition audit is read-only and reports exact November carry sources',async()=>{
+ let d=emptyState('admin-test-123456'),mutations=0;
+ d.classes=[{id:'a',name:'9A3',students:[
+  {sbd:'PRIVATE-1',name:'Không được lộ tên',attendanceRecords:[{date:'2026-11-03',status:'Có mặt',recordedRole:'teacher'},{date:'2026-12-03',status:'Có mặt',recordedRole:'teacher'}],fees:{
+   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026'},
+   'Tháng 12/2026':{amount:200,status:'Chưa đóng',paidAmount:50,calculation:{version:2,sources:[{month:'Tháng 11/2026',amount:75}]}}
+  }},
+  {sbd:'PRIVATE-2',name:'Tên riêng thứ hai',attendanceRecords:[],fees:{
+   'Tháng 11/2026':{amount:50,status:'Chưa đóng',paidAmount:0},
+   'Tháng 12/2026':{amount:50,status:'Chưa đóng',paidAmount:0,calculation:{version:2,sources:[]}}
+  }}
+ ]}];
+ const before=structuredClone(d);
+ const store={read:async()=>structuredClone(d),mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d)}};
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ try{
+  const denied=await fetch(base+'/api/tuition/audit-november-december');
+  assert.equal(denied.status,403);
+  const login=await fetch(base+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'admin',username:'admin',password:'admin-test-123456'})});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  const response=await fetch(base+'/api/tuition/audit-november-december',{headers:{Cookie:cookie}});
+  assert.equal(response.status,200);
+  const body=await response.json();
+  assert.equal(body.readOnly,true);
+  assert.equal(body.classes[0].november.invoiceAmount,150);
+  assert.equal(body.classes[0].november.actuallyPaid,25);
+  assert.equal(body.classes[0].november.remainingBalance,125);
+  assert.equal(body.classes[0].november.studentsTransferredToDecember,1);
+  assert.equal(body.classes[0].december.invoiceAmount,250);
+  assert.equal(body.classes[0].december.actuallyPaid,50);
+  assert.equal(body.classes[0].december.remainingBalance,200);
+  assert.equal(body.classes[0].december.studentsWithNovemberSource,1);
+  assert.equal(body.classes[0].december.novemberSourceAmount,75);
+  assert.equal(JSON.stringify(body).includes('PRIVATE-1'),false);
+  assert.equal(JSON.stringify(body).includes('Không được lộ tên'),false);
+  assert.equal(mutations,0);
+  assert.deepEqual(d,before);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+
 test('November restoration recovers a closed class cycle invoice and payments from tuitionCycleHistory',()=>{
  const d=emptyState('admin-test-123456');
  const attendanceRecords=Array.from({length:9},(_,i)=>({
