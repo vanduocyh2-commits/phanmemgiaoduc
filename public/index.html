@@ -4724,6 +4724,29 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  function loadLesson(id){const p=state.lessonPlans.find(p=>p.id===id&&(state.sessionRole==='admin'||p.owner===activeAccount?.username));if(!p)return;lessonSequenceSelectedIds=[];lessonDraft=JSON.parse(JSON.stringify(p));lessonEditing=id;lessons();}
  function deleteLesson(id){if(!confirm('Xóa giáo án đã lưu này?'))return;state.lessonPlans=state.lessonPlans.filter(p=>p.id!==id||state.sessionRole!=='admin'&&p.owner!==activeAccount?.username);if(lessonEditing===id){lessonDraft=null;lessonEditing=null;}put();lessons();}
  function compareLesson(){captureLesson();const l=lessonDraft,c=state.classes.find(c=>c.id===l.classId),slots=state.timetable.filter(t=>t.classId===l.classId);$('lp-comparison').innerHTML=`<div class="ts-note"><b>Đối chiếu lịch học trung tâm — Lớp ${esc(c?.name||'Chưa chọn')}</b><p>Tuần bắt đầu: ${esc(l.week||'Chưa chọn')} · Giáo án: ${l.periods} tiết · Lịch hiện có: ${slots.length} ca/tuần.</p>${slots.map(t=>`<p>${esc(t.day)} · ${esc(t.time)} · ${esc(scheduleSubject(t,c))} · Phòng ${esc(t.room)}</p>`).join('')||'<p>Quản trị chưa xếp lịch cho lớp này.</p>'}<p>Mỗi ca có thể gồm nhiều tiết. Đây là đối chiếu lịch, cần giáo viên xác nhận phân phối nội dung từng ca.</p></div>`;}
+ function normalizeLessonMarkdownTables(source){
+  const lines=String(source??'').replace(/\r\n?/g,'\n').split('\n'),out=[];
+  const pipeCount=line=>String(line).split('|').length-1;
+  const isSeparator=line=>/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+  for(let i=0;i<lines.length;i++){
+   const header=lines[i],separator=lines[i+1];
+   if(header.includes('|')&&separator&&isSeparator(separator)){
+    const expected=pipeCount(header);
+    out.push(header.trim());out.push(separator.trim());i++;
+    while(i+1<lines.length&&lines[i+1].trim()&&lines[i+1].includes('|')){
+     let row=lines[++i].trim();
+     while(pipeCount(row)<expected&&i+1<lines.length&&lines[i+1].trim()){
+      row+=' <br> '+lines[++i].trim();
+     }
+     out.push(row);
+    }
+   }else out.push(header);
+  }
+  return out.join('\n');
+ }
+ function lessonWordHtml(markdown){
+  return MathBridge.format(normalizeLessonMarkdownTables(markdown)).replace(/<table(?=[\s>])/gi,'<table class="lesson-plan-table"');
+ }
  async function exportLesson(){
   captureLesson();
   const l=lessonDraft;
@@ -4731,26 +4754,28 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
    if(!window.WordDocxExport||typeof window.WordDocxExport.createWordDocx!=='function')throw Error('Bộ xuất DOCX/Equation chưa tải xong. Hãy tải lại trang rồi thử lại.');
    const sections=[
     ['I. MỤC TIÊU',l.objectives],
-    ['II. THIẾT BỊ VÀ HỌC LIỆU',l.equipment],
-    ['III. HOẠT ĐỘNG DẠY HỌC',l.activities],
+    ['II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU',l.equipment],
+    ['III. TIẾN TRÌNH DẠY HỌC',l.activities],
     ['IV. KIỂM TRA VÀ ĐÁNH GIÁ',l.assessment],
-    ['V. PHÂN PHỐI CHUYÊN ĐỀ THEO BUỔI',l.sessions],
+    ['V. PHÂN PHỐI NỘI DUNG THEO BUỔI',l.sessions],
     ['NỘI DUNG GIÁO ÁN / BÀI GIẢNG',l.content]
-   ].filter(([,value])=>String(value||'').trim()).map(([heading,value])=>'<h2>'+esc(heading)+'</h2>'+MathBridge.format(value)).join('');
+   ].filter(([,value])=>String(value||'').trim()).map(([heading,value])=>'<h2>'+esc(heading)+'</h2>'+lessonWordHtml(value)).join('');
    const digitalInfo=l.digitalCompetenceEnabled
-    ?'<h2>TÍCH HỢP NĂNG LỰC SỐ</h2><p>Đã bật tích hợp năng lực số. Nội dung lựa chọn miền năng lực phù hợp và gắn với nhiệm vụ GV, hoạt động HS, công cụ, sản phẩm/minh chứng và tiêu chí đánh giá.</p>'+(l.digitalCompetenceNotes?MathBridge.format(l.digitalCompetenceNotes):'')
+    ?'<h2>TÍCH HỢP NĂNG LỰC SỐ</h2><p>Đã bật tích hợp năng lực số. Nội dung lựa chọn miền năng lực phù hợp và gắn với nhiệm vụ GV, hoạt động HS, công cụ, sản phẩm/minh chứng và tiêu chí đánh giá.</p>'+(l.digitalCompetenceNotes?lessonWordHtml(l.digitalCompetenceNotes):'')
     :'';
    const html='<!doctype html><html lang="vi"><head><meta charset="utf-8"></head><body>'+
-    '<h1>'+(l.planType==='special-topic'?'GIÁO ÁN CHUYÊN ĐỀ':l.resourceType==='plan'?'KẾ HOẠCH BÀI DẠY':'BÀI GIẢNG')+'</h1>'+
+    '<h1>'+(l.planType==='special-topic'?'KẾ HOẠCH BÀI DẠY CHUYÊN ĐỀ':l.resourceType==='plan'?'KẾ HOẠCH BÀI DẠY':'BÀI GIẢNG')+'</h1>'+
     '<h2>'+esc(l.title||'Chưa đặt tên bài')+'</h2>'+
-    '<p><b>Giáo viên:</b> Bùi Văn Được</p>'+
-    '<p><b>Môn:</b> '+esc(l.subject)+' · <b>Khối:</b> '+esc(l.grade)+' · <b>Số tiết:</b> '+Number(l.periods||1)+'</p>'+
-    '<p><b>Bộ sách:</b> '+esc(l.textbook||'')+' · <b>Chương:</b> '+esc(l.chapter||'')+' · <b>Tuần:</b> '+esc(l.week||'Chưa xác định')+'</p>'+
+    '<p><b>Trường:</b> THPT ........................................</p>'+
+    '<p><b>Tổ:</b> ........................................ · <b>Họ và tên giáo viên:</b> Bùi Văn Được</p>'+
+    '<p><b>Môn học/Hoạt động giáo dục:</b> '+esc(l.subject)+'; <b>lớp:</b> '+esc(l.grade)+'</p>'+
+    '<p><b>Bộ sách:</b> '+esc(l.textbook||'')+' · <b>Chương/chủ đề:</b> '+esc(l.chapter||'')+'</p>'+
+    '<p><b>Tên bài học:</b> '+esc(l.lesson||l.title||'')+' · <b>Thời gian thực hiện:</b> '+Number(l.periods||1)+' tiết · <b>Tuần:</b> '+esc(l.week||'Chưa xác định')+'</p>'+
     sections+digitalInfo+
     (l.videoUrl?'<h2>VIDEO BÀI GIẢNG</h2><p>'+esc(l.videoUrl)+'</p>':'')+
     (l.mediaFiles?.length?'<h2>TÀI LIỆU ĐÍNH KÈM</h2>'+l.mediaFiles.map(file=>'<p>'+esc(file.name)+'</p>').join(''):'')+
     '</body></html>';
-   const safeName=String(l.title||'GIAO_AN_BAI_GIANG').normalize('NFC').replace(/[\\\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'GIAO_AN_BAI_GIANG';
+   const safeName=String(l.title||'GIAO_AN_BAI_GIANG').normalize('NFC').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,100)||'GIAO_AN_BAI_GIANG';
    const result=await window.WordDocxExport.createWordDocx(html,{title:l.title||'Kế hoạch bài dạy'});
    const url=URL.createObjectURL(result.blob),link=document.createElement('a');
    link.href=url;link.download=safeName+'.docx';link.rel='noopener';link.style.cssText='position:fixed;left:-10000px;top:0';
