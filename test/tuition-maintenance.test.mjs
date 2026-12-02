@@ -291,3 +291,43 @@ test('November recovery never reopens or recalculates an invoice already transfe
  assert.equal(result.protectedTransferredStudents,1);
  assert.equal(result.recalculatedStudents,0);
 });
+
+
+test('November unpaid but not overdue balance is not carried into December during recovery',()=>{
+ const d=emptyState('admin-test-123456');
+ const student={sbd:'NOT-OVERDUE-01',name:'Not overdue',enrolledAt:'2026-11-01',
+  attendanceRecords:['2026-11-03','2026-11-10','2026-12-03','2026-12-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:date.startsWith('2026-11')?'Tháng 11/2026':'Tháng 12/2026'})),
+  fees:{
+   'Tháng 11/2026':{amount:50000,status:'Chưa đóng',paidAmount:0,calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:1,tuition:50000,amount:50000,sources:[]}},
+   'Tháng 12/2026':{amount:100000,status:'Chưa đóng',paidAmount:0,calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:true,sessions:2,tuition:100000,amount:100000,sources:[]}}
+  }
+ };
+ d.classes=[{id:'a',name:'9A3',tuitionRate:0,students:[student]},{id:'b',name:'11A2',tuitionRate:0,students:[]}];
+ restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(student.fees['Tháng 11/2026'].amount,100000);
+ assert.equal(student.fees['Tháng 11/2026'].status,'Chưa đóng');
+ assert.equal(student.fees['Tháng 12/2026'].calculation.arrears,0);
+ assert.equal(student.fees['Tháng 12/2026'].amount,100000);
+ assert.deepEqual(student.fees['Tháng 12/2026'].calculation.sources,[]);
+ assert.equal(student.fees['Tháng 11/2026'].transferredTo,undefined);
+});
+
+test('November overdue debt carries to December once after subtracting November receipts',()=>{
+ const d=emptyState('admin-test-123456');
+ const student={sbd:'OVERDUE-01',name:'Overdue',enrolledAt:'2026-11-01',
+  attendanceRecords:['2026-11-03','2026-11-10','2026-12-03','2026-12-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:date.startsWith('2026-11')?'Tháng 11/2026':'Tháng 12/2026'})),
+  fees:{
+   'Tháng 11/2026':{amount:50000,status:'Quá hạn',paidAmount:25000,paymentDate:'2026-11-20',paymentNote:'Đợt 1',calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:1,tuition:50000,amount:50000,sources:[]}},
+   'Tháng 12/2026':{amount:100000,status:'Chưa đóng',paidAmount:0,calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:true,sessions:2,tuition:100000,amount:100000,sources:[]}}
+  }
+ };
+ d.classes=[{id:'a',name:'9A3',tuitionRate:0,students:[student]},{id:'b',name:'11A2',tuitionRate:0,students:[]}];
+ restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(student.fees['Tháng 11/2026'].amount,100000);
+ assert.equal(student.fees['Tháng 11/2026'].paidAmount,25000);
+ assert.equal(student.fees['Tháng 11/2026'].status,'Quá hạn');
+ assert.equal(student.fees['Tháng 12/2026'].calculation.arrears,75000);
+ assert.equal(student.fees['Tháng 12/2026'].amount,175000);
+ assert.equal(student.fees['Tháng 11/2026'].transferredTo,'Tháng 12/2026');
+ assert.deepEqual(student.fees['Tháng 12/2026'].calculation.sources,[{month:'Tháng 11/2026',amount:75000}]);
+});
