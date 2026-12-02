@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {resetTuitionDefaults,restoreTuitionDefaults,syncTuitionAttendance,tuitionResetUndo} from '../tuition-maintenance.mjs';import {setTuition,setPayment,recalculateTuition,sessionsInMonth} from '../tuition.mjs';import {emptyState,recalculateSelectedTuition,createPortalServer} from '../portal-server.mjs';
+import {resetTuitionDefaults,restoreTuitionDefaults,syncTuitionAttendance,tuitionResetUndo} from '../tuition-maintenance.mjs';import {setTuition,setPayment,recalculateTuition,sessionsInMonth} from '../tuition.mjs';import {emptyState,recalculateSelectedTuition,createPortalServer,restoreClassAttendanceBillingMonths} from '../portal-server.mjs';
 const month='Tháng 10/2026',admin={role:'admin',username:'admin'};
 function fixture(){const d=emptyState('admin-test-123456');d.classes=[{id:'a',name:'8A',tuitionRate:100000,students:[{sbd:'1',name:'An',attendanceRecords:[{date:'2026-10-01',status:'Có mặt',recordedBy:'teacher',recordedRole:'teacher'}],fees:{}},{sbd:'2',name:'Bình',attendanceRecords:[],fees:{}}]}];for(const s of d.classes[0].students)setTuition(s,month,{rate:100000,photo:20000});setPayment(d.classes[0].students[1],month,10000,'partial');return d;}
 const payload=d=>({month,expectedRevision:d._revision,students:[{classId:'a',sbd:'1'},{classId:'a',sbd:'2'}]});
@@ -11,3 +11,34 @@ test('undo rejects edited money atomically and backups stay private',()=>{const 
 test('hosted reset/restore protect data, conceal private snapshots and export styled workbook',async()=>{let d=fixture();const store={read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}};const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port,call=(path,data,cookie)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(data)});try{assert.equal((await call('/api/tuition/defaults',payload(d))).status,401);const login=await call('/api/login',{role:'admin',username:'admin',password:'admin-test-123456'}),cookie=login.headers.get('set-cookie').split(';')[0];const before=structuredClone(d.classes[0].students[0].fees);const reset=await call('/api/tuition/defaults',payload(d),cookie);assert.equal(reset.status,200);const body=await reset.json();assert.equal(body.summary.updated,1);assert.equal(body.view._tuitionResets,undefined);assert.equal(body.view.tuitionResetUndo.length,1);const restore=await call('/api/tuition/defaults/restore',{resetId:body.summary.resetId,expectedRevision:d._revision},cookie);assert.equal(restore.status,200);assert.deepEqual(d.classes[0].students[0].fees,before);const excel=await call('/api/reports/export',{kind:'fees',classIds:['a'],month},cookie);assert.equal(excel.status,200);assert.match(excel.headers.get('content-disposition'),/BANG_HOC_PHI_LOP_8A/);assert.equal(Buffer.from(await excel.arrayBuffer()).subarray(0,2).toString(),'PK');}finally{await new Promise(r=>server.close(r))}});
 
 test('recalculate after reset restores the saved per-student rate when class rate is missing',()=>{const d=fixture(),c=d.classes[0],s=c.students[0];delete c.tuitionRate;resetTuitionDefaults(d,admin,payload(d));s.attendanceRecords.push({date:'2026-10-02',session:'1',status:'Có mặt',recordedBy:'teacher',recordedRole:'teacher'});syncTuitionAttendance(d,admin,payload(d));const result=recalculateSelectedTuition(d,admin,payload(d));assert.equal(result.updated,1);assert.equal(s.fees[month].amount,220000);assert.equal(s.fees[month].calculation.rate,100000);assert.equal(s.fees[month].resetToDefault,undefined);});
+
+
+test('November class billing recovery backfills legacy teacher roles and ignores stale zero overrides',()=>{
+ const d=emptyState('admin-test-123456');
+ d.accounts=[{username:'legacy-teacher',role:'teacher'},{username:'legacy-admin',role:'admin'}];
+ const teacherRecord={date:'2026-11-03',session:'1',status:'Có mặt',recordedBy:'legacy-teacher',billingMonth:'Tháng 12/2026'};
+ const adminRecord={date:'2026-11-04',session:'1',status:'Có mặt',recordedBy:'legacy-admin'};
+ const unknownRecord={date:'2026-11-05',session:'1',status:'Có mặt',recordedBy:'deleted-account'};
+ const decemberRecord={date:'2026-12-02',session:'1',status:'Có mặt',recordedBy:'legacy-teacher'};
+ const student9={sbd:'9A3-01',name:'An',enrolledAt:'2026-11-01',attendanceRecords:[structuredClone(teacherRecord),structuredClone(adminRecord),structuredClone(unknownRecord),structuredClone(decemberRecord)],fees:{'Tháng 11/2026':{amount:0,status:'Chưa đóng',paidAmount:0,resetToDefault:true,billingAttendanceOverride:0}}};
+ const student11={sbd:'11A2-01',name:'Bình',enrolledAt:'2026-11-01',attendanceRecords:[{date:'2026-11-06',session:'1',status:'Có mặt',recordedBy:'legacy-teacher'}],fees:{}};
+ d.classes=[
+  {id:'class-9a3',name:'9A3',tuitionRate:100000,students:[student9]},
+  {id:'class-11a2',name:'11A2',tuitionRate:80000,students:[student11]}
+ ];
+ const beforeStatuses=[student9.attendanceRecords.map(r=>({date:r.date,status:r.status,session:r.session})),student11.attendanceRecords.map(r=>({date:r.date,status:r.status,session:r.session}))];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(result.repairedRoles,3);
+ assert.equal(result.recalculatedStudents,2);
+ assert.equal(student9.attendanceRecords[0].recordedRole,'teacher');
+ assert.equal(student9.attendanceRecords[0].billingMonth,'Tháng 11/2026');
+ assert.equal(student9.attendanceRecords[1].recordedRole,'admin');
+ assert.equal(student9.attendanceRecords[2].recordedRole,undefined);
+ assert.equal(student9.attendanceRecords[3].recordedRole,undefined);
+ assert.equal(student9.fees['Tháng 11/2026'].calculation.sessions,1);
+ assert.equal(student9.fees['Tháng 11/2026'].amount,100000);
+ assert.equal(student11.attendanceRecords[0].recordedRole,'teacher');
+ assert.equal(student11.fees['Tháng 11/2026'].calculation.sessions,1);
+ assert.equal(student11.fees['Tháng 11/2026'].amount,80000);
+ assert.deepEqual([student9.attendanceRecords.map(r=>({date:r.date,status:r.status,session:r.session})),student11.attendanceRecords.map(r=>({date:r.date,status:r.status,session:r.session}))],beforeStatuses);
+});
