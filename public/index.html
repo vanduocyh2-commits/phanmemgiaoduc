@@ -1242,7 +1242,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
             if(rawAmount==='')return toast('Nhập tổng số tiền phụ huynh đã nộp trong tháng.');
             const amount=Number(rawAmount);
             if(!Number.isFinite(amount)||amount<0||amount>1000000000000)return toast('Số tiền nộp không hợp lệ.');
-            const month=$('admin-fee-month').value,previous=JSON.parse(JSON.stringify(s.fees?.[month]||{}));
+            const month=$('admin-fee-month').value;
             button.disabled=true;button.textContent='Đang lưu…';
             try{
                 Tuition.setPayment(s,month,amount,note,dateInput?.value||localDay());
