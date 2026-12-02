@@ -425,7 +425,30 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
     studentChanged=true;
    }
    const december=student.fees?.[nextMonth];
-   if(december?.calculation?.version===2&&december.calculation.carry!==true){december.calculation={...december.calculation,carry:true};studentChanged=true;}
+   if(studentChanged&&december?.calculation?.version===2&&!december.transferredTo){
+    const decemberAmount=Math.max(0,Number(december.amount)||0);
+    const decemberCredit=Math.max(0,Number(december.creditApplied)||0);
+    const decemberPaid=received(december);
+    const decemberFullyPaid=december.status==='Đã đóng'&&decemberPaid>0
+     ||decemberAmount>0&&decemberPaid+decemberCredit>=decemberAmount&&(decemberPaid>0||decemberCredit>0);
+    if(!decemberFullyPaid){
+     const decemberOptions=tuitionOptionsFor(c,student,nextMonth,{...(december.calculation||{}),carry:true});
+     const decemberCalculation=quoteTuition(student,nextMonth,decemberOptions);
+     december.amount=decemberCalculation.amount;
+     december.calculation=decemberCalculation;
+     december.creditApplied=decemberCalculation.creditApplied||0;
+     december.creditRemaining=Math.max(0,december.creditApplied+decemberPaid-december.amount);
+     if(decemberCalculation.discountType==='waiver'&&december.amount===0&&december.paidAmount===undefined)december.paidAmount=0;
+     const decemberBalance=Math.max(0,december.amount-december.creditApplied-decemberPaid);
+     december.status=decemberBalance===0&&(decemberPaid>0||december.creditApplied>0||decemberCalculation.discountType==='waiver')
+      ?'Đã đóng'
+      :december.status==='Quá hạn'?'Quá hạn':'Chưa đóng';
+     for(const source of decemberCalculation.sources||[]){
+      const sourceFee=student.fees[source.month];
+      if(sourceFee&&(!sourceFee.transferredTo||sourceFee.transferredTo===nextMonth))sourceFee.transferredTo=nextMonth;
+     }
+    }
+   }
    if(studentChanged)changedStudents++;
   }
   return {classId:c.id,className:c.name,students:(c.students||[]).length,changedRecords,changedStudents,recalculatedStudents,needsRate,historicalRestoredStudents,historicalSessions,protectedPaidStudents,protectedTransferredStudents,carryForwardEnabled:true};
