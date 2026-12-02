@@ -91,14 +91,16 @@ test('one restore action returns November attendance for both 9A3 and 11A2 witho
  const saveFor=(classId,sbd,date)=>saveClassAttendance(d,teacher,{classId,date,session:'1',marks:[{sbd,status:'Có mặt'}]});
  for(let day=1;day<=9;day++)saveFor('c1','S1',`2026-11-${String(day).padStart(2,'0')}`);
  for(let day=10;day<=12;day++)saveFor('c2','S2',`2026-11-${String(day).padStart(2,'0')}`);
- for(const c of d.classes){const s=c.students[0];for(const row of s.attendanceRecords)row.billingMonth='Tháng 12/2026';s.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10'};setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:true});setTuition(s,'Tháng 12/2026',{rate:40000,photo:10000,carry:true});}
+ for(const c of d.classes){const s=c.students[0];for(const row of s.attendanceRecords)row.billingMonth='Tháng 12/2026';s.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10'};setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:true});setTuition(s,'Tháng 12/2026',{rate:40000,photo:10000,carry:true});if(c.id==='c1')s.attendanceRecords.push({date:'2026-10-20',session:'1',status:'Có mặt',recordedRole:'teacher',recordedBy:'teacher',billingMonth:'Tháng 10/2026',updatedAt:'2026-10-20T10:00:00.000Z'});}
  const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
  assert.deepEqual(result.classes.map(row=>row.className),['9A3','11A2']);
  assert.equal(result.changedRecords,12);assert.equal(result.changedStudents,2);
  for(const [c,expectedSessions,expectedAmount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
   const s=c.students[0];
-  assert.equal(s.attendanceRecords.every(row=>!row.billingMonth),true);
-  assert.equal(s.attendanceRecords.every(row=>row.billingMonthHistory.at(-1).from==='Tháng 12/2026'&&row.billingMonthHistory.at(-1).to==='Tháng 11/2026'),true);
+  const novemberRows=s.attendanceRecords.filter(row=>row.date.startsWith('2026-11-'));
+  assert.equal(novemberRows.every(row=>!row.billingMonth),true);
+  assert.equal(novemberRows.every(row=>row.billingMonthHistory.at(-1).from==='Tháng 12/2026'&&row.billingMonthHistory.at(-1).to==='Tháng 11/2026'),true);
+  if(c.id==='c1')assert.equal(s.attendanceRecords.find(row=>row.date==='2026-10-20').billingMonth,'Tháng 10/2026');
   assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),expectedSessions);
   assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
   assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,expectedSessions);
