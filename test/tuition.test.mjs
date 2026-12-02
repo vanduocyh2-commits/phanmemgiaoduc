@@ -32,3 +32,17 @@ test('a new tuition cycle excludes frozen old-class attendance but keeps newly r
  assert.equal(q.sessions,2);
  assert.equal(q.amount,100000);
 });
+
+test('a student enrolled in December does not inherit November class debt or credit',()=>{
+ const debt={enrolledAt:'2026-12-02',attendanceRecords:[{date:'2026-11-20',status:'Có mặt',recordedRole:'teacher'},{date:'2026-12-02',status:'Có mặt',recordedRole:'teacher'}],fees:{'Tháng 11/2026':{amount:150000,status:'Chưa đóng',paidAmount:0}}};
+ const q=quoteTuition(debt,'Tháng 12/2026',{rate:50000,photo:0});
+ assert.equal(q.sessions,1);
+ assert.equal(q.arrears,0);
+ assert.deepEqual(q.sources,[]);
+ assert.equal(q.amount,50000);
+ const credit={enrolledAt:'2026-12-02',attendanceRecords:[{date:'2026-12-02',status:'Có mặt',recordedRole:'teacher'}],fees:{'Tháng 11/2026':{amount:100000,status:'Đã đóng',paidAmount:200000,creditRemaining:100000}}};
+ const creditQuote=quoteTuition(credit,'Tháng 12/2026',{rate:50000,photo:0});
+ assert.equal(creditQuote.creditAvailable,0);
+ assert.equal(creditQuote.creditApplied,0);
+ assert.equal(creditQuote.amount,50000);
+});
