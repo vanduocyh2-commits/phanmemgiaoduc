@@ -101,6 +101,14 @@ test('November restoration recovers a closed class cycle invoice and payments fr
  assert.equal(fee.paidAmount,50000);
  assert.equal(fee.paymentNote,'Đã thu một phần');
  assert.equal(fee.status,'Chưa đóng');
+ assert.equal(result.historicalRestoredStudents,1);
+ assert.equal(result.historicalSessions,9);
+ // Re-running the same recovery must not duplicate sessions or payments.
+ const again=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(again.recalculatedStudents,1);
+ assert.equal(student.fees['Tháng 11/2026'].calculation.sessions,9);
+ assert.equal(student.fees['Tháng 11/2026'].amount,370000);
+ assert.equal(student.fees['Tháng 11/2026'].paidAmount,50000);
 });
 
 test('November restoration does not charge December entrants for a closed previous-class attendance cycle',()=>{
