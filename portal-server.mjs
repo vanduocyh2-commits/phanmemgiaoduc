@@ -760,16 +760,19 @@ if(req.method==='GET'&&p==='/teacher-scope.mjs'){res.writeHead(200,{'Content-Typ
   const transferTargets={};for(const row of rows){if(row.transferredTo)transferTargets[row.transferredTo]=(transferTargets[row.transferredTo]||0)+1;}
   return {students:rows.length,invoiceAmount:total('amount'),actuallyPaid:total('paid'),creditApplied:total('credit'),remainingBalance:total('balance'),studentsWithOutstanding:rows.filter(row=>row.balance>0).length,studentsWithPositiveInvoice:rows.filter(row=>row.amount>0).length,studentsWithNovemberSource:rows.filter(row=>row.novemberSourceAmount>0).length,novemberSourceAmount:total('novemberSourceAmount'),studentsTransferredToDecember:rows.filter(row=>row.transferredTo===decemberMonth).length,transferTargets,statuses};
  };
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const validAuditDueDate=date=>typeof date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date;
  const classes=(d.classes||[]).map(c=>{
   const rows=(c.students||[]).map(student=>{
    const nov=student.fees?.[novemberMonth]||{},dec=student.fees?.[decemberMonth]||{};
-   const amount=Math.max(0,Number(nov.amount)||0),paid=received(nov),credit=Math.max(0,Number(nov.creditApplied)||0);
+   const amount=Math.max(0,Number(nov.amount)||0),paid=received(nov),credit=Math.max(0,Number(nov.creditApplied)||0),balance=Math.max(0,amount-paid-credit);
+   const dueDate=nov.reminder?.dueDate||'';
+   const overdue=balance>0&&(validAuditDueDate(dueDate)?dueDate<today:nov.status==='Quá hạn');
    const decemberAmount=Math.max(0,Number(dec.amount)||0),decemberPaid=received(dec),decemberCredit=Math.max(0,Number(dec.creditApplied)||0);
    const novemberSourceAmount=(Array.isArray(dec.calculation?.sources)?dec.calculation.sources:[]).filter(source=>source.month===novemberMonth).reduce((n,source)=>n+Math.max(0,Number(source.amount)||0),0);
    return {
-    amount,paid,credit,balance:Math.max(0,amount-paid-credit),status:nov.status||'Chưa có hóa đơn',
-    transferredTo:typeof nov.transferredTo==='string'?nov.transferredTo:'',
-    decemberSourceAmount:0,
+    amount,paid,credit,balance,status:nov.status||'Chưa có hóa đơn',dueDate:validAuditDueDate(dueDate)?dueDate:'',
+    overdue,transferredTo:typeof nov.transferredTo==='string'?nov.transferredTo:'',
     decemberAmount,decemberPaid,decemberCredit,decemberBalance:Math.max(0,decemberAmount-decemberPaid-decemberCredit),
     decemberStatus:dec.status||'Chưa có hóa đơn',novemberSourceAmount
    };
@@ -777,6 +780,15 @@ if(req.method==='GET'&&p==='/teacher-scope.mjs'){res.writeHead(200,{'Content-Typ
   const novRows=rows.map(row=>({amount:row.amount,paid:row.paid,credit:row.credit,balance:row.balance,status:row.status,transferredTo:row.transferredTo,novemberSourceAmount:0}));
   const decRows=rows.map(row=>({amount:row.decemberAmount,paid:row.decemberPaid,credit:row.decemberCredit,balance:row.decemberBalance,status:row.decemberStatus,transferredTo:'',novemberSourceAmount:row.novemberSourceAmount}));
   const november=summarize(novRows),december=summarize(decRows);
+  const transferred=rows.filter(row=>row.transferredTo===decemberMonth);
+  const dateCounts={};for(const row of transferred){const key=row.dueDate||'Không có hạn nộp hợp lệ';dateCounts[key]=(dateCounts[key]||0)+1;}
+  november.overdueStudents=rows.filter(row=>row.overdue).length;
+  november.notOverdueStudents=rows.filter(row=>row.balance>0&&!row.overdue).length;
+  november.transferredToDecember=transferred.length;
+  november.transferredAndOverdue=transferred.filter(row=>row.overdue).length;
+  november.transferredButNotOverdue=transferred.filter(row=>!row.overdue).length;
+  november.transferredDueDateCounts=dateCounts;
+  november.overdueButNotTransferred=rows.filter(row=>row.overdue&&row.transferredTo!==decemberMonth).length;
   november.rawAttendanceSessions=(c.students||[]).reduce((n,student)=>n+rawSessionsInMonth(student,novemberMonth),0);
   december.rawAttendanceSessions=(c.students||[]).reduce((n,student)=>n+rawSessionsInMonth(student,decemberMonth),0);
   return {className:c.name,studentCount:(c.students||[]).length,november,december};
