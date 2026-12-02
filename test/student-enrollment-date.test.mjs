@@ -12,13 +12,13 @@ const marks=[
  {date:'2026-10-11',session:'1',status:'Vắng',makeup:true,recordedRole:'teacher'}
 ];
 
-test('a student is billed only for teacher-marked sessions on or after enrollment, once per day',()=>{
+test('a student is billed only for teacher-marked sessions on or after enrollment, once per date-session',()=>{
  const student={enrolledAt:'2026-10-10',attendanceRecords:structuredClone(marks)};
- assert.equal(rawSessionsInMonth(student,'Tháng 10/2026'),2,'multiple sessions on the same date count as one tuition buổi');
+ assert.equal(rawSessionsInMonth(student,'Tháng 10/2026'),3,'each class session after enrollment is billed');
  const quote=quoteTuition(student,'Tháng 10/2026',{rate:50000,photo:0,carry:false});
- assert.equal(quote.sessions,2);
- assert.equal(quote.tuition,100000);
- assert.equal(rawSessionsInMonth({attendanceRecords:structuredClone(marks)},'Tháng 10/2026'),3,'legacy records retain the full-month history, once per date');
+ assert.equal(quote.sessions,3);
+ assert.equal(quote.tuition,150000);
+ assert.equal(rawSessionsInMonth({attendanceRecords:structuredClone(marks)},'Tháng 10/2026'),4,'legacy records retain all class sessions in the full-month history');
 });
 
 test('admin class updates stamp new students on entry and never allow changing an existing enrollment date',()=>{

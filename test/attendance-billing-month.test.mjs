@@ -79,11 +79,11 @@ test('class billing restoration resets assigned months to attendance dates and p
  assert.equal(result.changedRecords,2);assert.equal(result.changedStudents,1);
  assert.equal(s.attendanceRecords.every(r=>r.billingMonth==='Tháng 11/2026'),true);
  assert.equal(s.attendanceRecords.every(r=>r.billingMonthHistory?.[0]?.to==='Tháng 11/2026'),true);
- assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),1);assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
+ assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),2);assert.equal(rawSessionsInMonth(s,'Tháng 12/2026'),0);
  assert.equal(s.fees['Tháng 11/2026'].paidAmount,200000);assert.equal(s.fees['Tháng 11/2026'].paymentDate,'2026-11-05');assert.equal(s.fees['Tháng 11/2026'].paymentNote,'Tiền mặt');
 });
-test('bulk billing restoration is restricted to the two confirmed affected classes',()=>{
- const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A3 và 11A2/);
+test('bulk billing restoration only permits the three affected classes',()=>{
+ const d=fixture();assert.throws(()=>restoreClassAttendanceBillingMonths(d,admin,{classId:'c1'}),/chỉ áp dụng cho lớp 9A2, 9A3 và 11A2/);
 });
 test('one restore action restores November billing and carries only its unpaid balance into December',()=>{
  const d=fixture(),base=d.classes[0];base.name='9A3';base.tuitionRate=40000;base.tuitionPhoto=10000;
