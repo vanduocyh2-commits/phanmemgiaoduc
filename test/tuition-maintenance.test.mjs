@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {resetTuitionDefaults,restoreTuitionDefaults,syncTuitionAttendance,tuitionResetUndo} from '../tuition-maintenance.mjs';import {setTuition,setPayment,recalculateTuition,sessionsInMonth} from '../tuition.mjs';import {emptyState,recalculateSelectedTuition,createPortalServer,restoreClassAttendanceBillingMonths,runNovemberTuitionRecovery} from '../portal-server.mjs';
+import {resetTuitionDefaults,restoreTuitionDefaults,syncTuitionAttendance,tuitionResetUndo} from '../tuition-maintenance.mjs';import {setTuition,setPayment,recalculateTuition,sessionsInMonth} from '../tuition.mjs';import {emptyState,recalculateSelectedTuition,createPortalServer,restoreClassAttendanceBillingMonths,restoreNovemberTuitionOnce} from '../portal-server.mjs';
 const month='Tháng 10/2026',admin={role:'admin',username:'admin'};
 function fixture(){const d=emptyState('admin-test-123456');d.classes=[{id:'a',name:'8A',tuitionRate:100000,students:[{sbd:'1',name:'An',attendanceRecords:[{date:'2026-10-01',status:'Có mặt',recordedBy:'teacher',recordedRole:'teacher'}],fees:{}},{sbd:'2',name:'Bình',attendanceRecords:[],fees:{}}]}];for(const s of d.classes[0].students)setTuition(s,month,{rate:100000,photo:20000});setPayment(d.classes[0].students[1],month,10000,'partial');return d;}
 const payload=d=>({month,expectedRevision:d._revision,students:[{classId:'a',sbd:'1'},{classId:'a',sbd:'2'}]});
@@ -121,16 +121,19 @@ test('November restoration does not charge December entrants for a closed previo
 });
 
 
-test('one-time November recovery runner applies both affected classes and closes its store',async()=>{
+test('November recovery runs once during store initialization and records a private marker',async()=>{
  const d=emptyState('admin-test-123456');
  d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
- let closed=false;
+ let mutations=0;
  const fakeStore={
-  mutate:async fn=>fn(d),
-  close:async()=>{closed=true;}
+  read:async()=>structuredClone(d),
+  mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}
  };
- const summary=await runNovemberTuitionRecovery({env:{},initializeStore:async()=>fakeStore});
+ const summary=await restoreNovemberTuitionOnce(fakeStore);
  assert.equal(summary.classes.length,2);
  assert.deepEqual(summary.classes.map(row=>row.className),['9A3','11A2']);
- assert.equal(closed,true);
+ assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycle);
+ assert.equal(mutations,1);
+ assert.equal(await restoreNovemberTuitionOnce(fakeStore),null);
+ assert.equal(mutations,1);
 });
