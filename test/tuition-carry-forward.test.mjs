@@ -45,8 +45,10 @@ test('late payment recorded in the original month reduces the next month arrears
  setPayment(s,'Tháng 11/2026',300000);
  setTuition(s,'Tháng 12/2026',{rate:100000,carry:true});
  assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,200000);
+ setPayment(s,'Tháng 12/2026',200000,'Thu nợ tháng 11');
  setPayment(s,'Tháng 11/2026',400000,'Bổ sung thu tháng 11');
  assert.equal(outstanding(s.fees['Tháng 11/2026']),100000);
  assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,100000);
- assert.equal(outstanding(s.fees['Tháng 12/2026']),100000);
+ assert.equal(outstanding(s.fees['Tháng 12/2026']),0);
+ assert.equal(s.fees['Tháng 12/2026'].creditRemaining,100000);
 });
