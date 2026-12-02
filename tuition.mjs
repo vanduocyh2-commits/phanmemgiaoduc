@@ -5,7 +5,7 @@ const vietnamToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Mi
 // A configured due date is authoritative: a stale/manual "Quá hạn" status
 // must not move debt before that date has passed. Without a valid due date,
 // an explicit admin-set "Quá hạn" status remains the manual override.
-function tuitionIsOverdue(record,day=vietnamToday()){
+export function tuitionIsOverdue(record,day=vietnamToday()){
  if(outstanding(record)<=0)return false;
  const dueDate=record?.reminder?.dueDate;
  if(validDueDate(dueDate))return dueDate<day;
