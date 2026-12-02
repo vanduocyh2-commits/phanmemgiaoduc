@@ -365,6 +365,7 @@ test('V2 recovery runs once even when the earlier V1 completion marker already e
  const summary=await restoreNovemberTuitionOnce(store);
  assert.equal(summary.classes.length,2);
  assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleV2.version,2);
+ assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleV3.version,3);
  assert.equal(mutations,1);
  assert.equal(await restoreNovemberTuitionOnce(store),null);
  assert.equal(mutations,1);
