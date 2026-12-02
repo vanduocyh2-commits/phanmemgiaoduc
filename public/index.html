@@ -339,6 +339,31 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
 .fee-unified-table .fee-status-stack select{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;float:none!important}
 .fee-unified-table .fee-status-stack small,.fee-unified-table .fee-status-stack .fee-waiver-note{display:block!important;position:static!important;float:none!important;clear:both!important;width:100%!important;margin:0!important;padding:0!important;line-height:1.4!important;white-space:normal!important;overflow-wrap:anywhere!important}
 </style>
+<style id="tuition-table-final-no-overlap-fix">
+/* Keep each tuition field inside its own column; the table scrolls instead of overlaying text. */
+#finance-table-scroll{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:visible!important;position:relative!important}
+#finance-table-scroll table.fee-unified-table{display:table!important;width:1140px!important;min-width:1140px!important;max-width:none!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important}
+.fee-unified-table th,.fee-unified-table td{box-sizing:border-box!important;position:static!important;vertical-align:middle!important;white-space:normal!important;overflow:visible!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.4!important}
+.fee-unified-table th:nth-child(1),.fee-unified-table td:nth-child(1){width:48px!important;min-width:48px!important;max-width:48px!important;text-align:center!important}
+.fee-unified-table th:nth-child(2),.fee-unified-table td:nth-child(2){width:220px!important;min-width:220px!important;max-width:220px!important}
+.fee-unified-table th:nth-child(3),.fee-unified-table td:nth-child(3){width:70px!important;min-width:70px!important;max-width:70px!important;text-align:center!important}
+.fee-unified-table th:nth-child(4),.fee-unified-table td:nth-child(4){width:160px!important;min-width:160px!important;max-width:160px!important;text-align:center!important}
+.fee-unified-table th:nth-child(5),.fee-unified-table td:nth-child(5){width:160px!important;min-width:160px!important;max-width:160px!important}
+.fee-unified-table th:nth-child(6),.fee-unified-table td:nth-child(6){width:290px!important;min-width:290px!important;max-width:290px!important}
+.fee-unified-table th:nth-child(7),.fee-unified-table td:nth-child(7){width:192px!important;min-width:192px!important;max-width:192px!important}
+.fee-unified-table td:nth-child(2) .fee-student-titleline{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;min-width:0!important;white-space:normal!important}
+.fee-unified-table td:nth-child(2) .fee-student-name{white-space:normal!important;overflow-wrap:anywhere!important}
+.fee-unified-table td:nth-child(4) details,.fee-unified-table td:nth-child(7) details{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+.fee-unified-table td:nth-child(4) .fee-payment-summary,.fee-unified-table td:nth-child(7) .fee-view-all-summary{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important}
+.fee-unified-table td:nth-child(4) .fee-row-fields,.fee-unified-table td:nth-child(7) .fee-row-fields{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important}
+.fee-unified-table .fee-row-fields label,.fee-unified-table .fee-row-fields button{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important}
+.fee-unified-table .fee-row-fields .ts-input{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important}
+.fee-unified-table td.fee-status-cell{height:auto!important;min-height:54px!important;white-space:normal!important}
+.fee-unified-table .fee-status-stack{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important}
+.fee-unified-table .fee-status-stack select{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;white-space:normal!important}
+.fee-unified-table .fee-status-stack small,.fee-unified-table .fee-status-stack .fee-waiver-note{display:block!important;position:static!important;float:none!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;line-height:1.4!important;white-space:normal!important;overflow-wrap:anywhere!important}
+.fee-unified-table td:nth-child(6)>b,.fee-unified-table td:nth-child(6)>small{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased flex flex-col min-h-screen selection:bg-indigo-600 selection:text-white">
 
