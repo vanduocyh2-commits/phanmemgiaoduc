@@ -164,7 +164,7 @@ test('health endpoint reports only aggregated November recovery status',async()=
   restoredAt:'2026-12-02T13:00:00.000Z',
   classes:[{classId:'private-a',className:'9A3',recalculatedStudents:12,historicalRestoredStudents:5,historicalSessions:45},{classId:'private-b',className:'11A2',recalculatedStudents:8,historicalRestoredStudents:3,historicalSessions:18}]
  }};
- const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d)}});
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
@@ -210,4 +210,27 @@ test('November recovery records the exact safe reason when the required class na
  await assert.rejects(()=>restoreNovemberTuitionOnce(store),/11A2/);
  assert.match(d._tuitionRecoveryMigrations.november2026ClosedCycleError.message,/11A2/);
  assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycle,undefined);
+});
+
+
+test('first ready health check triggers November recovery once through the portal store',async()=>{
+ let d=emptyState('admin-test-123456'),mutations=0;
+ d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
+ const store={
+  ready:()=>true,
+  read:async()=>structuredClone(d),
+  mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}
+ };
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  const url='http://127.0.0.1:'+server.address().port+'/api/health';
+  const first=await (await fetch(url)).json();
+  assert.equal(first.tuitionRecovery.completed,true);
+  assert.equal(first.tuitionRecovery.attempted,true);
+  assert.equal(mutations,1);
+  const second=await (await fetch(url)).json();
+  assert.equal(second.tuitionRecovery.completed,true);
+  assert.equal(mutations,1);
+ }finally{await new Promise(resolve=>server.close(resolve));}
 });
