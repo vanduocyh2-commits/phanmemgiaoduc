@@ -6216,20 +6216,44 @@ function createWordDocx(html, options={}) {
         // Markdown blank lines become empty paragraphs in HTML. Do not export
         // those spacer paragraphs: they create huge vertical gaps in Word.
         const lessonCellBlock=node=>{
-          if(node.nodeType===3) return String(node.nodeValue||'').trim()?block(node,{compact:true}):'';
-          if(node.nodeType!==1) return '';
+          if(node.nodeType!==1)return '';
           const tag=local(node);
-          // Markdown line breaks are inline separators, not standalone Word paragraphs.
-          // Exporting a <br> through block() creates an empty paragraph and large vertical gaps.
-          if(tag==='br'||tag==='wbr')return '';
-          // Ignore empty/invisible spacer nodes (including zero-width characters) while
-          // preserving genuine formula-only and image-only content.
           const visibleText=String(node.textContent||'').replace(/[\\s\\u200B-\\u200D\\uFEFF\\u00A0]/g,'');
           if(!visibleText&&!node.querySelector?.('math,img'))return '';
-          if(tag==='div')return children(node).map(lessonCellBlock).join('');
+          if(tag==='div')return lessonCellSequence(children(node));
           return block(node,{compact:true});
         };
-        cellBody=children(cell).map(lessonCellBlock).join('');
+        // Merge adjacent inline fragments into one compact paragraph. In particular,
+        // Markdown <br> nodes stay as Word line-break runs instead of becoming empty
+        // standalone paragraphs between text and MathML fragments.
+        const lessonCellSequence=nodes=>{
+          let out='',inlineNodes=[];
+          const flushInline=()=>{
+            if(!inlineNodes.length)return;
+            const runs=inlineNodes.map(node=>inline(node)).join('');
+            if(runs)out+=wordParagraph(runs,{before:0,after:0,line:240,lineRule:'auto'});
+            inlineNodes=[];
+          };
+          const blockTags=new Set(['p','div','ul','ol','li','table','hr','section','article','h1','h2','h3','h4','h5','h6','blockquote']);
+          for(const node of nodes){
+            if(node.nodeType===3){
+              if(String(node.nodeValue||'').replace(/[\\s\\u200B-\\u200D\\uFEFF\\u00A0]/g,''))inlineNodes.push(node);
+              continue;
+            }
+            if(node.nodeType!==1)continue;
+            const tag=local(node);
+            if(blockTags.has(tag)){
+              flushInline();
+              out+=lessonCellBlock(node);
+            }else{
+              const visibleText=String(node.textContent||'').replace(/[\\s\\u200B-\\u200D\\uFEFF\\u00A0]/g,'');
+              if(visibleText||node.querySelector?.('math,img')||tag==='br')inlineNodes.push(node);
+            }
+          }
+          flushInline();
+          return out;
+        };
+        cellBody=lessonCellSequence(children(cell));
       } else cellBody=blockChildren(cell);
       if(!cellBody)cellBody=wordParagraph(inline(cell),isLessonPlan?{before:0,after:0,line:240,lineRule:'auto'}:{});
       // Keep each statement row intact, and chain the rows of a True/False
