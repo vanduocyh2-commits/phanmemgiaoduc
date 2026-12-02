@@ -17,7 +17,7 @@ test('a student is billed only for teacher-marked sessions on or after enrollmen
  assert.equal(rawSessionsInMonth(student,'Tháng 10/2026'),2,'multiple sessions on the same date count as one tuition buổi');
  const quote=quoteTuition(student,'Tháng 10/2026',{rate:50000,photo:0,carry:false});
  assert.equal(quote.sessions,2);
- assert.equal(quote.tuition,150000);
+ assert.equal(quote.tuition,100000);
  assert.equal(rawSessionsInMonth({attendanceRecords:structuredClone(marks)},'Tháng 10/2026'),3,'legacy records retain the full-month history, once per date');
 });
 
