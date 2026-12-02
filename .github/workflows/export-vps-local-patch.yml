@@ -1,22 +1,46 @@
-name: Export VPS local patch (read only)
+name: Check and reconcile VPS local patch (temporary workspace only)
 
 on:
   push:
     branches: [main]
+    paths:
+      - .github/workflows/export-vps-local-patch.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: export-vps-local-patch
+  group: vps-patch-reconciliation
   cancel-in-progress: false
 
 jobs:
-  inspect:
+  reconcile:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: portal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d portal_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/portal_test
     steps:
-      - name: Read authorized deploy helper scripts without executing them
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Retrieve exact VPS patch and its three base blobs
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -28,4 +52,87 @@ jobs:
           chmod 600 "$HOME/.ssh/vps_export_key"
           ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
           chmod 600 "$HOME/.ssh/known_hosts"
-          ssh -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22 "$VPS_USER@$VPS_HOST" 'echo "=== DEPLOY USER ==="; id; for f in /usr/local/sbin/phanmemgiaoduc-source-deploy /usr/local/sbin/phanmemgiaoduc-deploy /opt/phanmemgiaoduc/ops/phanmemgiaoduc-deploy.sh; do echo "=== FILE $f ==="; ls -l "$f" 2>&1 || true; sed -n "1,240p" "$f" 2>&1 || true; done; echo "=== SUDO RULES ==="; sudo -n -l 2>&1 || true'
+          SSH=(ssh -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22 "$VPS_USER@$VPS_HOST")
+          scp -q -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -P 22 "$VPS_USER@$VPS_HOST:/opt/phanmemgiaoduc-backups/vps-local-20261202.patch" "$RUNNER_TEMP/vps-local-20261202.patch"
+          for spec in "portal-server.mjs:1f7a5c0" "public-index.html:8b3dccd" "teacher-tools.mjs:c3f47c7"; do
+            name="${spec%%:*}"
+            oid="${spec##*:}"
+            "${SSH[@]}" "git -C /opt/phanmemgiaoduc cat-file blob $oid" > "$RUNNER_TEMP/$name.base"
+            actual="$(git hash-object -w "$RUNNER_TEMP/$name.base")"
+            case "$actual" in
+              "$oid"*) echo "BASE_BLOB_OK $name $actual" ;;
+              *) echo "BASE_BLOB_MISMATCH $name expected $oid got $actual" >&2; exit 1 ;;
+            esac
+          done
+          test -s "$RUNNER_TEMP/vps-local-20261202.patch"
+          sha256sum "$RUNNER_TEMP/vps-local-20261202.patch"
+      - name: Three-way apply patch in isolated GitHub runner checkout
+        id: merge
+        run: |
+          set -u
+          PATCH="$RUNNER_TEMP/vps-local-20261202.patch"
+          mkdir -p "$RUNNER_TEMP/reconciliation"
+          set +e
+          git apply --3way "$PATCH"
+          APPLY_RC=$?
+          set -e
+          git status --short
+          git ls-files -u > "$RUNNER_TEMP/reconciliation/unmerged-files.txt"
+          git diff --binary > "$RUNNER_TEMP/reconciliation/merged-or-conflict.diff"
+          git diff --cc > "$RUNNER_TEMP/reconciliation/conflict-markers.diff" || true
+          git diff --stat
+          if [ "$APPLY_RC" -ne 0 ] || [ -s "$RUNNER_TEMP/reconciliation/unmerged-files.txt" ]; then
+            echo "MERGE_RESULT=CONFLICT" | tee "$RUNNER_TEMP/reconciliation/status.txt"
+            cat "$RUNNER_TEMP/reconciliation/unmerged-files.txt"
+            exit 0
+          fi
+          git diff --check
+          echo "MERGE_RESULT=CLEAN" | tee "$RUNNER_TEMP/reconciliation/status.txt"
+      - name: Run application checks against the merged working tree
+        if: steps.merge.outcome == 'success'
+        run: |
+          set -euo pipefail
+          if grep -q 'MERGE_RESULT=CONFLICT' "$RUNNER_TEMP/reconciliation/status.txt"; then
+            echo "Skipping tests because the patch has merge conflicts."
+            exit 0
+          fi
+          npm install --omit=dev
+          node --check server.mjs
+          node --check portal-server.mjs
+          node --check tuition.mjs
+          node --check public/student-visual-math-editor.js
+          node --check public/geometry-studio.mjs
+          node --check public/ai-math-lessons-copy-ui.mjs
+          node --check public/word-docx-export.mjs
+          node --check supabase-store.mjs
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('public/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script>', html, re.I)
+          count = 0
+          for attrs, script in scripts:
+              if re.search(r'\bsrc\s*=', attrs, re.I):
+                  continue
+              suffix = 'mjs' if re.search(r'\btype\s*=\s*["\']module["\']', attrs, re.I) else 'js'
+              count += 1
+              Path(f'/tmp/portal-inline-{count}.{suffix}').write_text(script, encoding='utf-8')
+          if not count:
+              raise SystemExit('No inline scripts found')
+          print(f'Extracted {count} inline script(s)')
+          PY
+          for file in /tmp/portal-inline-*.js /tmp/portal-inline-*.mjs; do node --check "$file"; done
+          npm test
+          echo "MERGED_PATCH_TESTS_SUCCESS" >> "$RUNNER_TEMP/reconciliation/status.txt"
+      - name: Upload merge report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vps-patch-reconciliation-report
+          path: |
+            ${{ runner.temp }}/reconciliation/
+            ${{ runner.temp }}/portal-server.mjs.base
+            ${{ runner.temp }}/public-index.html.base
+            ${{ runner.temp }}/teacher-tools.mjs.base
+          if-no-files-found: warn
+          retention-days: 2
