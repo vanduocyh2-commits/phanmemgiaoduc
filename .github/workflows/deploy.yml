@@ -57,4 +57,11 @@ jobs:
             grep -Fq "restoreBothAffectedClasses:true" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Tính lại học phí T11" /tmp/phanmemgiaoduc-index-check.html
             rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html
-            echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
+            echo "=== Verify live tuition history editor asset ==="
+            curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:3000/admin-tuition-history-ui.mjs?v=20261202-enrollment-date-v2" -o /tmp/admin-tuition-history-ui-check.mjs
+            grep -Fq "Sửa ngày nhập học" /tmp/admin-tuition-history-ui-check.mjs
+            grep -Fq "edit-enrollment-date" /tmp/admin-tuition-history-ui-check.mjs
+            grep -Fq "/api/tuition/update-enrollment-date" /tmp/admin-tuition-history-ui-check.mjs
+            rm -f /tmp/admin-tuition-history-ui-check.mjs
+            echo "TUITION_HISTORY_ENROLLMENT_DATE_UI_SUCCESS"
+                        echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
