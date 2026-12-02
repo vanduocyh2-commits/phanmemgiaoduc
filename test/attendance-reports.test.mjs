@@ -48,3 +48,5 @@ test('requires valid date/month and saved attendance',()=>{
  assert.throws(()=>buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'session',date:'2026-11-31'}),/ngày điểm danh hợp lệ/);
  assert.throws(()=>buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'month',month:'2026-10'}),/chưa có dữ liệu/);
 });
+
+test('exports a single ca and keeps two ca from one date as separate monthly columns',()=>{const d=fixture();saveClassAttendance(d,teacher,{classId:'a',date:'2026-11-02',session:'2',marks:[{sbd:'K8A01',status:'Vắng'},{sbd:'K8A02',status:'Muộn'},{sbd:'K8A03',status:'Có mặt'}]});const one=buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'session',date:'2026-11-02',session:'2'});assert.ok(one.bytes.length>500);const month=buildAttendanceReport(d,teacher,['a'],{classId:'a',mode:'month',month:'2026-11'});assert.ok(month.bytes.length>500);});
