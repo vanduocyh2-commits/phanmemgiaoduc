@@ -453,6 +453,7 @@ export function reviewStudentTransfer(d,m,{requestId,action,password='',carryDeb
 }
 export function transferCenterStudent(d,m,{classId,sbd,targetClassId,name,password='',expectedRevision,newSbd,carryDebt=false}={},secret){
  if(m?.role!=='admin')throw Error('Chỉ quản trị được chuyển lớp học sinh.');
+ if(typeof carryDebt!=='boolean')throw Error('Lựa chọn cộng nợ không hợp lệ.');
  if(expectedRevision!==d._revision)throw Error('Dữ liệu vừa thay đổi. Tải lại trước khi chuyển lớp.');
  const source=d.classes.find(c=>c.id===classId),target=d.classes.find(c=>c.id===targetClassId),pupil=source?.students.find(s=>s.sbd===sbd);
  if(!pupil||!target)throw Error('Chọn đúng học sinh và lớp chuyển đến.');
