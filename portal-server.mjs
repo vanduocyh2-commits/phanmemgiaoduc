@@ -288,7 +288,7 @@ export function studentTuitionHistory(d,m,{classId,sbd}={}){
  const history=attendanceHistory(d,m,[classId],{classId}),numberBySession=new Map(history.sessions.map(row=>[row.date+'|'+String(row.session||'1'),row.lessonNo]));
  const attendanceBySession=new Map();for(const row of s.attendanceRecords||[])if(row.recordedRole==='teacher'||row.recordedBy&&(d.accounts||[]).some(a=>a.username===row.recordedBy&&a.role==='teacher')){const key=row.date+'|'+String(row.session||'1'),old=attendanceBySession.get(key);if(!old||String(row.updatedAt||'')>=String(old.updatedAt||''))attendanceBySession.set(key,row);}const attendance=[...attendanceBySession.values()].map(row=>({...row,session:String(row.session||'1'),lessonNo:numberBySession.get(row.date+'|'+String(row.session||'1'))||null,effectiveMonth:effectiveAttendanceMonth(row),billable:['Có mặt','Muộn'].includes(row.status)||row.status==='Vắng'&&row.makeup===true})).sort((a,b)=>a.date.localeCompare(b.date)||String(a.session||'1').localeCompare(String(b.session||'1')));
  const fees=Object.entries(s.fees||{}).filter(([month])=>{try{monthIndex(month);return true}catch{return false}}).sort(([a],[b])=>monthIndex(a)-monthIndex(b)).map(([month,record])=>({month,...clone(record)}));
- return {classId:c.id,className:c.name,student:{name:s.name,sbd:s.sbd,enrolledAt:s.enrolledAt||''},fees,attendance};
+ return {classId:c.id,className:c.name,revision:d._revision||0,student:{name:s.name,sbd:s.sbd,enrolledAt:s.enrolledAt||''},fees,attendance};
 }
 export function updateStudentEnrollmentDate(d,m,{classId,sbd,enrolledAt,expectedRevision}={}){
  if(m?.role!=='admin')throw Error('Chỉ quản trị được sửa ngày nhập học.');
