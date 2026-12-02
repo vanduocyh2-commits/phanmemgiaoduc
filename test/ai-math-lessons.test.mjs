@@ -49,15 +49,17 @@ test('AI lesson UI is embedded in the portal and served without a separate file 
  assert.match(server,/Chỉ sao chép câu lệnh/);
 });
 
-test('production deploy uses the guarded repository deploy script and verifies live browser modules',async()=>{
+test('production deploy uses the authorized VPS source helper and verifies the live tuition recovery UI',async()=>{
  const workflow=await readFile(new URL('../.github/workflows/deploy.yml',import.meta.url),'utf8');
- assert.match(workflow,/sudo -n \/usr\/bin\/bash \/opt\/phanmemgiaoduc\/ops\/phanmemgiaoduc-deploy\.sh/);
+ const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
+ assert.match(workflow,/sudo -n \/usr\/local\/sbin\/phanmemgiaoduc-source-deploy "\$SHA"/);
  assert.match(workflow,/PORTAL_HEALTH_CHECK_SUCCESS/);
  assert.match(workflow,/teacher-scope\.mjs/);
  assert.match(workflow,/ai-math-lessons-copy-ui\.mjs/);
- assert.match(workflow,/curl --fail --silent --show-error --max-time 5 http:\/\/127\.0\.0\.1:3000\/teacher-scope\.mjs -o \/tmp\/teacher-scope-check\.mjs/);
- assert.match(workflow,/grep -Fq "export function examsForTeacherScope" \/tmp\/teacher-scope-check\.mjs/);
- assert.match(workflow,/DEPLOY_AND_LIVE_MODULE_CHECKS_SUCCESS/);
- assert.doesNotMatch(workflow,/source-deploy "\$SHA"/);
+ assert.match(workflow,/restoreBothAffectedClasses:true/);
+ assert.match(workflow,/Tính lại học phí T11/);
+ assert.match(workflow,/DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS/);
+ assert.match(server,/function recoveryCalculation\(d,c,s,month\)/);
+ assert.doesNotMatch(server,/recoveryCalculation} from '\.\/tuition-maintenance\.mjs'/);
  assert.doesNotMatch(workflow,/sudo install -o centerapp/);
 });
