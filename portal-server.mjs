@@ -440,6 +440,22 @@ export function transferCenterStudent(d,m,{classId,sbd,targetClassId,name,passwo
   else throw Error('Số báo danh mới bị trùng trong lớp '+target.name+'.');
  }
  if(target!==source||targetSbd!==sbd){
+  // A move to a different class starts a new tuition cycle. Keep the complete
+  // previous fee ledger attached to the pupil as an immutable historical snapshot;
+  // only the active ledger is reset, so old paid sessions are never billed twice.
+  if(target!==source){
+   const previousFees=clone(pupil.fees||{});
+   const feeRows=Object.entries(previousFees);
+   const due=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)),0);
+   const paid=feeRows.reduce((n,[,r])=>n+(Number(r.paidAmount)!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0)),0);
+   const outstanding=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)-(Number(r.paidAmount)!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0))),0);
+   const credit=feeRows.reduce((n,[,r])=>n+Math.max(0,Number(r.creditRemaining)||0),0);
+   pupil.tuitionCycleHistory=Array.isArray(pupil.tuitionCycleHistory)?pupil.tuitionCycleHistory:[];
+   pupil.tuitionCycleHistory.push({id:'tuition_cycle_'+randomUUID(),classId:source.id,className:source.name,studentSbd:sbd,startedAt:pupil.enrolledAt||null,endedAt:enrollmentDay(),fees:previousFees,summary:{due,paid,outstanding,credit},closedAt:new Date().toISOString(),closedBy:m.username||m.name||'admin'});
+   pupil.fees={};
+   pupil.enrolledAt=enrollmentDay();
+   pupil.tuitionCycleStartedAt=new Date().toISOString();
+  }
   moveFamilyCredentials(d,secret,classId,target.id,sbd,targetSbd);
   source.students=source.students.filter(s=>s!==pupil);pupil.sbd=targetSbd;target.students.push(pupil);
   for(const key of ['gradeBook','learningSubmissions','learningAttempts','learningReports','lessonProgress','notifications','teacherSubmissions','teacherExams'])for(const row of d[key]||[])if(row.classId===classId&&row.sbd===sbd){row.classId=target.id;row.sbd=targetSbd;}
