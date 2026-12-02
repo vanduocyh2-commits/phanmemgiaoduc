@@ -21,7 +21,7 @@ import {buildResultWord} from './result-word.mjs';
 import {schoolGrade,classGrade,examMatchesClass,attemptNo,attemptLimit,activeAttempt,nextAttemptNo,canAttempt,pupilRows,validateAnswerVariants,answersMatch,answersMatchQuestion,assignmentSource,examCodes,studentExamCode,studentSnapshot,validateVariantFiles} from './teacher-tools.mjs';
 import {buildEnrollmentWord} from './enrollment-word.mjs';
 import {buildTaxWorkbook,taxRows} from './tax-export.mjs';
-import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth,rawSessionsInMonth,quoteTuition} from './tuition.mjs';
+import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth,rawSessionsInMonth,quoteTuition,tuitionIsOverdue} from './tuition.mjs';
 import {createEssayFileCleanupRunner} from './essay-file-cleanup.mjs';
 import http from 'node:http';import {readFile,writeFile,mkdir,rename,unlink,readdir,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {createHmac,randomUUID,randomBytes,pbkdf2,pbkdf2Sync,timingSafeEqual} from 'node:crypto';import path from 'node:path';
 export function findStudentDuplicates(d){
@@ -406,8 +406,18 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
    const decemberFullyPaid=december?.status==='Đã đóng'&&decemberPaid>0
     ||decemberAmount>0&&decemberPaid+decemberCredit>=decemberAmount&&(decemberPaid>0||decemberCredit>0);
    const decemberCanReceiveNovemberCarry=december?.calculation?.version===2&&!december.transferredTo&&!decemberFullyPaid;
-   const priorCarryLink=novemberFee.transferredTo===nextMonth&&decemberCanReceiveNovemberCarry
+   let priorCarryLink=novemberFee.transferredTo===nextMonth&&decemberCanReceiveNovemberCarry
     &&(december.calculation.sources||[]).some(source=>source.month===targetMonth);
+   // A source link is not proof that a debt was eligible to move. Re-check the
+   // November invoice's actual due-date/manual overdue state before preserving it.
+   // This repairs historical false transfers while keeping valid overdue carry-forward intact.
+   const unauthorizedNovemberCarry=novemberFee.transferredTo===nextMonth&&!tuitionIsOverdue(novemberFee);
+   if(unauthorizedNovemberCarry){
+    delete novemberFee.transferredTo;
+    priorCarryLink=false;
+    repairedTransferredStudents++;
+    studentChanged=true;
+   }
    // A transfer marker to December is stale when the receiving invoice is still unpaid,
    // has not itself moved onward, but no longer contains November as a source. Clear only
    // that orphan marker so the zeroed November invoice can be rebuilt from attendance.
