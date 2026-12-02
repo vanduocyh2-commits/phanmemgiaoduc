@@ -1,0 +1,45 @@
+name: Export VPS local patch (read only)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: export-vps-local-patch
+  cancel-in-progress: false
+
+jobs:
+  export-patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch existing patch from VPS over SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$VPS_HOST"
+          test -n "$VPS_USER"
+          test -n "$VPS_SSH_KEY"
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/vps_export_key"
+          chmod 600 "$HOME/.ssh/vps_export_key"
+          ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          chmod 600 "$HOME/.ssh/known_hosts"
+          scp -q -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -P 22 "$VPS_USER@$VPS_HOST:/opt/phanmemgiaoduc-backups/vps-local-20261202.patch" "$RUNNER_TEMP/vps-local-20261202.patch"
+          test -s "$RUNNER_TEMP/vps-local-20261202.patch"
+          echo "Patch file retrieved:"
+          ls -lh "$RUNNER_TEMP/vps-local-20261202.patch"
+          sha256sum "$RUNNER_TEMP/vps-local-20261202.patch"
+      - name: Upload patch as a private workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vps-local-20261202-patch
+          path: ${{ runner.temp }}/vps-local-20261202.patch
+          if-no-files-found: error
+          retention-days: 2
