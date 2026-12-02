@@ -31,7 +31,15 @@ jobs:
             node --check /opt/phanmemgiaoduc/student-sbd.mjs
             echo "STUDENT_SBD_MODULE_READY"
             echo "=== Deploying reviewed commit $SHA with the authorized VPS source helper ==="
-            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
+            if ! sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"; then
+              echo "SOURCE_DEPLOY_HELPER_FAILED; collecting VPS diagnostics"
+              sudo -n systemctl status phanmemgiaoduc.service --no-pager -n 60 || true
+              echo "=== Recent portal service journal ==="
+              sudo -n journalctl -u phanmemgiaoduc.service -n 120 --no-pager || true
+              echo "=== Port 3000 listeners ==="
+              sudo -n ss -ltnp 'sport = :3000' || true
+              exit 1
+            fi
             echo "SOURCE_DEPLOY_HELPER_SUCCESS"
             echo "=== Verifying portal service health ==="
             READY=0
