@@ -98,7 +98,7 @@ test('one restore action restores November billing and carries only its unpaid b
  for(const [c,expectedSessions,expectedAmount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
   const s=c.students[0];
   const novemberRows=s.attendanceRecords.filter(row=>row.date.startsWith('2026-11-'));
-  assert.equal(novemberRows.every(row=>!row.billingMonth),true);
+  assert.equal(novemberRows.every(row=>row.billingMonth==='Tháng 11/2026'),true);
   assert.equal(novemberRows.every(row=>row.billingMonthHistory.at(-1).from==='Tháng 12/2026'&&row.billingMonthHistory.at(-1).to==='Tháng 11/2026'),true);
   if(c.id==='c1')assert.equal(s.attendanceRecords.find(row=>row.date==='2026-10-20').billingMonth,'Tháng 10/2026');
   assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),expectedSessions);
@@ -116,5 +116,27 @@ test('one restore action restores November billing and carries only its unpaid b
  }
 });
 
+test('restore recalculates November tuition even when a previous restore already removed billingMonth and the November invoice is zeroed',()=>{
+ const d=fixture(),base=d.classes[0];base.name='9A3';base.tuitionRate=40000;base.tuitionPhoto=10000;
+ const second={...base,id:'c2',name:'11A2',students:[{...base.students[0],sbd:'S2',name:'Bình',fees:{},attendanceRecords:[]}]};d.classes.push(second);
+ const saveFor=(classId,sbd,date)=>saveClassAttendance(d,teacher,{classId,date,session:'1',marks:[{sbd,status:'Có mặt'}]});
+ for(let day=1;day<=9;day++)saveFor('c1','S1',`2026-11-${String(day).padStart(2,'0')}`);
+ for(let day=10;day<=12;day++)saveFor('c2','S2',`2026-11-${String(day).padStart(2,'0')}`);
+ for(const c of d.classes){
+  const student=c.students[0];student.fees['Tháng 10/2026']={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-10-20',paymentNote:'Đã thu tháng 10',calculation:{version:2,rate:40000,photo:10000,otherFee:0,discountType:'none',discountValue:0,carry:true}};
+  student.fees['Tháng 11/2026']={amount:0,status:'Chưa đóng',paidAmount:0,resetToDefault:true,calculation:{version:2,rate:0,photo:0,otherFee:0,discountType:'none',discountValue:0,carry:false}};
+  for(const row of student.attendanceRecords)delete row.billingMonth;
+ }
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.equal(result.recalculatedStudents,2);assert.equal(result.needsRate,0);
+ for(const [c,count,amount] of [[d.classes[0],9,370000],[d.classes[1],3,130000]]){
+  const student=c.students[0];
+  assert.equal(student.fees['Tháng 11/2026'].calculation.sessions,count);
+  assert.equal(student.fees['Tháng 11/2026'].amount,amount);
+  assert.equal(student.fees['Tháng 10/2026'].paidAmount,100000);
+  assert.equal(student.fees['Tháng 10/2026'].paymentDate,'2026-10-20');
+  assert.equal(student.attendanceRecords.every(row=>row.billingMonth==='Tháng 11/2026'),true);
+ }
+});
 test('lesson numbering restarts at Buổi 1 in a new month while preserving ca order',()=>{const d=fixture();save(d,'2026-10-31','1');save(d,'2026-10-31','2');save(d,'2026-11-01','1');save(d,'2026-11-01','2');const h=attendanceHistory(d,teacher,['c1'],{classId:'c1'});assert.deepEqual(h.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-01','1',1],['2026-11-01','2',2],['2026-10-31','1',1],['2026-10-31','2',2]]);});
 test('lesson numbering is independent for each class within the same month',()=>{const d=fixture();save(d,'2026-11-01','1');save(d,'2026-11-08','1');const other={...d.classes[0],id:'c2',name:'8B',students:[{...d.classes[0].students[0],attendanceRecords:[]}]};d.classes.push(other);saveClassAttendance(d,teacher,{classId:'c2',date:'2026-11-03',session:'1',marks:[{sbd:'S1',status:'Có mặt'}]});const a=attendanceHistory(d,teacher,['c1'],{classId:'c1'}),b=attendanceHistory(d,teacher,['c2'],{classId:'c2'});assert.deepEqual(a.sessions.map(r=>r.lessonNo),[2,1]);assert.deepEqual(b.sessions.map(r=>r.lessonNo),[1]);});
