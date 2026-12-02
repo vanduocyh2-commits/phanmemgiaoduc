@@ -6075,7 +6075,7 @@ function wordParagraph(runs, options={}) {
   const p=[];
   if(options.style)p.push('<w:pStyle w:val="'+options.style+'"/>');
   if(options.keep)p.push('<w:keepNext/>');
-  if(options.before!==undefined||options.after!==undefined)p.push('<w:spacing'+(options.before!==undefined?' w:before="'+options.before+'"':'')+(options.after!==undefined?' w:after="'+options.after+'"':'')+'/>');
+  if(options.before!==undefined||options.after!==undefined||options.line!==undefined)p.push('<w:spacing'+(options.before!==undefined?' w:before="'+options.before+'"':'')+(options.after!==undefined?' w:after="'+options.after+'"':'')+(options.line!==undefined?' w:line="'+options.line+'" w:lineRule="'+(options.lineRule||'auto')+'"':'')+'/>');
   if(options.indent)p.push('<w:ind w:left="'+options.indent+'"/>');
   if(options.align)p.push('<w:jc w:val="'+options.align+'"/>');
   return '<w:p>'+(p.length?'<w:pPr>'+p.join('')+'</w:pPr>':'')+runs+'</w:p>';
@@ -6166,7 +6166,8 @@ function createWordDocx(html, options={}) {
       const cell=cells[ci], para=wordParagraph(cell?(ci===0||ri===0?inline(cell):''):'',{align:ci===0?'left':'center',after:70});
       return '<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/><w:vAlign w:val="center"/>'+(ri===0?'<w:shd w:fill="E9EEF7"/>':'')+'</w:tcPr>'+para+'</w:tc>';
     }).join('')+'</w:tr>').join('');
-    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+border+'</w:tblPr>'+grid+body+'</w:tbl>';
+    const lessonCellMargins=isLessonPlan?'<w:tblCellMar><w:top w:w="35" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="35" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>':'';
+    return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+lessonCellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
   function tableXml(table) {
     const sourceRows=Array.from(table.rows||[]);
@@ -6215,12 +6216,12 @@ function createWordDocx(html, options={}) {
         // Markdown blank lines become empty paragraphs in HTML. Do not export
         // those spacer paragraphs: they create huge vertical gaps in Word.
         const lessonCellBlock=node=>{
-          if(node.nodeType===3) return String(node.nodeValue||'').trim()?block(node):'';
+          if(node.nodeType===3) return String(node.nodeValue||'').trim()?block(node,{compact:true}):'';
           if(node.nodeType!==1) return '';
           const tag=local(node);
           if((tag==='p'||tag==='div'||tag==='span')&&!String(node.textContent||'').trim()&&!node.querySelector?.('math,img'))return '';
           if(tag==='div')return children(node).map(lessonCellBlock).join('');
-          return block(node);
+          return block(node,{compact:true});
         };
         cellBody=children(cell).map(lessonCellBlock).join('');
       } else cellBody=blockChildren(cell);
@@ -6234,10 +6235,10 @@ function createWordDocx(html, options={}) {
     }).join('')+'</w:tr>').join('');
     return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
-  function blockChildren(node) {
-    return children(node).map(child=>block(child)).join('');
+  function blockChildren(node, options={}) {
+    return children(node).map(child=>block(child,options)).join('');
   }
-  function block(node) {
+  function block(node, options={}) {
     if(node.nodeType===3) return String(node.nodeValue||'').trim()?wordParagraph(wordRun(node.nodeValue)): '';
     if(node.nodeType!==1)return '';
     const tag=local(node);
@@ -6300,17 +6301,23 @@ function createWordDocx(html, options={}) {
     }
     if(tag==='p') {
       const display=!!node.querySelector?.('math[display="block"]');
-      return wordParagraph(inline(node),{after:100,align:display?'center':'left'});
+      return wordParagraph(inline(node),options.compact
+        ?{before:0,after:0,line:240,lineRule:'auto',align:display?'center':'left'}
+        :{after:100,align:display?'center':'left'});
     }
-    if(tag==='li')return wordParagraph(wordRun('• ') + inline(node),{indent:360,after:60});
-    if(tag==='hr')return wordParagraph(wordRun(' '),{after:120});
+    if(tag==='li')return wordParagraph(wordRun('• ') + inline(node),options.compact
+      ?{indent:360,before:0,after:0,line:240,lineRule:'auto'}
+      :{indent:360,after:60});
+    if(tag==='hr')return wordParagraph(wordRun(' '),{after:options.compact?0:120});
     if(['body','html','section','article','main','header','footer','aside','div','ul','ol','blockquote','figure','figcaption'].includes(tag)) {
       let out='';
       if(tag==='section'&&node.classList?.contains('word-export-section')&&node.parentElement&&node.parentElement.tagName!=='BODY')out+=pageBreak;
-      out+=blockChildren(node);
+      out+=blockChildren(node,options);
       return out;
     }
-    return wordParagraph(inline(node),{after:80});
+    return wordParagraph(inline(node),options.compact
+      ?{before:0,after:0,line:240,lineRule:'auto'}
+      :{after:80});
   }
   let body='';
   const top=doc.body;
