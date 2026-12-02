@@ -447,8 +447,8 @@ export function transferCenterStudent(d,m,{classId,sbd,targetClassId,name,passwo
    const previousFees=clone(pupil.fees||{});
    const feeRows=Object.entries(previousFees);
    const due=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)),0);
-   const paid=feeRows.reduce((n,[,r])=>n+(Number(r.paidAmount)!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0)),0);
-   const outstanding=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)-(Number(r.paidAmount)!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0))),0);
+   const paid=feeRows.reduce((n,[,r])=>n+(r.paidAmount!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0)),0);
+   const outstanding=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)-(r.paidAmount!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0))),0);
    const credit=feeRows.reduce((n,[,r])=>n+Math.max(0,Number(r.creditRemaining)||0),0);
    pupil.tuitionCycleHistory=Array.isArray(pupil.tuitionCycleHistory)?pupil.tuitionCycleHistory:[];
    pupil.tuitionCycleHistory.push({id:'tuition_cycle_'+randomUUID(),classId:source.id,className:source.name,studentSbd:sbd,startedAt:pupil.enrolledAt||null,endedAt:enrollmentDay(),fees:previousFees,summary:{due,paid,outstanding,credit},closedAt:new Date().toISOString(),closedBy:m.username||m.name||'admin'});
