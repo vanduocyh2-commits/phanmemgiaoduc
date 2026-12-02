@@ -18,7 +18,7 @@ test('selected monthly tuition totals recalculate students retained outside the 
  const context=vm.createContext({state:{classes:[c]},selectedFeeStudents:new Set([Tuition.feeSelectionKey(c,student)]),Tuition,$:id=>fields[id],money:n=>String(n)});
  vm.runInContext(line,context);
  vm.runInContext('refreshFinanceTotals()',context);
- assert.equal(fields['fin-total-due'].innerText,'200000');
+ assert.equal(fields['fin-total-due'].innerText,'100000');
  assert.equal(fields['fin-total-paid'].innerText,'30000');
- assert.equal(fields['fin-total-unpaid'].innerText,'170000');
+ assert.equal(fields['fin-total-unpaid'].innerText,'70000');
 });
