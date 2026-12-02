@@ -185,7 +185,7 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
   attemptedAt:'2026-12-02T13:00:00.000Z',needsRate:2,repairedRoles:6,changedRecords:9,
   classes:[{classId:'private-a',className:'9A3',recalculatedStudents:4,historicalRestoredStudents:2,historicalSessions:18,needsRate:1,changedRecords:5},{classId:'private-b',className:'11A2',recalculatedStudents:3,historicalRestoredStudents:1,historicalSessions:12,needsRate:1,changedRecords:4}]
  }};
- const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d)}});
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
@@ -233,4 +233,61 @@ test('first ready health check triggers November recovery once through the porta
   assert.equal(second.tuitionRecovery.completed,true);
   assert.equal(mutations,1);
  }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('November recovery recalculates only the unpaid November invoice and preserves payments plus December ledger',()=>{
+ const d=emptyState('admin-test-123456');
+ const attendanceRecords=['2026-11-03','2026-11-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:'Tháng 11/2026'}));
+ const december={amount:90000,status:'Đã đóng',paidAmount:90000,paymentDate:'2026-12-01',paymentNote:'Đã thu tháng 12',
+  calculation:{version:2,mode:'attendance',rate:45000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:true,sessions:2,tuition:90000,amount:90000,sources:[]}};
+ const student={sbd:'PARTIAL-01',name:'Partial',attendanceRecords,fees:{
+  'Tháng 11/2026':{amount:50000,status:'Quá hạn',paidAmount:25000,paymentDate:'2026-11-20',paymentNote:'Đã thu một phần',
+   calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:1,tuition:50000,amount:50000,sources:[]}},
+  'Tháng 12/2026':december
+ }};
+ const decemberBefore=structuredClone(student.fees['Tháng 12/2026']);
+ d.classes=[{id:'a',name:'9A3',tuitionRate:0,students:[student]},{id:'b',name:'11A2',tuitionRate:0,students:[]}];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ const november=student.fees['Tháng 11/2026'];
+ assert.equal(november.amount,100000);
+ assert.equal(november.paidAmount,25000);
+ assert.equal(november.paymentDate,'2026-11-20');
+ assert.equal(november.paymentNote,'Đã thu một phần');
+ assert.equal(november.status,'Quá hạn');
+ assert.equal(november.calculation.sessions,2);
+ assert.deepEqual(student.fees['Tháng 12/2026'],decemberBefore);
+ assert.equal(result.recalculatedStudents,1);
+});
+
+test('November recovery leaves a fully paid invoice and all other months untouched',()=>{
+ const d=emptyState('admin-test-123456');
+ const paidFee={amount:100000,status:'Đã đóng',paidAmount:100000,paymentDate:'2026-11-20',paymentNote:'Thu đủ',
+  calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:2,tuition:100000,amount:100000,sources:[]}};
+ const student={sbd:'PAID-01',name:'Paid',
+  attendanceRecords:['2026-11-03','2026-11-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:'Tháng 11/2026'})),
+  fees:{'Tháng 11/2026':paidFee}};
+ const before=structuredClone(student.fees['Tháng 11/2026']);
+ d.classes=[{id:'a',name:'9A3',tuitionRate:50000,students:[student]},{id:'b',name:'11A2',tuitionRate:50000,students:[]}];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.deepEqual(student.fees['Tháng 11/2026'],before);
+ assert.equal(result.protectedPaidStudents,1);
+ assert.equal(result.recalculatedStudents,0);
+});
+
+test('November recovery never reopens or recalculates an invoice already transferred to December',()=>{
+ const d=emptyState('admin-test-123456');
+ const november={amount:100000,status:'Quá hạn',paidAmount:0,transferredTo:'Tháng 12/2026',
+  calculation:{version:2,mode:'attendance',rate:50000,photo:0,otherFee:0,openingDebt:0,discountType:'none',discountValue:0,carry:false,sessions:2,tuition:100000,amount:100000,sources:[]}};
+ const december={amount:100000,status:'Chưa đóng',paidAmount:0,
+  calculation:{version:2,mode:'attendance',rate:0,photo:0,otherFee:0,openingDebt:100000,forceOpeningDebt:true,discountType:'none',discountValue:0,carry:true,sessions:0,tuition:0,amount:100000,sources:[{month:'Tháng 11/2026',amount:100000}]}};
+ const student={sbd:'TRANSFER-01',name:'Transferred',
+  attendanceRecords:['2026-11-03','2026-11-10'].map(date=>({date,session:'1',status:'Có mặt',recordedRole:'teacher',billingMonth:'Tháng 11/2026'})),
+  fees:{'Tháng 11/2026':november,'Tháng 12/2026':december}};
+ const before=structuredClone(student.fees);
+ d.classes=[{id:'a',name:'9A3',tuitionRate:50000,students:[student]},{id:'b',name:'11A2',tuitionRate:50000,students:[]}];
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreBothAffectedClasses:true});
+ assert.deepEqual(student.fees,before);
+ assert.equal(result.protectedTransferredStudents,1);
+ assert.equal(result.recalculatedStudents,0);
 });
