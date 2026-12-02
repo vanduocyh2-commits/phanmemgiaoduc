@@ -190,7 +190,7 @@ function wordParagraph(runs, options={}) {
   const p=[];
   if(options.style)p.push('<w:pStyle w:val="'+options.style+'"/>');
   if(options.keep)p.push('<w:keepNext/>');
-  if(options.before!==undefined||options.after!==undefined)p.push('<w:spacing'+(options.before!==undefined?' w:before="'+options.before+'"':'')+(options.after!==undefined?' w:after="'+options.after+'"':'')+'/>');
+  if(options.before!==undefined||options.after!==undefined||options.line!==undefined)p.push('<w:spacing'+(options.before!==undefined?' w:before="'+options.before+'"':'')+(options.after!==undefined?' w:after="'+options.after+'"':'')+(options.line!==undefined?' w:line="'+options.line+'" w:lineRule="'+(options.lineRule||'auto')+'"':'')+'/>');
   if(options.indent)p.push('<w:ind w:left="'+options.indent+'"/>');
   if(options.align)p.push('<w:jc w:val="'+options.align+'"/>');
   return '<w:p>'+(p.length?'<w:pPr>'+p.join('')+'</w:pPr>':'')+runs+'</w:p>';
@@ -347,23 +347,34 @@ export function createWordDocx(html, options={}) {
     const widths=isLessonPlan?[4980,4980]:isTf?[8188,899,899]:Array(cols).fill(Math.floor(9000/cols));
     const tableWidth=widths.reduce((sum,width)=>sum+width,0);
     const border='<w:tblBorders><w:top w:val="single" w:sz="8" w:color="1F2937"/><w:left w:val="single" w:sz="8" w:color="1F2937"/><w:bottom w:val="single" w:sz="8" w:color="1F2937"/><w:insideH w:val="single" w:sz="6" w:color="64748B"/><w:insideV w:val="single" w:sz="6" w:color="64748B"/></w:tblBorders>';
-    const cellMargins='<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar>';
+    // Lesson-plan tables need compact cell padding; wide vertical margins make
+    // short teacher/student steps look like separate, oversized blocks in Word.
+    const cellPad=isLessonPlan?35:100;
+    const cellMargins='<w:tblCellMar><w:top w:w="'+cellPad+'" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="'+cellPad+'" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar>';
     const grid='<w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>';
     const body=rows.map((row,ri)=>'<w:tr><w:trPr>'+(ri===0?'<w:tblHeader w:val="true"/>':'')+'<w:cantSplit/></w:trPr>'+Array.from(row.cells||[]).map((cell,ci)=>{
       let cellBody;
       if(isTf)cellBody=wordParagraph(ri===0||ci===0?inline(cell):'',{align:ci===0?'left':'center',after:70,keep:ci===0&&ri<rows.length-1});
       else if(isLessonPlan&&ri===0)cellBody=wordParagraph(inline(cell,{bold:true,color:'FFFFFF'}),{align:'center',after:70});
-      else cellBody=blockChildren(cell);
+      else cellBody=blockChildren(cell,{compact:isLessonPlan});
       if(!cellBody)cellBody=wordParagraph(inline(cell));
       const headerFill=isLessonPlan&&ri===0?'003B70':ri===0?'E9EEF7':null;
       return '<w:tc><w:tcPr><w:tcW w:w="'+(widths[ci]||Math.floor(9000/cols))+'" w:type="dxa"/><w:vAlign w:val="'+(isLessonPlan?'top':'center')+'"/>'+(headerFill?'<w:shd w:fill="'+headerFill+'"/>':'')+'</w:tcPr>'+cellBody+'</w:tc>';
     }).join('')+'</w:tr>').join('');
     return '<w:tbl><w:tblPr><w:tblW w:w="'+tableWidth+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblInd w:w="0" w:type="dxa"/>'+cellMargins+border+'</w:tblPr>'+grid+body+'</w:tbl>';
   }
-  function blockChildren(node) {
-    return children(node).map(child=>block(child)).join('');
+  function blockChildren(node, options={}) {
+    return children(node).map(child=>block(child,options)).join('');
   }
-  function block(node) {
+  function hasVisibleBlockContent(node) {
+    if(!node)return false;
+    if(node.nodeType===3||node.nodeType===4)return !!String(node.nodeValue||'').trim();
+    if(node.nodeType!==1)return false;
+    const tag=local(node);
+    if(tag==='math'||tag==='img')return true;
+    return children(node).some(hasVisibleBlockContent);
+  }
+  function block(node, options={}) {
     if(node.nodeType===3) return String(node.nodeValue||'').trim()?wordParagraph(wordRun(node.nodeValue)): '';
     if(node.nodeType!==1)return '';
     const tag=local(node);
@@ -429,18 +440,28 @@ export function createWordDocx(html, options={}) {
       return wordParagraph(inline(node),{style:'Heading'+level,before:level===1?260:160,after:100,keep:true,align:level===1?'center':'left'});
     }
     if(tag==='p') {
+      // Markdown renderers can leave empty <p> nodes between every source line.
+      // Do not serialize those nodes: they become large blank gaps inside DOCX cells.
+      if(!hasVisibleBlockContent(node))return '';
       const display=!!node.querySelector?.('math[display="block"]');
-      return wordParagraph(inline(node),{after:100,align:display?'center':'left'});
+      return wordParagraph(inline(node),options.compact
+        ?{before:0,after:0,line:240,lineRule:'auto',align:display?'center':'left'}
+        :{after:100,align:display?'center':'left'});
     }
-    if(tag==='li')return wordParagraph(wordRun('• ') + inline(node),{indent:360,after:60});
-    if(tag==='hr')return wordParagraph(wordRun(' '),{after:120});
+    if(tag==='li')return wordParagraph(wordRun('• ') + inline(node),options.compact
+      ?{indent:360,before:0,after:0,line:240,lineRule:'auto'}
+      :{indent:360,after:60});
+    if(tag==='hr')return wordParagraph(wordRun(' '),{after:options.compact?0:120});
     if(['body','html','section','article','main','header','footer','aside','div','ul','ol','blockquote','figure','figcaption'].includes(tag)) {
       let out='';
       if(tag==='section'&&node.classList?.contains('word-export-section')&&node.parentElement&&node.parentElement.tagName!=='BODY')out+=pageBreak;
-      out+=blockChildren(node);
+      out+=blockChildren(node,options);
       return out;
     }
-    return wordParagraph(inline(node),{after:80});
+    if(options.compact&&!hasVisibleBlockContent(node))return '';
+    return wordParagraph(inline(node),options.compact
+      ?{before:0,after:0,line:240,lineRule:'auto'}
+      :{after:80});
   }
   let body='';
   const top=doc.body;
