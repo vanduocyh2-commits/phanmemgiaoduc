@@ -442,16 +442,16 @@ export function requestStudentTransfer(d,m,{classId,sbd,targetClassId,name}={}) 
  const request={id:'transfer_'+randomUUID(),classId,sbd,targetClassId,name:name.trim(),teacherUsername:m.username,teacherName:m.account?.name||m.username,status:'pending',createdAt:new Date().toISOString()};
  d.classTransferRequests.push(request);d._revision++;return request;
 }
-export function reviewStudentTransfer(d,m,{requestId,action,password=''}={},secret) {
+export function reviewStudentTransfer(d,m,{requestId,action,password='',carryDebt=false}={},secret) {
  if(m?.role!=='admin')throw Error('Chỉ quản trị trung tâm được duyệt yêu cầu chuyển lớp.');
  const request=(d.classTransferRequests||[]).find(r=>r.id===requestId);
  if(!request||request.status!=='pending')throw Error('Yêu cầu không còn chờ duyệt.');
  if(action==='reject'){request.status='rejected';request.reviewedAt=new Date().toISOString();request.reviewedBy=m.username;d._revision++;return request;}
  if(action!=='approve')throw Error('Thao tác duyệt không hợp lệ.');
- transferCenterStudent(d,m,{classId:request.classId,sbd:request.sbd,targetClassId:request.targetClassId,name:request.name,password,expectedRevision:d._revision},secret);
+ transferCenterStudent(d,m,{classId:request.classId,sbd:request.sbd,targetClassId:request.targetClassId,name:request.name,password,carryDebt,expectedRevision:d._revision},secret);
  request.status='approved';request.reviewedAt=new Date().toISOString();request.reviewedBy=m.username;request.completedSbd=d.classes.find(c=>c.id===request.targetClassId)?.students.find(s=>s.name===request.name)?.sbd||null;d._revision++;return request;
 }
-export function transferCenterStudent(d,m,{classId,sbd,targetClassId,name,password='',expectedRevision,newSbd}={},secret){
+export function transferCenterStudent(d,m,{classId,sbd,targetClassId,name,password='',expectedRevision,newSbd,carryDebt=false}={},secret){
  if(m?.role!=='admin')throw Error('Chỉ quản trị được chuyển lớp học sinh.');
  if(expectedRevision!==d._revision)throw Error('Dữ liệu vừa thay đổi. Tải lại trước khi chuyển lớp.');
  const source=d.classes.find(c=>c.id===classId),target=d.classes.find(c=>c.id===targetClassId),pupil=source?.students.find(s=>s.sbd===sbd);
@@ -476,10 +476,11 @@ export function transferCenterStudent(d,m,{classId,sbd,targetClassId,name,passwo
    const feeRows=Object.entries(previousFees);
    const due=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)),0);
    const paid=feeRows.reduce((n,[,r])=>n+(r.paidAmount!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0)),0);
-   const outstanding=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)-(r.paidAmount!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0))),0);
+   const priorPendingDebt=Math.max(0,Number(pupil.pendingTuitionDebt)||0);const outstanding=feeRows.reduce((n,[,r])=>n+Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)-(r.paidAmount!==undefined?Math.max(0,Number(r.paidAmount)||0):(r.status==='Đã đóng'?Math.max(0,(Number(r.amount)||0)-(Number(r.creditApplied)||0)):0))),0)+priorPendingDebt;
    const latestFee=feeRows.slice().sort(([a],[b])=>{const ai=monthIndex(a),bi=monthIndex(b);return ai-bi;}).at(-1)?.[1];const credit=Math.max(0,Number(latestFee?.creditRemaining)||0);
    pupil.tuitionCycleHistory=Array.isArray(pupil.tuitionCycleHistory)?pupil.tuitionCycleHistory:[];
-   pupil.tuitionCycleHistory.push({id:'tuition_cycle_'+randomUUID(),classId:source.id,className:source.name,studentSbd:sbd,startedAt:pupil.enrolledAt||null,endedAt:enrollmentDay(),fees:previousFees,summary:{due,paid,outstanding,credit},closedAt:new Date().toISOString(),closedBy:m.username||m.name||'admin'});
+   pupil.tuitionCycleHistory.push({id:'tuition_cycle_'+randomUUID(),classId:source.id,className:source.name,studentSbd:sbd,startedAt:pupil.enrolledAt||null,endedAt:enrollmentDay(),fees:previousFees,summary:{due,paid,outstanding,credit,priorPendingDebt},debtDecision:carryDebt?'carried':'left_in_previous_cycle',carriedDebtAmount:carryDebt?outstanding:0,closedAt:new Date().toISOString(),closedBy:m.username||m.name||'admin'});
+   if(carryDebt&&outstanding>0)pupil.pendingTuitionDebt=outstanding;else delete pupil.pendingTuitionDebt;
    pupil.fees={};
    pupil.enrolledAt=enrollmentDay();
    pupil.tuitionCycleStartedAt=new Date().toISOString();
