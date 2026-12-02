@@ -6219,7 +6219,7 @@ function createWordDocx(html, options={}) {
           if(node.nodeType!==1) return '';
           const tag=local(node);
           if((tag==='p'||tag==='div'||tag==='span')&&!String(node.textContent||'').trim()&&!node.querySelector?.('math,img'))return '';
-          if(tag==='div'||tag==='span')return children(node).map(lessonCellBlock).join('');
+          if(tag==='div')return children(node).map(lessonCellBlock).join('');
           return block(node);
         };
         cellBody=children(cell).map(lessonCellBlock).join('');
