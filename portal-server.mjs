@@ -238,14 +238,27 @@ export function moveAttendanceBillingMonth(d,m,{classId,sbd,date,session,targetM
  }
  recalculateTuition(s);d._revision=(d._revision||0)+1;return {changed:true,from:previousMonth,to:normalizedMonth};
 }
-export function restoreClassAttendanceBillingMonths(d,m,{classId}={}){
+export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restoreBothAffectedClasses=false}={}){
  if(m?.role!=='admin')throw Error('Chỉ quản trị được khôi phục tháng tính học phí.');
- const c=(d.classes||[]).find(row=>row.id===classId);if(!c)throw Error('Không tìm thấy lớp cần khôi phục.');
- if(!['9A3','11A2'].includes(String(c.name||'').trim().toUpperCase()))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A3 và 11A2.');
- const at=new Date().toISOString(),actor=String(m.username||m.name||'admin');let changedRecords=0,changedStudents=0;
- for(const student of c.students||[]){let studentChanged=false;for(const record of student.attendanceRecords||[]){if(!record.billingMonth)continue;const previous=String(record.billingMonth);record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];record.billingMonthHistory.push({from:previous,to:attendanceMonthLabel(record.date),at,by:actor,reason:'restore-date-month'});delete record.billingMonth;changedRecords++;studentChanged=true;}if(studentChanged){changedStudents++;recalculateTuition(student);}}
+ const allowedNames=['9A3','11A2'];
+ let classes;
+ if(restoreBothAffectedClasses===true){
+  classes=allowedNames.map(name=>{const matches=(d.classes||[]).filter(row=>String(row.name||'').trim().toUpperCase()===name);if(matches.length!==1)throw Error('Cần tìm thấy đúng một lớp '+name+' trước khi khôi phục.');return matches[0];});
+ }else{
+  const ids=Array.isArray(classIds)?[...new Set(classIds)]:[classId];
+  if(!ids.length||ids.some(id=>typeof id!=='string'||!id))throw Error('Chọn lớp cần khôi phục.');
+  classes=ids.map(id=>(d.classes||[]).find(row=>row.id===id));
+  if(classes.some(c=>!c))throw Error('Không tìm thấy lớp cần khôi phục.');
+  if(classes.some(c=>!allowedNames.includes(String(c.name||'').trim().toUpperCase())))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A3 và 11A2.');
+ }
+ const at=new Date().toISOString(),actor=String(m.username||m.name||'admin');
+ const results=classes.map(c=>{let changedRecords=0,changedStudents=0;
+  for(const student of c.students||[]){let studentChanged=false;for(const record of student.attendanceRecords||[]){if(!record.billingMonth)continue;const previous=String(record.billingMonth);record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];record.billingMonthHistory.push({from:previous,to:attendanceMonthLabel(record.date),at,by:actor,reason:'restore-date-month'});delete record.billingMonth;changedRecords++;studentChanged=true;}if(studentChanged){changedStudents++;recalculateTuition(student);}}
+  return {classId:c.id,className:c.name,changedRecords,changedStudents};
+ });
+ const changedRecords=results.reduce((n,row)=>n+row.changedRecords,0),changedStudents=results.reduce((n,row)=>n+row.changedStudents,0);
  if(changedRecords)d._revision=(d._revision||0)+1;
- return {classId:c.id,className:c.name,changedRecords,changedStudents,restoredAt:at};
+ return {classes:results,changedRecords,changedStudents,restoredAt:at};
 }
 export function mergeTeacherRoster(d,old,rows,actor={username:'teacher'}){
  if(!Array.isArray(rows)||rows.length>5000)throw Error('Danh sách tối đa 5000 học sinh.');const fields=['name','dob','address','parentName','parentPhone','school','schoolClass','gender','studentPhone','email'];const seen=new Set(),incoming=new Map();
