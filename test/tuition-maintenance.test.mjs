@@ -44,7 +44,7 @@ test('November class billing recovery backfills legacy teacher roles and ignores
 });
 
 
-test('November class recovery API returns refreshed portal view after saving both classes',async()=>{
+test('center-wide November recovery API returns refreshed portal view for all classes',async()=>{
  let d=emptyState('admin-test-123456');
  d.classes=[
   {id:'a',name:'9A3',tuitionRate:40000,students:[{sbd:'9A3-01',name:'An',enrolledAt:'2026-11-01',fees:{},attendanceRecords:[{date:'2026-11-02',session:'1',status:'Có mặt',recordedBy:'legacy-teacher'}]}]},
@@ -60,7 +60,7 @@ test('November class recovery API returns refreshed portal view after saving bot
   const login=await call('/api/login',{role:'admin',username:'admin',password:'admin-test-123456'});
   assert.equal(login.status,200);
   const cookie=login.headers.get('set-cookie').split(';')[0];
-  const response=await call('/api/tuition/restore-class-billing-months',{restoreBothAffectedClasses:true},cookie);
+  const response=await call('/api/tuition/restore-center-november',{},cookie);
   assert.equal(response.status,200);
   const body=await response.json();
   assert.ok(body.view);

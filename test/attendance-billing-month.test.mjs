@@ -170,3 +170,37 @@ test('administrator can correct enrollment date and recalculate monthly tuition 
  assert.throws(()=>updateStudentEnrollmentDate(d,teacher,{classId:'c1',sbd:'S1',enrolledAt:'2026-11-01'}),/Chỉ quản trị/);
  assert.throws(()=>updateStudentEnrollmentDate(d,admin,{classId:'c1',sbd:'S1',enrolledAt:'2026-12-03'}),/không được ở tương lai/);
 });
+
+
+test('one center-wide November tuition recovery includes every class and preserves paid fees while carrying only overdue balances',()=>{
+ const d=fixture();
+ const makeClass=(id,name,rate,photo,students)=>({id,name,teacherId:'t1',tuitionRate:rate,tuitionPhoto:photo,students});
+ const makeStudent=(sbd,name,sessionCount,feeStatus='Chưa đóng')=>{
+  const attendanceRecords=Array.from({length:sessionCount},(_,i)=>({date:'2026-11-'+String(i+1).padStart(2,'0'),session:'1',status:'Có mặt',recordedRole:'teacher',recordedBy:'teacher',billingMonth:'Tháng 12/2026'}));
+  const fee={amount:0,status:feeStatus,paidAmount:0,resetToDefault:true,calculation:{version:2,rate:0,photo:0,otherFee:0,discountType:'none',discountValue:0,carry:false}};
+  return {sbd,name,enrolledAt:'2026-11-01',attendanceRecords,fees:{'Tháng 11/2026':fee,'Tháng 12/2026':{amount:0,status:'Chưa đóng',paidAmount:0,calculation:{version:2,rate:0,photo:0,otherFee:0,discountType:'none',discountValue:0,carry:false}}}};
+ };
+ const unpaid9a2=makeStudent('9A2-01','An',2),paid9a2=makeStudent('9A2-02','Bình',1,'Đã đóng');
+ paid9a2.fees['Tháng 11/2026']={amount:50000,status:'Đã đóng',paidAmount:50000,paymentDate:'2026-11-20',paymentNote:'Đã thu đủ',calculation:{version:2,rate:40000,photo:10000,otherFee:0,discountType:'none',discountValue:0,carry:true,sessions:1}};
+ const unpaid9a3=makeStudent('9A3-01','Chi',1),overdue11a2=makeStudent('11A2-01','Dung',2,'Quá hạn');
+ d.classes=[
+  makeClass('9a2','9A2',40000,10000,[unpaid9a2,paid9a2]),
+  makeClass('9a3','9A3',40000,10000,[unpaid9a3]),
+  makeClass('11a2','11A2',50000,10000,[overdue11a2])
+ ];
+ const beforeDates=[unpaid9a2,paid9a2,unpaid9a3,overdue11a2].map(student=>student.attendanceRecords.map(row=>row.date));
+ const result=restoreClassAttendanceBillingMonths(d,admin,{restoreWholeCenter:true});
+ assert.equal(result.scope,'center');assert.equal(result.classCount,3);assert.equal(result.studentCount,4);
+ assert.deepEqual(result.classes.map(row=>row.className),['9A2','9A3','11A2']);
+ assert.equal(unpaid9a2.fees['Tháng 11/2026'].calculation.sessions,2);assert.equal(unpaid9a2.fees['Tháng 11/2026'].amount,90000);
+ assert.equal(unpaid9a3.fees['Tháng 11/2026'].calculation.sessions,1);assert.equal(unpaid9a3.fees['Tháng 11/2026'].amount,50000);
+ assert.equal(overdue11a2.fees['Tháng 11/2026'].calculation.sessions,2);assert.equal(overdue11a2.fees['Tháng 11/2026'].amount,110000);
+ assert.equal(overdue11a2.fees['Tháng 11/2026'].status,'Quá hạn');
+ assert.equal(overdue11a2.fees['Tháng 12/2026'].calculation.arrears,110000);
+ assert.deepEqual(unpaid9a2.fees['Tháng 12/2026'].calculation.sources,[]);
+ assert.deepEqual(unpaid9a3.fees['Tháng 12/2026'].calculation.sources,[]);
+ assert.equal(paid9a2.fees['Tháng 11/2026'].amount,50000);assert.equal(paid9a2.fees['Tháng 11/2026'].paidAmount,50000);
+ assert.equal(paid9a2.fees['Tháng 11/2026'].paymentDate,'2026-11-20');assert.equal(paid9a2.fees['Tháng 11/2026'].paymentNote,'Đã thu đủ');
+ assert.deepEqual([unpaid9a2,paid9a2,unpaid9a3,overdue11a2].map(student=>student.attendanceRecords.map(row=>row.date)),beforeDates);
+ assert.equal([unpaid9a2,paid9a2,unpaid9a3,overdue11a2].every(student=>student.attendanceRecords.every(row=>row.billingMonth==='Tháng 11/2026')),true);
+});
