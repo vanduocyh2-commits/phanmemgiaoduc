@@ -46,7 +46,7 @@ test('recalculate selected tuition persists the exact rate and fee options shown
  });
  vm.runInContext(line,context);
  assert.equal(vm.runInContext('recalculateSelectedFees()',context),'submitted');
- assert.deepEqual(submitted,[
+ assert.deepEqual(JSON.parse(JSON.stringify(submitted)),[
   {classId:'9a2',sbd:'A01',options:{rate:40000,photo:10000,openingDebt:0,carry:true,otherFee:0,otherLabel:'Khoản thu khác',discountType:'none',discountValue:0}},
   {classId:'9a3',sbd:'B01',options:{rate:40000,photo:10000,openingDebt:0,carry:true,otherFee:5000,otherLabel:'Tài liệu',discountType:'percent',discountValue:10}}
  ]);

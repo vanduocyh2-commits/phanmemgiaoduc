@@ -168,7 +168,7 @@ test('administrator can correct enrollment date and recalculate monthly tuition 
  assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),2);assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,2);assert.equal(s.fees['Tháng 11/2026'].amount,90000);
  assert.equal(s.fees['Tháng 11/2026'].paidAmount,20000);assert.equal(s.fees['Tháng 11/2026'].paymentDate,'2026-11-10');assert.equal(s.fees['Tháng 11/2026'].paymentNote,'Đã thu một phần');assert.deepEqual(s.attendanceRecords,beforeAttendance);
  assert.throws(()=>updateStudentEnrollmentDate(d,teacher,{classId:'c1',sbd:'S1',enrolledAt:'2026-11-01'}),/Chỉ quản trị/);
- assert.throws(()=>updateStudentEnrollmentDate(d,admin,{classId:'c1',sbd:'S1',enrolledAt:'2026-12-03'}),/không được ở tương lai/);
+ assert.throws(()=>updateStudentEnrollmentDate(d,admin,{classId:'c1',sbd:'S1',enrolledAt:'2099-12-31'}),/không được ở tương lai/);
 });
 
 
