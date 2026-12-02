@@ -423,7 +423,7 @@ export function recalculateSelectedTuition(d,m,{month,students,expectedRevision}
   if(!s||seen.has(key))throw Error('Danh sách học sinh không hợp lệ hoặc bị trùng.');seen.add(key);
   const old=s.fees?.[month];
   if(old?.status==='Đã đóng'&&old.calculation?.discountType!=='waiver'){skipped++;continue;}
-  const draft=clone(s);let options=entry.options;if(options===undefined){let restoredCalculation=null;if(old?.resetToDefault){for(const batch of [...(d._tuitionResets||[])].reverse()){if(batch.month!==month)continue;const snapshot=(batch.students||[]).find(row=>row.classId===c.id&&row.sbd===s.sbd)?.before?.[month];if(snapshot?.calculation?.version===2){restoredCalculation=snapshot.calculation;break;}}}options=tuitionOptionsFor(c,s,month,restoredCalculation||{});}
+  const draft=clone(s);let options=entry.options;if(options===undefined){let restoredCalculation=null;if(old?.resetToDefault){for(const batch of [...(d._tuitionResets||[])].reverse()){if(batch.month!==month)continue;const snapshot=(batch.students||[]).find(row=>row.classId===c.id&&row.sbd===s.sbd)?.before?.[month];if(snapshot?.calculation?.version===2){restoredCalculation=snapshot.calculation;break;}}}options=tuitionOptionsFor(c,s,month,{...(restoredCalculation||{}),...(Number.isFinite(c.tuitionRate)?{rate:c.tuitionRate}:{})});}
   if(!options||typeof options!=='object'||Array.isArray(options))throw Error('Cách tính học phí chưa hợp lệ.');
   setTuition(draft,month,options,{allowPaid:true});updates.push({s,draft});
  }
