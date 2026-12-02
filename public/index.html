@@ -5692,7 +5692,7 @@ window.app.logoutCurrentAccount=logoutCurrentAccount;
                 const response=await fetch('/api/attendance/export',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
                 if(!response.ok){let data={};try{data=await response.json()}catch{}throw Error(data.error||'Không xuất được file điểm danh.');}
                 const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
-                const match=response.headers.get('Content-Disposition')?.match(/filename\\*=UTF-8''([^;]+)/);
+                const match=response.headers.get('Content-Disposition')?.match(/filename\*=UTF-8''([^;]+)/);
                 link.href=url;link.download=match?decodeURIComponent(match[1]):'DIEM_DANH_LOP.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
                 toast(mode==='session'?'Đã xuất điểm danh buổi học.':'Đã xuất bảng điểm danh cả tháng.');
             }catch(error){toast(error.message||'Không xuất được file điểm danh.');}
