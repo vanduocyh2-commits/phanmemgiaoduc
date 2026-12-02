@@ -13,6 +13,7 @@ test('unpaid November balance remains visible while being carried into December 
  const s=student();
  setTuition(s,'Tháng 11/2026',{rate:100000,carry:true});
  setPayment(s,'Tháng 11/2026',300000,'Thu một phần');
+ s.fees['Tháng 11/2026'].status='Quá hạn';
  setTuition(s,'Tháng 12/2026',{rate:100000,carry:true});
  assert.equal(s.fees['Tháng 11/2026'].transferredTo,'Tháng 12/2026');
  assert.equal(collectible(s.fees['Tháng 11/2026']),500000);
@@ -26,6 +27,7 @@ test('overpayment creates rolling credit and offsets the next month without repe
  const s=student();
  setTuition(s,'Tháng 11/2026',{rate:100000,carry:true});
  setPayment(s,'Tháng 11/2026',300000);
+ s.fees['Tháng 11/2026'].status='Quá hạn';
  setTuition(s,'Tháng 12/2026',{rate:100000,carry:true});
  setPayment(s,'Tháng 12/2026',300000);
  setTuition(s,'Tháng 1/2027',{rate:100000,carry:true});
@@ -43,6 +45,7 @@ test('late payment recorded in the original month reduces the next month arrears
  const s=student();
  setTuition(s,'Tháng 11/2026',{rate:100000,carry:true});
  setPayment(s,'Tháng 11/2026',300000);
+ s.fees['Tháng 11/2026'].status='Quá hạn';
  setTuition(s,'Tháng 12/2026',{rate:100000,carry:true});
  assert.equal(s.fees['Tháng 12/2026'].calculation.arrears,200000);
  setPayment(s,'Tháng 12/2026',200000,'Thu nợ tháng 11');
