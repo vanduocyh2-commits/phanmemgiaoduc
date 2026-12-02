@@ -12,34 +12,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  export-patch:
+  inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Inspect VPS git base and confirm patch
+      - name: Read authorized deploy helper scripts without executing them
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
           set -euo pipefail
-          test -n "$VPS_HOST"
-          test -n "$VPS_USER"
-          test -n "$VPS_SSH_KEY"
           install -d -m 700 "$HOME/.ssh"
           printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/vps_export_key"
           chmod 600 "$HOME/.ssh/vps_export_key"
           ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
           chmod 600 "$HOME/.ssh/known_hosts"
-          SSH_ARGS=(-i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22)
-          ssh "${SSH_ARGS[@]}" "$VPS_USER@$VPS_HOST" 'cd /opt/phanmemgiaoduc; echo "=== WHO ==="; id; echo "=== GIT DIR ==="; ls -ld .git .git/HEAD; echo "=== HEAD FILE ==="; cat .git/HEAD; echo "=== BRANCH ==="; git branch --show-current 2>&1 || true; echo "=== REV-PARSE ==="; git rev-parse --verify HEAD^{commit} 2>&1 || true; echo "=== SHOW-REF ==="; git show-ref 2>&1 || true; echo "=== LOCAL STATUS ==="; git status --short 2>&1 || true; echo "=== PATCH BASE BLOBS ==="; for oid in 1f7a5c0 8b3dccd c3f47c7; do printf "%s: " "$oid"; git cat-file -t "$oid" 2>&1 || true; done; echo "=== REMOTE ==="; git remote -v 2>&1 || true; echo "=== REMOTE MAIN ==="; git ls-remote origin refs/heads/main 2>&1 || true'
-          scp -q -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -P 22 "$VPS_USER@$VPS_HOST:/opt/phanmemgiaoduc-backups/vps-local-20261202.patch" "$RUNNER_TEMP/vps-local-20261202.patch"
-          test -s "$RUNNER_TEMP/vps-local-20261202.patch"
-          ls -lh "$RUNNER_TEMP/vps-local-20261202.patch"
-      - name: Upload patch as a private workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: vps-local-20261202-patch
-          path: ${{ runner.temp }}/vps-local-20261202.patch
-          if-no-files-found: error
-          retention-days: 2
+          ssh -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22 "$VPS_USER@$VPS_HOST" 'echo "=== DEPLOY USER ==="; id; for f in /usr/local/sbin/phanmemgiaoduc-source-deploy /usr/local/sbin/phanmemgiaoduc-deploy /opt/phanmemgiaoduc/ops/phanmemgiaoduc-deploy.sh; do echo "=== FILE $f ==="; ls -l "$f" 2>&1 || true; sed -n "1,240p" "$f" 2>&1 || true; done; echo "=== SUDO RULES ==="; sudo -n -l 2>&1 || true'
