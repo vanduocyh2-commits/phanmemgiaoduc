@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory,restoreClassAttendanceBillingMonths} from '../portal-server.mjs';
+import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory,restoreClassAttendanceBillingMonths,updateStudentEnrollmentDate} from '../portal-server.mjs';
 import {rawSessionsInMonth,setTuition,tuitionOptionsFor} from '../tuition.mjs';
 import {attendanceHistory} from '../attendance-history.mjs';
 
@@ -156,3 +156,17 @@ test('restore recalculates November tuition even when a previous restore already
 });
 test('lesson numbering restarts at Buổi 1 in a new month while preserving ca order',()=>{const d=fixture();save(d,'2026-10-31','1');save(d,'2026-10-31','2');save(d,'2026-11-01','1');save(d,'2026-11-01','2');const h=attendanceHistory(d,teacher,['c1'],{classId:'c1'});assert.deepEqual(h.sessions.map(r=>[r.date,r.session,r.lessonNo]),[['2026-11-01','1',1],['2026-11-01','2',2],['2026-10-31','1',1],['2026-10-31','2',2]]);});
 test('lesson numbering is independent for each class within the same month',()=>{const d=fixture();save(d,'2026-11-01','1');save(d,'2026-11-08','1');const other={...d.classes[0],id:'c2',name:'8B',students:[{...d.classes[0].students[0],attendanceRecords:[]}]};d.classes.push(other);saveClassAttendance(d,teacher,{classId:'c2',date:'2026-11-03',session:'1',marks:[{sbd:'S1',status:'Có mặt'}]});const a=attendanceHistory(d,teacher,['c1'],{classId:'c1'}),b=attendanceHistory(d,teacher,['c2'],{classId:'c2'});assert.deepEqual(a.sessions.map(r=>r.lessonNo),[2,1]);assert.deepEqual(b.sessions.map(r=>r.lessonNo),[1]);});
+
+test('administrator can correct enrollment date and recalculate monthly tuition while preserving payments and attendance history',()=>{
+ const d=fixture(),c=d.classes[0],s=c.students[0];c.tuitionRate=40000;c.tuitionPhoto=10000;s.enrolledAt='2026-11-02';
+ save(d,'2026-11-01','1','Có mặt');save(d,'2026-11-06','1','Có mặt');
+ setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:false});
+ s.fees['Tháng 11/2026'].paidAmount=20000;s.fees['Tháng 11/2026'].paymentDate='2026-11-10';s.fees['Tháng 11/2026'].paymentNote='Đã thu một phần';s.fees['Tháng 11/2026'].status='Chưa đóng';
+ const beforeAttendance=structuredClone(s.attendanceRecords),revision=d._revision;
+ const summary=updateStudentEnrollmentDate(d,admin,{classId:'c1',sbd:'S1',enrolledAt:'2026-11-01',expectedRevision:revision});
+ assert.equal(summary.changed,true);assert.equal(summary.previousEnrollmentDate,'2026-11-02');assert.equal(s.enrolledAt,'2026-11-01');
+ assert.equal(rawSessionsInMonth(s,'Tháng 11/2026'),2);assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,2);assert.equal(s.fees['Tháng 11/2026'].amount,90000);
+ assert.equal(s.fees['Tháng 11/2026'].paidAmount,20000);assert.equal(s.fees['Tháng 11/2026'].paymentDate,'2026-11-10');assert.equal(s.fees['Tháng 11/2026'].paymentNote,'Đã thu một phần');assert.deepEqual(s.attendanceRecords,beforeAttendance);
+ assert.throws(()=>updateStudentEnrollmentDate(d,teacher,{classId:'c1',sbd:'S1',enrolledAt:'2026-11-01'}),/Chỉ quản trị/);
+ assert.throws(()=>updateStudentEnrollmentDate(d,admin,{classId:'c1',sbd:'S1',enrolledAt:'2026-12-03'}),/không được ở tương lai/);
+});
