@@ -122,7 +122,7 @@ test('November restoration does not charge December entrants for a closed previo
 
 
 test('November recovery runs once during store initialization and records a private marker',async()=>{
- const d=emptyState('admin-test-123456');
+ let d=emptyState('admin-test-123456');
  d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
  let mutations=0;
  const fakeStore={
@@ -140,7 +140,7 @@ test('November recovery runs once during store initialization and records a priv
 
 
 test('November startup recovery remains retryable when a historical student rate is missing',async()=>{
- const d=emptyState('admin-test-123456');
+ let d=emptyState('admin-test-123456');
  d.classes=[
   {id:'a',name:'9A3',tuitionRate:0,students:[{sbd:'A1',name:'An',attendanceRecords:[{date:'2026-11-03',session:'1',status:'Có mặt',recordedRole:'teacher'}],fees:{}}]},
   {id:'b',name:'11A2',tuitionRate:0,students:[]}
