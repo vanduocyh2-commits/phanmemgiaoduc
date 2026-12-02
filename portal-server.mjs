@@ -253,7 +253,7 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
  }
  const at=new Date().toISOString(),actor=String(m.username||m.name||'admin');
  const results=classes.map(c=>{let changedRecords=0,changedStudents=0;
-  for(const student of c.students||[]){let studentChanged=false;for(const record of student.attendanceRecords||[]){if(!record.billingMonth)continue;const previous=String(record.billingMonth);record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];record.billingMonthHistory.push({from:previous,to:attendanceMonthLabel(record.date),at,by:actor,reason:'restore-date-month'});delete record.billingMonth;changedRecords++;studentChanged=true;}if(studentChanged){changedStudents++;recalculateTuition(student);}}
+  for(const student of c.students||[]){let studentChanged=false;for(const record of student.attendanceRecords||[]){if(!record.billingMonth||!validAttendanceDate(record.date)||attendanceMonthLabel(record.date)!=='Tháng 11/2026'||effectiveAttendanceMonth(record)!=='Tháng 12/2026')continue;const previous=String(record.billingMonth);record.billingMonthHistory=Array.isArray(record.billingMonthHistory)?record.billingMonthHistory:[];record.billingMonthHistory.push({from:previous,to:attendanceMonthLabel(record.date),at,by:actor,reason:'restore-november-2026-to-date-month'});delete record.billingMonth;changedRecords++;studentChanged=true;}if(studentChanged){changedStudents++;recalculateTuition(student);}}
   return {classId:c.id,className:c.name,changedRecords,changedStudents};
  });
  const changedRecords=results.reduce((n,row)=>n+row.changedRecords,0),changedStudents=results.reduce((n,row)=>n+row.changedStudents,0);
