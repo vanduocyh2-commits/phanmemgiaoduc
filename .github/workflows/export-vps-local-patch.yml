@@ -1,4 +1,4 @@
-name: Reconcile VPS local patch (temporary workspace only)
+name: Reconcile VPS patch and inspect production checkout (read only)
 
 on:
   push:
@@ -14,33 +14,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  reconcile:
+  inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:14
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: portal_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d portal_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/portal_test
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Retrieve exact VPS patch and its three base blobs
+      - name: Inspect VPS Git status, code hashes and service without modifying production
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -52,109 +30,4 @@ jobs:
           chmod 600 "$HOME/.ssh/vps_export_key"
           ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
           chmod 600 "$HOME/.ssh/known_hosts"
-          SSH=(ssh -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22 "$VPS_USER@$VPS_HOST")
-          scp -q -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -P 22 "$VPS_USER@$VPS_HOST:/opt/phanmemgiaoduc-backups/vps-local-20261202.patch" "$RUNNER_TEMP/vps-local-20261202.patch"
-          for spec in "portal-server.mjs:1f7a5c0" "public-index.html:8b3dccd" "teacher-tools.mjs:c3f47c7"; do
-            name="${spec%%:*}"
-            oid="${spec##*:}"
-            "${SSH[@]}" "git -C /opt/phanmemgiaoduc cat-file blob $oid" > "$RUNNER_TEMP/$name.base"
-            actual="$(git hash-object -w "$RUNNER_TEMP/$name.base")"
-            case "$actual" in
-              "$oid"*) echo "BASE_BLOB_OK $name $actual" ;;
-              *) echo "BASE_BLOB_MISMATCH $name expected $oid got $actual" >&2; exit 1 ;;
-            esac
-          done
-          test -s "$RUNNER_TEMP/vps-local-20261202.patch"
-          sha256sum "$RUNNER_TEMP/vps-local-20261202.patch"
-      - name: Three-way apply and resolve superseded local hunks to current main
-        id: merge
-        run: |
-          set -euo pipefail
-          PATCH="$RUNNER_TEMP/vps-local-20261202.patch"
-          REPORT="$RUNNER_TEMP/reconciliation"
-          mkdir -p "$REPORT"
-          set +e
-          git apply --3way "$PATCH"
-          APPLY_RC=$?
-          set -e
-          git status --short
-          git ls-files -u > "$REPORT/unmerged-before-resolution.txt"
-          if [ "$APPLY_RC" -ne 0 ] || [ -s "$REPORT/unmerged-before-resolution.txt" ]; then
-            python3 - <<'PY'
-          from pathlib import Path
-          files = ['portal-server.mjs', 'public/index.html']
-          for name in files:
-              p = Path(name)
-              s = p.read_text(encoding='utf-8')
-              count = 0
-              while '<<<<<<< ours\n' in s:
-                  start = s.index('<<<<<<< ours\n')
-                  body_start = start + len('<<<<<<< ours\n')
-                  sep = s.index('=======\n', body_start)
-                  end_marker = s.index('>>>>>>> theirs\n', sep)
-                  ours = s[body_start:sep]
-                  s = s[:start] + ours + s[end_marker + len('>>>>>>> theirs\n'):]
-                  count += 1
-              if count:
-                  p.write_text(s, encoding='utf-8')
-              print(f'{name}: selected current-main side for {count} stale overlapping hunk(s)')
-          PY
-            # This two-line normalization in the VPS copy is redundant; current main
-            # already has the improved answer normalizer and must remain canonical.
-            git checkout --ours -- teacher-tools.mjs
-            git add portal-server.mjs public/index.html teacher-tools.mjs
-          fi
-          if [ -s <(git ls-files -u) ]; then
-            echo "ERROR: unresolved patch conflicts remain" >&2
-            git ls-files -u
-            exit 1
-          fi
-          git diff --check
-          git status --short
-          git diff --stat HEAD | tee "$REPORT/final-diff-stat.txt"
-          git diff --binary HEAD > "$REPORT/final-merged-diff.patch"
-          echo "MERGE_RESULT=RESOLVED_FOR_REVIEW" > "$REPORT/status.txt"
-          echo "MAIN_HEAD=$(git rev-parse HEAD)" >> "$REPORT/status.txt"
-      - name: Run application checks against the reconciled working tree
-        run: |
-          set -euo pipefail
-          npm install --omit=dev
-          node --check server.mjs
-          node --check portal-server.mjs
-          node --check tuition.mjs
-          node --check public/student-visual-math-editor.js
-          node --check public/geometry-studio.mjs
-          node --check public/ai-math-lessons-copy-ui.mjs
-          node --check public/word-docx-export.mjs
-          node --check supabase-store.mjs
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          html = Path('public/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script>', html, re.I)
-          count = 0
-          for attrs, script in scripts:
-              if re.search(r'\bsrc\s*=', attrs, re.I):
-                  continue
-              suffix = 'mjs' if re.search(r'\btype\s*=\s*["\']module["\']', attrs, re.I) else 'js'
-              count += 1
-              Path(f'/tmp/portal-inline-{count}.{suffix}').write_text(script, encoding='utf-8')
-          if not count:
-              raise SystemExit('No inline scripts found')
-          print(f'Extracted {count} inline script(s)')
-          PY
-          for file in /tmp/portal-inline-*.js /tmp/portal-inline-*.mjs; do node --check "$file"; done
-          npm test
-          echo "RECONCILED_PATCH_TESTS_SUCCESS" >> "$RUNNER_TEMP/reconciliation/status.txt"
-      - name: Upload reconciliation report for review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: vps-patch-reconciliation-report
-          path: |
-            ${{ runner.temp }}/reconciliation/
-            ${{ runner.temp }}/portal-server.mjs.base
-            ${{ runner.temp }}/public-index.html.base
-            ${{ runner.temp }}/teacher-tools.mjs.base
-          if-no-files-found: warn
-          retention-days: 2
+          ssh -i "$HOME/.ssh/vps_export_key" -o BatchMode=yes -o StrictHostKeyChecking=yes -p 22 "$VPS_USER@$VPS_HOST" 'set -eu; cd /opt/phanmemgiaoduc; echo "=== BRANCH ==="; git branch --show-current; echo "=== HEAD ==="; git rev-parse --verify HEAD^{commit}; echo "=== ORIGIN MAIN ==="; git ls-remote origin refs/heads/main; echo "=== UNSTAGED FILES ==="; git diff --name-only; echo "=== STAGED FILES ==="; git diff --cached --name-only; echo "=== STATUS ==="; git status --short; echo "=== WORKTREE BLOBS ==="; for f in portal-server.mjs public/index.html teacher-tools.mjs; do git hash-object "$f"; done; echo "=== FILE SHA256 ==="; sha256sum portal-server.mjs public/index.html teacher-tools.mjs; echo "=== SERVICE ==="; systemctl is-active phanmemgiaoduc.service; echo "=== HEALTH ==="; curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health'
