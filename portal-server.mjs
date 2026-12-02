@@ -333,13 +333,16 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
   classes=Array.isArray(d.classes)?d.classes.slice():[];
   if(!classes.length)throw Error('Trung tâm chưa có lớp để tính học phí.');
  }else if(restoreBothAffectedClasses===true){
-  classes=allowedNames.map(name=>{const matches=(d.classes||[]).filter(row=>String(row.name||'').trim().toUpperCase()===name);if(matches.length!==1)throw Error('Cần tìm thấy đúng một lớp '+name+' trước khi khôi phục.');return matches[0];});
+  // Legacy two-class recovery remains limited to the originally confirmed pair.
+  // The newer center-wide recovery path handles 9A2 together with every other class.
+  const legacyNames=['9A3','11A2'];
+  classes=legacyNames.map(name=>{const matches=(d.classes||[]).filter(row=>String(row.name||'').trim().toUpperCase()===name);if(matches.length!==1)throw Error('Cần tìm thấy đúng một lớp '+name+' trước khi khôi phục.');return matches[0];});
  }else{
   const ids=Array.isArray(classIds)?[...new Set(classIds)]:[classId];
   if(!ids.length||ids.some(id=>typeof id!=='string'||!id))throw Error('Chọn lớp cần khôi phục.');
   classes=ids.map(id=>(d.classes||[]).find(row=>row.id===id));
   if(classes.some(c=>!c))throw Error('Không tìm thấy lớp cần khôi phục.');
-  if(classes.some(c=>!allowedNames.includes(String(c.name||'').trim().toUpperCase())))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A3 và 11A2.');
+  if(classes.some(c=>!allowedNames.includes(String(c.name||'').trim().toUpperCase())))throw Error('Chức năng khôi phục hàng loạt hiện chỉ áp dụng cho lớp 9A2, 9A3 và 11A2.');
  }
  const targetMonth='Tháng 11/2026',nextMonth='Tháng 12/2026',at=new Date().toISOString(),actor=String(m.username||m.name||'admin');
  const attendanceRoles=new Map((d.accounts||[]).map(account=>[String(account.username||'').trim(),account.role==='teacher'?'teacher':['admin','superadmin'].includes(account.role)?'admin':null]).filter(([username])=>!!username));
