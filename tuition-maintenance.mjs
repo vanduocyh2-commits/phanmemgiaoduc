@@ -4,29 +4,38 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const fingerprint=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
 function selected(d,m,p){if(m?.role!=='admin')throw Error('Chỉ quản trị được cập nhật bản tính học phí.');monthIndex(p.month);if(p.expectedRevision!==d._revision)throw Error('Dữ liệu vừa thay đổi. Tải lại trước khi cập nhật.');if(!Array.isArray(p.students)||!p.students.length||p.students.length>3000)throw Error('Chọn từ 1–3000 học sinh.');const seen=new Set();return p.students.map(r=>{const c=d.classes.find(c=>c.id===r?.classId),s=c?.students.find(s=>s.sbd===r?.sbd),key=JSON.stringify([r?.classId,r?.sbd]);if(!s||seen.has(key))throw Error('Học sinh không tồn tại hoặc bị trùng.');seen.add(key);return {c,s}});}
+function recoveryCalculation(d,c,s,month){
+ const current=s.fees?.[month]?.calculation;
+ if(current?.version===2&&Number(current.rate)>0)return current;
+ for(const batch of [...(d._tuitionResets||[])].reverse()){
+  if(batch.month!==month)continue;
+  const snapshot=(batch.students||[]).find(item=>item.classId===c.id&&item.sbd===s.sbd)?.before?.[month];
+  if(snapshot?.calculation?.version===2&&Number(snapshot.calculation.rate)>0)return snapshot.calculation;
+ }
+ const own=Object.entries(s.fees||{}).filter(([key,row])=>{try{return key!==month&&monthIndex(key)<monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).sort(([a],[b])=>monthIndex(b)-monthIndex(a));
+ if(own.length)return own[0][1].calculation;
+ const peers=(c.students||[]).filter(other=>other!==s).flatMap(other=>Object.entries(other.fees||{}).filter(([key,row])=>{try{return monthIndex(key)===monthIndex(month)&&row?.calculation?.version===2&&Number(row.calculation.rate)>0}catch{return false}}).map(([,row])=>row.calculation));
+ if(peers.length){const rates=[...new Set(peers.map(row=>Number(row.rate)))];if(rates.length===1)return peers[0];}
+ return null;
+}
 export function syncTuitionAttendance(d,m,p){
  const rows=selected(d,m,p);let restored=0,needsRate=0,recalculated=0;
  for(const {c,s}of rows){
   const fee=s.fees?.[p.month];if(!fee)continue;
   delete fee.billingAttendanceOverride;
-  let saved=null;
-  // The reset snapshot is retained even if an earlier sync accidentally cleared resetToDefault.
-  for(const batch of [...(d._tuitionResets||[])].reverse()){
-   if(batch.month!==p.month)continue;
-   const row=(batch.students||[]).find(item=>item.classId===c.id&&item.sbd===s.sbd);
-   const snapshot=row?.before?.[p.month];
-   if(snapshot?.calculation?.version===2&&Number(snapshot.amount)>0){saved=snapshot.calculation;break;}
-  }
-  const needsRecovery=!!saved&&received(fee)===0&&!fee.transferredTo&&
-   (fee.resetToDefault===true||Number(fee.amount)===0);
-  if(needsRecovery){
-   const options=tuitionOptionsFor(c,s,p.month,saved);
+  const sessions=sessionsInMonth(s,p.month),paid=received(fee);
+  const shouldRecover=paid===0&&!fee.transferredTo&&(fee.resetToDefault===true||Number(fee.amount)===0)&&sessions>0;
+  if(shouldRecover){
+   const saved=recoveryCalculation(d,c,s,p.month);
+   const classRate=Number(c.tuitionRate);
+   const options=tuitionOptionsFor(c,s,p.month,{...(saved||{}),...(Number.isFinite(classRate)&&classRate>0?{rate:classRate}:{}),...(Number(c.tuitionPhoto)>0?{photo:c.tuitionPhoto}:{})});
    if(!Number.isFinite(Number(options.rate))||Number(options.rate)<=0){needsRate++;continue;}
    setTuition(s,p.month,options,{allowPaid:false});restored++;continue;
   }
   if(fee.resetToDefault){
+   const saved=recoveryCalculation(d,c,s,p.month);
    if(!saved){needsRate++;continue;}
-   const options=tuitionOptionsFor(c,s,p.month,saved);
+   const options=tuitionOptionsFor(c,s,p.month,{...saved,...(Number(c.tuitionRate)>0?{rate:c.tuitionRate}:{})});
    if(!Number.isFinite(Number(options.rate))||Number(options.rate)<=0){needsRate++;continue;}
    setTuition(s,p.month,options,{allowPaid:false});restored++;continue;
   }
