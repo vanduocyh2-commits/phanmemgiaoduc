@@ -137,3 +137,19 @@ test('November recovery runs once during store initialization and records a priv
  assert.equal(await restoreNovemberTuitionOnce(fakeStore),null);
  assert.equal(mutations,1);
 });
+
+
+test('November startup recovery remains retryable when a student's historical rate is missing',async()=>{
+ const d=emptyState('admin-test-123456');
+ d.classes=[
+  {id:'a',name:'9A3',tuitionRate:0,students:[{sbd:'A1',name:'An',attendanceRecords:[{date:'2026-11-03',session:'1',status:'Có mặt',recordedRole:'teacher'}],fees:{}}]},
+  {id:'b',name:'11A2',tuitionRate:0,students:[]}
+ ];
+ const store={
+  read:async()=>structuredClone(d),
+  mutate:async fn=>{const next=fn(structuredClone(d));d=next;return structuredClone(next);}
+ };
+ const summary=await restoreNovemberTuitionOnce(store);
+ assert.equal(summary.needsRate,1);
+ assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycle,undefined);
+});
