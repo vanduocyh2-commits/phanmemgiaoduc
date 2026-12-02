@@ -42,3 +42,32 @@ test('November class billing recovery backfills legacy teacher roles and ignores
  assert.equal(student11.fees['Tháng 11/2026'].amount,80000);
  assert.deepEqual([student9.attendanceRecords.map(r=>({date:r.date,status:r.status,session:r.session})),student11.attendanceRecords.map(r=>({date:r.date,status:r.status,session:r.session}))],beforeStatuses);
 });
+
+
+test('November class recovery API returns refreshed portal view after saving both classes',async()=>{
+ let d=emptyState('admin-test-123456');
+ d.classes=[
+  {id:'a',name:'9A3',tuitionRate:40000,students:[{sbd:'9A3-01',name:'An',enrolledAt:'2026-11-01',fees:{},attendanceRecords:[{date:'2026-11-02',session:'1',status:'Có mặt',recordedBy:'legacy-teacher'}]}]},
+  {id:'b',name:'11A2',tuitionRate:50000,students:[{sbd:'11A2-01',name:'Bình',enrolledAt:'2026-11-01',fees:{},attendanceRecords:[{date:'2026-11-03',session:'1',status:'Có mặt',recordedBy:'legacy-teacher'}]}]}
+ ];
+ d.accounts.push({username:'legacy-teacher',role:'teacher'});
+ const store={read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}};
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(path,data,cookie)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(data)});
+ try{
+  const login=await call('/api/login',{role:'admin',username:'admin',password:'admin-test-123456'});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  const response=await call('/api/tuition/restore-class-billing-months',{restoreBothAffectedClasses:true},cookie);
+  assert.equal(response.status,200);
+  const body=await response.json();
+  assert.ok(body.view);
+  assert.equal(body.summary.recalculatedStudents,2);
+  assert.equal(body.view.classes.find(c=>c.id==='a').students[0].fees['Tháng 11/2026'].amount,40000);
+  assert.equal(body.view.classes.find(c=>c.id==='b').students[0].fees['Tháng 11/2026'].amount,50000);
+  assert.equal(d.classes[0].students[0].attendanceRecords[0].recordedRole,'teacher');
+  assert.equal(d.classes[1].students[0].attendanceRecords[0].recordedRole,'teacher');
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
