@@ -11,8 +11,9 @@ const latestRecords = student => {
   const records = new Map();
   for (const row of student?.attendanceRecords || []) {
     if (!validDate(row.date)) continue;
-    const old = records.get(row.date);
-    if (!old || String(row.updatedAt || '') >= String(old.updatedAt || '')) records.set(row.date, row);
+    const key=row.date+'|'+String(row.session||'1');
+    const old = records.get(key);
+    if (!old || String(row.updatedAt || '') >= String(old.updatedAt || '')) records.set(key, row);
   }
   return records;
 };
@@ -53,7 +54,7 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
   if (!actor || !['admin', 'teacher'].includes(actor.role)) {
     throw Error('Chỉ giáo viên hoặc quản trị được xuất điểm danh.');
   }
-  const { classId, mode, date, month } = input;
+  const { classId, mode, date, month, session: selectedSession } = input;
   if (typeof classId !== 'string' || !allowedClassIds.includes(classId)) {
     throw Error('Không có quyền xuất điểm danh lớp này.');
   }
@@ -63,10 +64,11 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
 
   const history = attendanceHistory(d, actor, allowedClassIds, { classId });
   const sessions = mode === 'session'
-    ? (validDate(date) ? history.sessions.filter(row => row.date === date) : [])
+    ? (validDate(date) ? history.sessions.filter(row => row.date === date && (!selectedSession || String(row.session||'1')===String(selectedSession))) : [])
     : (/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month)) ? history.sessions.filter(row => row.date.startsWith(month + '-')) : []);
 
   if (mode === 'session' && !validDate(date)) throw Error('Chọn ngày điểm danh hợp lệ.');
+  if (mode === 'session' && selectedSession && !['1','2','3'].includes(String(selectedSession))) throw Error('Chọn ca điểm danh hợp lệ.');
   if (mode === 'month' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month))) {
     throw Error('Chọn tháng cần xuất hợp lệ.');
   }
@@ -82,7 +84,7 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
 
   if (mode === 'session') {
     const session = sessions[0];
-    const records = students.map(student => recordsByStudent.get(student.sbd)?.get(date) || null);
+    const records = students.map(student => recordsByStudent.get(student.sbd)?.get(date+'|'+String(session.session||'1')) || null);
     const counts = countStatuses(records);
     const rows = students.map((student, index) => {
       const record = records[index];
@@ -100,6 +102,7 @@ export function buildAttendanceReport(d, actor, allowedClassIds, input = {}) {
     });
     const subtitle = [
       dateLabel(date) + '/' + date.slice(0, 4),
+      'Ca: '+String(session.session||'1')+' · Buổi '+session.lessonNo,
       'Có mặt: ' + counts.present,
       'Vắng: ' + counts.absent + ' (Có phép: '+counts.excused+', Không phép: '+counts.unexcused+', Chưa phân loại: '+counts.unclassified+')',
       'Muộn: ' + counts.late,
