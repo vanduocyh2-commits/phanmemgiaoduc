@@ -77,11 +77,11 @@ test('admin November-December tuition audit is read-only and reports exact Novem
  let d=emptyState('admin-test-123456'),mutations=0;
  d.classes=[{id:'a',name:'9A3',students:[
   {sbd:'PRIVATE-1',name:'Không được lộ tên',attendanceRecords:[{date:'2026-11-03',status:'Có mặt',recordedRole:'teacher'},{date:'2026-12-03',status:'Có mặt',recordedRole:'teacher'}],fees:{
-   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026'},
+   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026',reminder:{dueDate:'2026-12-03'}},
    'Tháng 12/2026':{amount:200,status:'Chưa đóng',paidAmount:50,calculation:{version:2,sources:[{month:'Tháng 11/2026',amount:75}]}}
   }},
   {sbd:'PRIVATE-2',name:'Tên riêng thứ hai',attendanceRecords:[],fees:{
-   'Tháng 11/2026':{amount:50,status:'Chưa đóng',paidAmount:0},
+   'Tháng 11/2026':{amount:50,status:'Chưa đóng',paidAmount:0,reminder:{dueDate:'2026-11-30'}},
    'Tháng 12/2026':{amount:50,status:'Chưa đóng',paidAmount:0,calculation:{version:2,sources:[]}}
   }}
  ]}];
@@ -104,6 +104,13 @@ test('admin November-December tuition audit is read-only and reports exact Novem
   assert.equal(body.classes[0].november.actuallyPaid,25);
   assert.equal(body.classes[0].november.remainingBalance,125);
   assert.equal(body.classes[0].november.studentsTransferredToDecember,1);
+  assert.equal(body.classes[0].november.overdueStudents,1);
+  assert.equal(body.classes[0].november.notOverdueStudents,1);
+  assert.equal(body.classes[0].november.transferredAndOverdue,0);
+  assert.equal(body.classes[0].november.transferredButNotOverdue,1);
+  assert.equal(body.classes[0].november.overdueButNotTransferred,1);
+  assert.deepEqual(body.classes[0].november.transferredDueDateCounts,{'2026-12-03':1});
+
   assert.equal(body.classes[0].december.invoiceAmount,250);
   assert.equal(body.classes[0].december.actuallyPaid,50);
   assert.equal(body.classes[0].december.remainingBalance,200);
