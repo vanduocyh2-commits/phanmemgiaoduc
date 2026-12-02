@@ -270,7 +270,14 @@ export function restoreClassAttendanceBillingMonths(d,m,{classId,classIds,restor
    const december=student.fees?.[targetMonth];
    if(december?.calculation?.version===2&&december.calculation.carry!==true){december.calculation={...december.calculation,carry:true};carryEnabled++;studentChanged=true;}
    if(Object.values(student.fees||{}).some(row=>row?.transferredTo===targetMonth))studentChanged=true;
-   if(studentChanged){changedStudents++;recalculateTuition(student);}
+   if(studentChanged){
+    changedStudents++;
+    const november=student.fees?.['Tháng 11/2026']?.calculation;
+    const december=student.fees?.[targetMonth]?.calculation;
+    if(november?.version===2)setTuition(student,'Tháng 11/2026',{...november,carry:false},{allowPaid:true});
+    if(december?.version===2)setTuition(student,targetMonth,{...december,carry:true},{allowPaid:true});
+    recalculateTuition(student);
+   }
   }
   return {classId:c.id,className:c.name,changedRecords,changedStudents,carryEnabled,carryForwardEnabled:true};
  });
