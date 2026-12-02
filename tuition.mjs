@@ -12,7 +12,25 @@ export function tuitionIsOverdue(record,day=vietnamToday()){
  return record?.status==='Quá hạn';
 }
 export function monthIndex(month){const m=String(month).match(/^(?:Tháng\s+)?(\d{1,2})\/(\d{4})$/);if(!m||+m[1]<1||+m[1]>12)throw Error('Tháng học phí không hợp lệ.');return +m[2]*12+(+m[1]-1)}
-export function rawSessionsInMonth(student,month){const i=monthIndex(month),joined=String(student.enrolledAt||'').slice(0,10),validJoined=/^\d{4}-\d{2}-\d{2}$/.test(joined);return new Set((student.attendanceRecords||[]).filter(r=>{if(r.recordedRole!=='teacher'||!r.date||r.tuitionCycleClosed===true||validJoined&&r.date<joined||!(['Có mặt','Muộn'].includes(r.status)||r.status==='Vắng'&&r.makeup===true))return false;let assigned;try{assigned=r.billingMonth?monthIndex(r.billingMonth):monthIndex(Number(r.date.slice(5,7))+'/'+r.date.slice(0,4));}catch{assigned=monthIndex(Number(r.date.slice(5,7))+'/'+r.date.slice(0,4));}return assigned===i;}).map(r=>String(r.date))).size}
+export function rawSessionsInMonth(student,month){
+ const i=monthIndex(month),joined=String(student.enrolledAt||'').slice(0,10),validJoined=/^\\d{4}-\\d{2}-\\d{2}$/.test(joined),latest=new Map();
+ // One billable tuition session is one distinct date + class session (ca 1/2/3).
+ // Collapse duplicate historical rows for the same session, keeping the latest edit.
+ for(const record of student.attendanceRecords||[]){
+  if(!record?.date)continue;
+  const key=String(record.date)+'|'+String(record.session||'1'),previous=latest.get(key);
+  if(!previous||String(record.updatedAt||'')>=String(previous.updatedAt||''))latest.set(key,record);
+ }
+ let count=0;
+ for(const r of latest.values()){
+  if(r.recordedRole!=='teacher'||!r.date||r.tuitionCycleClosed===true||validJoined&&r.date<joined||!(['Có mặt','Muộn'].includes(r.status)||r.status==='Vắng'&&r.makeup===true))continue;
+  let assigned;
+  try{assigned=r.billingMonth?monthIndex(r.billingMonth):monthIndex(Number(r.date.slice(5,7))+'/'+r.date.slice(0,4));}
+  catch{assigned=monthIndex(Number(r.date.slice(5,7))+'/'+r.date.slice(0,4));}
+  if(assigned===i)count++;
+ }
+ return count;
+}
 export function sessionsInMonth(student,month){const override=student.fees?.[month]?.billingAttendanceOverride;return Number.isInteger(override)&&override>=0?override:rawSessionsInMonth(student,month)}
 export function received(record){return record?.paidAmount!==undefined?value(record.paidAmount):record?.status==='Đã đóng'?Math.max(0,(Number(record.amount)||0)-(Number(record.creditApplied)||0)):0}
 export function collectible(record){return Math.max(0,(Number(record?.amount)||0)-(Number(record?.creditApplied)||0))}
