@@ -153,3 +153,24 @@ test('November startup recovery remains retryable when a historical student rate
  assert.equal(summary.needsRate,1);
  assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycle,undefined);
 });
+
+
+test('health endpoint reports only aggregated November recovery status',async()=>{
+ const d=emptyState('admin-test-123456');
+ d._tuitionRecoveryMigrations={november2026ClosedCycle:{
+  restoredAt:'2026-12-02T13:00:00.000Z',
+  classes:[{classId:'private-a',className:'9A3',recalculatedStudents:12,historicalRestoredStudents:5,historicalSessions:45},{classId:'private-b',className:'11A2',recalculatedStudents:8,historicalRestoredStudents:3,historicalSessions:18}]
+ }};
+ const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d)}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
+  assert.equal(response.status,200);
+  const body=await response.json();
+  assert.equal(body.tuitionRecovery.completed,true);
+  assert.equal(body.tuitionRecovery.recalculatedStudents,20);
+  assert.equal(body.tuitionRecovery.historicalSessions,63);
+  assert.deepEqual(body.tuitionRecovery.classes.map(row=>row.className),['9A3','11A2']);
+  assert.equal(JSON.stringify(body).includes('private-a'),false);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
