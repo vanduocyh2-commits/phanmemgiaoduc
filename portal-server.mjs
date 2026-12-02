@@ -204,7 +204,7 @@ export function saveClassAttendance(d,m,{classId,date,session,marks}={}){
 export function deleteClassAttendance(d,m,{classId,date,session}={}){
  if(!m||!['admin','teacher'].includes(m.role)||!classesFor(d,m).some(c=>c.id===classId))throw Error('Không có quyền xóa điểm danh lớp này.');
  const parsed=new Date(String(date)+'T00:00:00Z'),sessionKey=String(session||'1');if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date))||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==date||!['1','2','3'].includes(sessionKey))throw Error('Ngày hoặc buổi điểm danh không hợp lệ.');
- const lockKey=JSON.stringify([classId,date,sessionKey]);if(d._attendanceSessions?.[lockKey]?.locked)throw Error('Buổi học đang khóa. Hãy mở khóa trước khi xóa.');const c=d.classes.find(c=>c.id===classId),students=[...c.students,...(d.archivedStudents||[]).filter(a=>a.classId===classId&&!a.restoredAt).map(a=>a.student).filter(Boolean)];
+ const lockKey=JSON.stringify([classId,date,sessionKey]);if(d._attendanceSessions?.[lockKey]?.locked)throw Error('Buổi học đã khóa. Hãy mở khóa trước khi xóa.');const c=d.classes.find(c=>c.id===classId),students=[...c.students,...(d.archivedStudents||[]).filter(a=>a.classId===classId&&!a.restoredAt).map(a=>a.student).filter(Boolean)];
  for(const student of students){student.attendanceRecords=(student.attendanceRecords||[]).filter(r=>!(r.date===date&&String(r.session||'1')===sessionKey));const latest=[...(student.attendanceRecords||[])].sort((a,b)=>a.date.localeCompare(b.date)||String(a.session||'1').localeCompare(String(b.session||'1'))).at(-1);student.attendance=latest?.status||'';recalculateTuition(student);}
  delete d._attendanceSessions?.[lockKey];d._revision++;return d;
 }
