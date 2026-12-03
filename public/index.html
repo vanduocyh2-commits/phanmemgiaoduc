@@ -1363,7 +1363,8 @@ const attSel = (c,s) => attendanceSelector(c,s);
                         if(node.nodeType!==1)continue;
                         if(node.shadowRoot)observePublicationRoot(node.shadowRoot);
                         if(node.tagName==='IFRAME'){try{if(node.contentDocument)observePublicationRoot(node.contentDocument);}catch{}}
-                        cleanLegacyPublicationOverlays(node.parentNode||root);
+                        const addedText=String(node.textContent||'');
+                        if(addedText.includes('Duyệt công bố học phí')&&addedText.includes('Chỉ quản lí trung tâm có quyền'))cleanLegacyPublicationOverlays(node.parentNode||root);
                     }
                 }).observe(root,{childList:true,subtree:true});
             }
