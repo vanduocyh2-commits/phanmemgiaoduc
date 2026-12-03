@@ -1,4 +1,4 @@
-import {outstanding,recalculateTuition,monthIndex} from './tuition.mjs';
+import {outstanding,received,recalculateTuition,monthIndex} from './tuition.mjs';
 export const reminderDay=(now=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
 const dateValid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 const stamp=now=>new Date(now).toISOString();
