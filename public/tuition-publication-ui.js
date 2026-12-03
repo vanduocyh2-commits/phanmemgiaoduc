@@ -68,7 +68,7 @@ async function publish(){
  if(busy)return;
  const {month,classValue}=getFilters(),selectedClass=findClass(classValue);
  if(!month||!classValue||!selectedClass||classValue==='ALL'){alert('Vui lòng chọn tháng và một lớp cụ thể để công bố học phí.');return;}
- if(!/^Tháng\\s+\\d{1,2}\\/\\d{4}$/.test(month)){alert('Tháng đang chọn không đúng định dạng.');return;}
+ if(!/^Tháng\s+\d{1,2}\/\d{4}$/.test(month)){alert('Tháng đang chọn không đúng định dạng.');return;}
  if(monthRow(selectedClass,month)?.published){alert('Lớp này đã được công bố học phí trong tháng đang chọn.');return;}
  if(!confirm('Xác nhận duyệt và công bố học phí '+month+' cho lớp '+selectedClass.className+'?'))return;
  const button=el('tuition-publish-widget');if(!button)return;
