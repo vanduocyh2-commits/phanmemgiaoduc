@@ -11,7 +11,7 @@ const getFilters=()=>({
 const findClass=value=>(publicationData?.classes||[]).find(item=>item.className===value||item.classId===value);
 const monthRow=(item,month)=>(item?.months||[]).find(row=>row.month===month);
 function render(){
- const slot=el('tuition-publish-widget');
+ const slot=el('tuition-publish-inline-action');
  if(!slot||!publicationData)return;
  const classSelect=el('tuition-publish-class'),monthSelect=el('tuition-publish-month');
  const classFilter=el('admin-fee-class'),monthFilter=el('admin-fee-month');
@@ -45,14 +45,10 @@ function syncFilters(){
  render();
 }
 async function loadData(){
- const slot=el('tuition-publish-widget');
+ const slot=el('tuition-publish-inline-action');
  if(!slot)return;
- const session=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
- if(!session.ok){slot.disabled=true;return;}
- const identity=await session.json();
- if(identity.member?.role!=='admin'){slot.disabled=true;return;}
  const response=await fetch(api,{credentials:'same-origin',cache:'no-store'});
- if(!response.ok)throw new Error('Không tải được dữ liệu công bố học phí.');
+ if(!response.ok){const detail=await response.json().catch(()=>({}));throw new Error(detail.error||'Không tải được dữ liệu công bố học phí.');}
  publicationData=await response.json();
  if(el('tuition-publish-class')&&!el('tuition-publish-class').dataset.bound){
   el('tuition-publish-class').addEventListener('change',syncFilters);
@@ -71,7 +67,7 @@ async function publish(){
  if(!/^Tháng\s+\d{1,2}\/\d{4}$/.test(month)){alert('Tháng đang chọn không đúng định dạng.');return;}
  if(monthRow(selectedClass,month)?.published){alert('Lớp này đã được công bố học phí trong tháng đang chọn.');return;}
  if(!confirm('Xác nhận duyệt và công bố học phí '+month+' cho lớp '+selectedClass.className+'?'))return;
- const button=el('tuition-publish-widget');if(!button)return;
+ const button=el('tuition-publish-inline-action');if(!button)return;
  busy=true;button.disabled=true;
  try{
   const response=await fetch(api,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({classId:selectedClass.classId,month})});
@@ -83,10 +79,33 @@ async function publish(){
  }catch(error){alert(error.message||'Có lỗi khi công bố học phí.');}
  finally{busy=false;button.disabled=false;}
 }
+function removeLegacyFloatingPanel(){
+ const host=el('tuition-publish-panel');
+ for(const node of document.querySelectorAll('body *')){
+  if(host?.contains(node))continue;
+  const value=(node.innerText||'').trim();
+  if(!value.includes('Duyệt công bố học phí')||!value.includes('Chỉ quản lí trung tâm có quyền'))continue;
+  let current=node,legacy=null;
+  while(current&&current!==document.body){
+   const style=getComputedStyle(current);
+   if(style.position==='fixed'||(style.position==='absolute'&&current.getBoundingClientRect().width<520)){legacy=current;break;}
+   current=current.parentElement;
+  }
+  if(legacy&&!host?.contains(legacy))legacy.remove();
+ }
+}
 function init(){
- loadData().catch(error=>console.error('Tuition publication UI:',error));
+ removeLegacyFloatingPanel();
+ loadData().catch(error=>{
+  console.error('Tuition publication UI:',error);
+  const select=el('tuition-publish-class');
+  if(select)select.innerHTML='<option value="">Không tải được danh sách lớp — tải lại trang</option>';
+  const history=el('tuition-publication-history-items');
+  if(history)history.textContent=error.message||'Không tải được lịch sử công bố.';
+ });
  const observer=new MutationObserver(()=>{
-  const slot=el('tuition-publish-widget');
+  removeLegacyFloatingPanel();
+  const slot=el('tuition-publish-inline-action');
   if(slot&&slot.dataset.handlerAttached!=='1')loadData().catch(error=>console.error('Tuition publication UI:',error));
  });
  observer.observe(document.documentElement,{childList:true,subtree:true});
