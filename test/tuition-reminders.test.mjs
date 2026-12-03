@@ -1,11 +1,37 @@
 import {test}from'node:test';import assert from'node:assert/strict';
 import {emptyState,passwordHash,createPortalServer,applyChanges}from'../portal-server.mjs';
-import {sendTuitionReminders,setTuitionReminderSchedule,processTuitionReminders,reminderDay,createTuitionReminderRunner}from'../tuition-reminders.mjs';
+import {sendTuitionReminders,sendTuitionStatements,setTuitionReminderSchedule,processTuitionReminders,reminderDay,createTuitionReminderRunner}from'../tuition-reminders.mjs';
 import {setPayment,setTuition}from'../tuition.mjs';
 const month='Tháng 11/2026',admin={role:'admin',username:'admin',account:{role:'superadmin'}};
 function fixture(){const d=emptyState('admin-test-123456');d.classes=[{id:'c1',name:'8A',students:[{sbd:'S1',name:'An',fees:{[month]:{amount:100000,paidAmount:30000,status:'Chưa đóng'}}},{sbd:'S2',name:'Bình',fees:{[month]:{amount:100000,paidAmount:100000,status:'Đã đóng'}}},{sbd:'S3',name:'Chi',fees:{[month]:{amount:100000,paidAmount:0,status:'Chưa đóng'}}}]}];return d}
 const targets={month,students:[{classId:'c1',sbd:'S1'},{classId:'c1',sbd:'S2'}]};
 test('manual reminders validate all recipients, use actual remaining money, replace instead of duplicating, and exclude paid invoices',()=>{const d=fixture();assert.throws(()=>sendTuitionReminders(d,{role:'teacher'},targets),/quản trị/);assert.throws(()=>sendTuitionReminders(d,admin,{...targets,students:[...targets.students,{classId:'wrong',sbd:'S1'}]}),/không còn/);assert.equal(d.notifications.length,0);assert.deepEqual(sendTuitionReminders(d,admin,{...targets,message:'Riêng em An'},'2026-11-29T00:00:00Z'),{sent:1,skipped:1});let n=d.notifications[0];assert.equal(n.amount,70000);assert.deepEqual(n.recipients,['student','parent']);assert.match(n.content,/Riêng em An/);assert.match(n.content,/70.000/);const old=n.updatedAt;sendTuitionReminders(d,admin,{...targets,recipient:'parent'},'2026-11-29T00:00:00Z');assert.equal(d.notifications.length,1);assert.ok(d.notifications[0].updatedAt>old);assert.deepEqual(d.notifications[0].recipients,['parent']);});
+test('monthly tuition statements are recorded in the admin history for fully paid and unpaid students',()=>{
+ const d=fixture(),now='2026-11-30T03:15:00.000Z';
+ assert.deepEqual(sendTuitionStatements(d,admin,{...targets,recipient:'both',message:'Bảng kê tháng 11'},now),{sent:2,skipped:0});
+ assert.equal(d.notifications.length,2);
+ assert.equal(d.tuitionReminderHistory.length,2);
+ const [partial,paid]=d.tuitionReminderHistory;
+ assert.equal(partial.kind,'tuition_statement');
+ assert.equal(partial.month,month);
+ assert.equal(partial.className,'8A');
+ assert.equal(partial.studentName,'An');
+ assert.equal(partial.amount,70000);
+ assert.equal(partial.totalAmount,100000);
+ assert.equal(partial.paidAmount,30000);
+ assert.equal(partial.outstanding,70000);
+ assert.deepEqual(partial.recipients,['student','parent']);
+ assert.equal(partial.automatic,false);
+ assert.match(d.notifications.find(n=>n.sbd==='S1').content,/Còn thiếu/);
+ assert.match(d.notifications.find(n=>n.sbd==='S2').content,/Đã thanh toán đủ/);
+ assert.equal(paid.studentName,'Bình');
+ assert.equal(paid.amount,0);
+ assert.equal(paid.totalAmount,100000);
+ assert.equal(paid.paidAmount,100000);
+ assert.equal(paid.outstanding,0);
+ assert.equal(paid.kind,'tuition_statement');
+ assert.throws(()=>sendTuitionStatements(d,{role:'teacher'},targets,now),/quản trị/);
+});
 test('automatic reminders respect Vietnam due-date boundaries, repeat interval, disabled settings, and skip undated unpaid records',()=>{const d=fixture();setTuitionReminderSchedule(d,admin,{...targets,dueDate:'2026-11-29',enabled:true,everyDays:3},'2026-11-28T00:00:00Z');assert.equal(reminderDay('2026-11-29T17:00:00Z'),'2026-11-30');assert.equal(processTuitionReminders(d,'2026-11-29T16:59:59Z',{sendAutomatic:true}).sent,0);assert.equal(processTuitionReminders(d,'2026-11-29T17:00:00Z',{sendAutomatic:true}).sent,1);assert.equal(d.notifications[0].amount,70000);assert.equal(d.classes[0].students[0].fees[month].status,'Quá hạn');assert.equal(processTuitionReminders(d,'2026-11-30T05:00:00Z',{sendAutomatic:true}).changed,0);assert.equal(processTuitionReminders(d,'2026-12-01T00:00:00Z',{sendAutomatic:true}).sent,0);assert.equal(processTuitionReminders(d,'2026-12-03T00:00:00Z',{sendAutomatic:true}).sent,1);assert.equal(d.notifications.length,1);setTuitionReminderSchedule(d,admin,{...targets,dueDate:'2026-11-29',enabled:false,everyDays:1});assert.equal(processTuitionReminders(d,'2026-11-10T00:00:00Z',{sendAutomatic:true}).sent,0);assert.equal(d.notifications.some(n=>n.sbd==='S3'),false);assert.throws(()=>setTuitionReminderSchedule(d,admin,{...targets,dueDate:'2026-02-30',enabled:true,everyDays:3}),/hợp lệ/);});
 test('settlement clears reminder, partial payments refresh the amount, and transferred debts are reminded once in the receiving month',()=>{const d=fixture(),s=d.classes[0].students[0];sendTuitionReminders(d,admin,targets);setPayment(s,month,80000);processTuitionReminders(d,new Date(),{sendAutomatic:false});assert.equal(d.notifications[0].amount,20000);assert.match(d.notifications[0].content,/20.000/);setPayment(s,month,120000);assert.equal(processTuitionReminders(d).removed,1);assert.equal(d.notifications.length,0);s.fees={};s.attendanceRecords=[{date:'2026-12-01',status:'Có mặt',recordedBy:'teacher',recordedRole:'teacher'},{date:'2026-12-01',status:'Có mặt',recordedBy:'teacher',recordedRole:'teacher'}];setTuition(s,'Tháng 11/2026',{rate:0,otherFee:50000,otherLabel:'Khoản thu cũ'});setTuition(s,'Tháng 12/2026',{rate:0,photo:100000});s.fees['Tháng 11/2026'].status='Quá hạn';s.fees['Tháng 12/2026'].status='Quá hạn';assert.equal(processTuitionReminders(d,new Date(),{sendAutomatic:true}).sent,1);assert.equal(d.notifications[0].feeMonth,'Tháng 12/2026');assert.equal(d.notifications[0].amount,150000);});
 test('ordinary class updates preserve reminder config/history, and all paid notices disappear on payment save',()=>{const d=fixture();setTuitionReminderSchedule(d,admin,{...targets,dueDate:'2026-11-20',enabled:true,everyDays:5});sendTuitionReminders(d,admin,targets);const old=structuredClone(d.classes[0]);delete old.students[0].fees[month].reminder;old.students[0].fees[month].paidAmount=100000;applyChanges(d,admin,{classes:{upsert:[old],remove:[]}});assert.equal(d.classes[0].students[0].fees[month].reminder.everyDays,5);assert.ok(d.classes[0].students[0].fees[month].reminder.lastManualAt);assert.equal(d.notifications.length,0);});
