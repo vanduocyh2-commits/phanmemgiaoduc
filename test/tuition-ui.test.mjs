@@ -53,3 +53,18 @@ test('recalculate selected tuition persists the exact rate and fee options shown
  assert.match(scope,/bản xem trước/);
 });
 
+
+
+test('bulk tuition preview subtracts available credit and existing receipts from remaining due',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const line=html.split(String.fromCharCode(10)).find(row=>row.trimStart().startsWith('function feeBulkPreviewTotals('));
+ assert.ok(line,'feeBulkPreviewTotals function');
+ const rows=[
+  {s:{fees:{'Tháng 11/2026':{paidAmount:30000}}},amount:400000,creditApplied:50000},
+  {s:{fees:{'Tháng 11/2026':{paidAmount:25000}}},amount:100000,creditApplied:0}
+ ];
+ const context=vm.createContext({Tuition:{received:record=>Number(record.paidAmount)||0},fee:(student,month)=>student.fees[month]||{}});
+ vm.runInContext(line,context);
+ const result=vm.runInContext("feeBulkPreviewTotals(rows,'Tháng 11/2026')",vm.createContext({...context,rows}));
+ assert.deepEqual(JSON.parse(JSON.stringify(result)),{due:500000,credit:50000,paid:55000,remaining:395000});
+});
