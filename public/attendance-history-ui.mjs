@@ -23,21 +23,24 @@ export async function mountAttendanceHistory(){
  root.id='teacher-attendance-history-actions';root.style.cssText='align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0';
  button.type='button';button.id='teacher-attendance-reopen';hint.id='teacher-attendance-day-label';hint.style.cssText='flex-basis:100%;margin:0';hint.setAttribute('role','status');
  root.append(button,hint);date.closest('.ts-row')?.after(root);
- let data=null,loading=true,error='';
+ let data=null,loading=true,error='',renderedMonth='';
  const selectedRow=()=>data?.sessions.find(row=>row.date+'|'+String(row.session||'1')===select.value)||null;
+ const renderOptions=month=>{
+  if(loading||!data||renderedMonth===month)return;
+  const rows=data.sessions.filter(row=>String(row.date||'').slice(0,7)===month);
+  select.replaceChildren(option(rows.length?'Chọn ngày và buổi đã lưu':'Chưa có điểm danh đã lưu trong tháng này',''));
+  for(const row of rows){
+   const attended=(Number(row.present)||0)+(Number(row.late)||0)+(Number(row.makeup)||0);
+   const label='Buổi học thứ '+row.lessonNo+' · '+attendanceDayLabel(row.date)+' · Buổi '+String(row.session||'1')+' · '+attended+'/'+row.total+' đã học'+(row.absent?' · '+row.absent+' vắng':'')+(row.late?' · '+row.late+' muộn':'')+(row.makeup?' · '+row.makeup+' học bù':'')+(row.locked?' · ĐÃ KHÓA':'');
+   select.append(option(label,row.date+'|'+String(row.session||'1')));
+  }
+  renderedMonth=month;
+ };
  const sync=()=>{
   const month=String(date.value||'').slice(0,7),rows=(data?.sessions||[]).filter(row=>String(row.date||'').slice(0,7)===month);
   const current=date.value+'|'+String(session.value||'1');
-  const old=select.value;
-  if(!loading&&data){
-   select.replaceChildren(option(rows.length?'Chọn ngày và buổi đã lưu':'Chưa có điểm danh đã lưu trong tháng này',''));
-   for(const row of rows){
-    const attended=(Number(row.present)||0)+(Number(row.late)||0)+(Number(row.makeup)||0);
-    const label='Buổi học thứ '+row.lessonNo+' · '+attendanceDayLabel(row.date)+' · Buổi '+String(row.session||'1')+' · '+attended+'/'+row.total+' đã học'+(row.absent?' · '+row.absent+' vắng':'')+(row.late?' · '+row.late+' muộn':'')+(row.makeup?' · '+row.makeup+' học bù':'')+(row.locked?' · ĐÃ KHÓA':'');
-    select.append(option(label,row.date+'|'+String(row.session||'1')));
-   }
-   select.value=rows.some(row=>row.date+'|'+String(row.session||'1')===current)?current:(rows.some(row=>row.date+'|'+String(row.session||'1')===old)?old:'');
-  }
+  renderOptions(month);
+  if(!loading&&data)select.value=rows.some(row=>row.date+'|'+String(row.session||'1')===current)?current:'';
   const row=selectedRow(),off=loading||date.disabled||!row;
   button.disabled=off||row?.locked===true;
   const weekday=attendanceDayLabel(date.value),weekdayName=weekday.split(',')[0];
