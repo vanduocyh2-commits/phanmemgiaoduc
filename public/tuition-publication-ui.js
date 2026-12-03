@@ -82,10 +82,11 @@ async function publish(){
 function removeLegacyFloatingPanel(){
  const title='Duyệt công bố học phí';
  const subtitle='Chỉ quản lí trung tâm có quyền';
- for(const node of document.querySelectorAll('body *')){
-  if(node.children.length>8)continue;
-  const value=(node.innerText||'').trim();
-  if(!value.includes(title)||!value.includes(subtitle))continue;
+ const nodes=[...document.querySelectorAll('body *')].filter(node=>{
+  const text=(node.innerText||'').trim();
+  return text.includes(title)&&text.includes(subtitle);
+ });
+ for(const node of nodes){
   let current=node,legacy=null;
   while(current&&current!==document.body){
    const style=getComputedStyle(current),rect=current.getBoundingClientRect();
