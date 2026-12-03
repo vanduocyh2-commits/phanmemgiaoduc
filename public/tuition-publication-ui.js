@@ -83,12 +83,22 @@ const observedRoots=new WeakSet();
 function cleanFloatingPanels(root){
  if(!root)return;
  const elements=root.querySelectorAll?Array.from(root.querySelectorAll('*')):[];
- const legacyPanels=elements.filter(node=>node.classList?.contains('floating')&&node.classList?.contains('compact'));
- for(const node of legacyPanels){
-  const text=String(node.textContent||'').replace(/\s+/g,' ').trim();
-  if(!text.includes('Duyệt công bố học phí')||!text.includes('Chỉ quản lí trung tâm có quyền'))continue;
-  if(node.id==='tuition-publish-panel')continue;
-  node.remove();
+ for(const node of elements){
+  const label=String(node.textContent||'').replace(/\\s+/g,' ').trim();
+  if(!label.includes('Duyệt công bố học phí')||!label.includes('Chỉ quản lí trung tâm có quyền'))continue;
+  if(node.id==='tuition-publish-panel'||node.closest?.('#tuition-publish-panel'))continue;
+  let current=node,overlay=null;
+  while(current&&current!==root&&current!==document.body){
+   if(current.nodeType===1){
+    const view=current.ownerDocument?.defaultView;
+    const style=view?.getComputedStyle?.(current);
+    const rect=current.getBoundingClientRect?.();
+    const smallEnough=!rect||(rect.width<=760&&rect.height<=520);
+    if(style&&['fixed','absolute'].includes(style.position)&&smallEnough){overlay=current;break;}
+   }
+   current=current.parentElement;
+  }
+  if(overlay&&overlay.id!=='tuition-publish-panel'&&!overlay.closest?.('#tuition-publish-panel'))overlay.remove();
  }
  for(const node of elements){
   if(node.shadowRoot)observeRoot(node.shadowRoot);
@@ -146,5 +156,5 @@ function init(){
  });
  observer.observe(document.documentElement,{childList:true,subtree:true});
 }
-if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
