@@ -472,11 +472,11 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                     <div class="space-y-3 text-left">
                         <div>
                             <label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label>
-                            <input type="text" id="admin-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none">
+                            <input type="text" id="admin-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleAdminAuth();}">
                         </div>
                         <div>
                             <label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label>
-                            <input type="password" id="admin-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none">
+                            <input type="password" id="admin-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleAdminAuth();}">
                         </div>
                         <button onclick="window.app.handleAdminAuth()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition">
                             <i class="fa-solid fa-lock-open mr-1.5"></i> Đăng Nhập Cổng Quản trị
@@ -488,8 +488,8 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                 <div id="gateway-form-teacher" class="hidden space-y-4 animate-fade-in">
                     <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Quản Trị Giáo Viên</h3></div>
                     <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label><input type="text" id="teacher-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="teacher-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label><input type="text" id="teacher-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleTeacherAuth();}"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="teacher-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleTeacherAuth();}"></div>
                         <button onclick="window.app.handleTeacherAuth()" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition"><i class="fa-solid fa-chalkboard-user mr-1.5"></i> Đăng Nhập GV</button>
                     </div>
                 </div>
@@ -500,8 +500,8 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                         <h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Học Sinh</h3>
                     </div>
                     <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="student-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="student-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="student-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="student-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="student-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="student-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
                         <button onclick="window.app.handleStudentAuth()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Học Sinh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'student')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('student')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
                     </div>
                 </div>
@@ -512,8 +512,8 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                 <div id="gateway-form-parent" class="space-y-4 animate-fade-in">
                     <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Cổng Phụ Huynh</h3></div>
                     <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="parent-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="parent-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="parent-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="parent-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="parent-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleParentAuth();}"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="parent-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleParentAuth();}"></div>
                         <button onclick="window.app.handleParentAuth()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Phụ Huynh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'parent')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('parent')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
                     </div>
                 </div>
