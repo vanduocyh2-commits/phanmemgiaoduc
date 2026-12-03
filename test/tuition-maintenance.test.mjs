@@ -74,10 +74,11 @@ test('center-wide November recovery API returns refreshed portal view for all cl
 
 
 test('admin November-December tuition audit is read-only and reports exact November carry sources',async()=>{
+ const futureDueDate=new Date(Date.now()+7*86400000).toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});
  let d=emptyState('admin-test-123456'),mutations=0;
  d.classes=[{id:'a',name:'9A3',students:[
   {sbd:'PRIVATE-1',name:'Không được lộ tên',attendanceRecords:[{date:'2026-11-03',status:'Có mặt',recordedRole:'teacher'},{date:'2026-12-03',status:'Có mặt',recordedRole:'teacher'}],fees:{
-   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026',reminder:{dueDate:'2026-12-03'}},
+   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026',reminder:{dueDate:futureDueDate}},
    'Tháng 12/2026':{amount:200,status:'Chưa đóng',paidAmount:50,calculation:{version:2,sources:[{month:'Tháng 11/2026',amount:75}]}}
   }},
   {sbd:'PRIVATE-2',name:'Tên riêng thứ hai',attendanceRecords:[],fees:{
@@ -109,7 +110,7 @@ test('admin November-December tuition audit is read-only and reports exact Novem
   assert.equal(body.classes[0].november.transferredAndOverdue,0);
   assert.equal(body.classes[0].november.transferredButNotOverdue,1);
   assert.equal(body.classes[0].november.overdueButNotTransferred,1);
-  assert.deepEqual(body.classes[0].november.transferredDueDateCounts,{'2026-12-03':1});
+  assert.deepEqual(body.classes[0].november.transferredDueDateCounts,{[futureDueDate]:1});
 
   assert.equal(body.classes[0].december.invoiceAmount,250);
   assert.equal(body.classes[0].december.actuallyPaid,50);
