@@ -1294,8 +1294,27 @@ const attSel = (c,s) => attendanceSelector(c,s);
         function applyBulkFees(){return applyFeeBulkChanges();}
 
 
+        function hideDuplicateTopTuitionZaloButton(){
+            const root=$('adm-tab-finance');if(!root)return;
+            const hide=()=>{for(const button of root.querySelectorAll('button')){
+                const label=String(button.textContent||'').replace(/\\s+/g,' ').trim();
+                if(label==='Gửi học phí đến phụ huynh'&&!button.dataset.duplicateTuitionZaloHidden){
+                    button.style.setProperty('display','none','important');
+                    button.setAttribute('aria-hidden','true');
+                    button.dataset.duplicateTuitionZaloHidden='true';
+                }
+            }};
+            hide();
+            if(typeof MutationObserver!=='undefined'&&!root.dataset.tuitionZaloHideObserver){
+                const observer=new MutationObserver(hide);
+                observer.observe(root,{childList:true,subtree:true});
+                root.__tuitionZaloDuplicateObserver=observer;
+                root.dataset.tuitionZaloHideObserver='true';
+            }
+        }
+
         function renderAdminFinance() {
-            const m = $('admin-fee-month')?.value || CUR, f = $('admin-fee-class')?.value || 'ALL', tb = $('admin-finance-tbody'); if (!tb) return;if(feeSelectionMonth&&feeSelectionMonth!==m)selectedFeeStudents.clear();feeSelectionMonth=m;
+            const m = $('admin-fee-month')?.value || CUR, f = $('admin-fee-class')?.value || 'ALL', tb = $('admin-finance-tbody'); if (!tb) return;hideDuplicateTopTuitionZaloButton();if(feeSelectionMonth&&feeSelectionMonth!==m)selectedFeeStudents.clear();feeSelectionMonth=m;
             let due = 0, paid = 0, unpaid = 0;
             const rows = financeRows().map(({ c, s }) => {
                 const x = fee(s, m); due += Tuition.collectible(x); paid += Tuition.received(x);unpaid += Tuition.outstanding(x);
