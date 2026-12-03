@@ -85,7 +85,7 @@ function cleanFloatingPanels(root){
  const elements=root.querySelectorAll?Array.from(root.querySelectorAll('*')):[];
  const legacyPanels=elements.filter(node=>node.classList?.contains('floating')&&node.classList?.contains('compact'));
  for(const node of legacyPanels){
-  const text=String(node.textContent||'').replace(/\\s+/g,' ').trim();
+  const text=String(node.textContent||'').replace(/\s+/g,' ').trim();
   if(!text.includes('Duyệt công bố học phí')||!text.includes('Chỉ quản lí trung tâm có quyền'))continue;
   if(node.id==='tuition-publish-panel')continue;
   node.remove();
