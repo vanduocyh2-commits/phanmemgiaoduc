@@ -1,7 +1,7 @@
 // Attendance history is scoped to the active class and exact date/session pair.
 const days=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
 export function attendanceDayLabel(value){
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)))return '';
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value)))return '';
  const date=new Date(value+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value)return '';
  const [year,month,day]=value.split('-');return days[date.getUTCDay()]+', '+day+'/'+month+'/'+year;
 }
