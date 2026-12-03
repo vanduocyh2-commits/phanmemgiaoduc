@@ -50,7 +50,7 @@ test('admin tuition publication widget is linked in the portal and served by the
   assert.match(widget,/contentDocument/);
   assert.match(widget,/node\.textContent/);
   assert.match(widget,/function removeLegacyFloatingPanel/);
-  assert.match(widget,/classList\?\.contains\('floating'\).*classList\?\.contains\('compact'\)/);
+  assert.match(widget,/\['fixed','absolute'\]\.includes\(style\.position\)/);\n  assert.match(widget,/DOMContentLoaded/);
   assert.match(widget,/filter\(node=>/);
   assert.doesNotMatch(widget,/node\.children\.length>8/);
   assert.doesNotMatch(widget,/host\?\.contains\(node\)/);
