@@ -1,3 +1,4 @@
+// Attendance history is scoped to the active class and exact date/session pair.
 const days=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
 export function attendanceDayLabel(value){
  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)))return '';
