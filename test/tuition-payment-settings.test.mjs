@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tuitionPaymentSettingsForClass,sendTuitionPaymentNotices} from '../tuition-payment-settings.mjs';
+import {notificationVisible} from '../public/center-workflows.mjs';
 
 function fixture(){
  const d={_revision:0,notifications:[],classes:[
@@ -46,4 +47,12 @@ test('bank announcements are admin-only and center-wide send refuses partial del
  assert.throws(()=>sendTuitionPaymentNotices(d,{role:'teacher',username:'t'},{scope:'class',classId:'a'}),/Chỉ quản trị/);
  assert.throws(()=>sendTuitionPaymentNotices(d,{role:'admin',username:'admin'},{scope:'center'}),/9B/);
  assert.equal(d.notifications.length,0);
+});
+
+test('payment bank notices are visible only to the matching class students and parents',()=>{
+ const notice={kind:'payment_broadcast',classId:'a'};
+ assert.equal(notificationVisible(notice,{role:'student',cid:'a',sbd:'001'},['a']),true);
+ assert.equal(notificationVisible(notice,{role:'parent',cid:'a',sbd:'001'},['a']),true);
+ assert.equal(notificationVisible(notice,{role:'student',cid:'b',sbd:'003'},['b']),false);
+ assert.equal(notificationVisible(notice,{role:'teacher',cid:'a',username:'t'},['a']),false);
 });
