@@ -79,23 +79,65 @@ async function publish(){
  }catch(error){alert(error.message||'Có lỗi khi công bố học phí.');}
  finally{busy=false;button.disabled=false;}
 }
-function removeLegacyFloatingPanel(){
- const title='Duyệt công bố học phí';
- const subtitle='Chỉ quản lí trung tâm có quyền';
- const nodes=[...document.querySelectorAll('body *')].filter(node=>{
-  const text=(node.innerText||'').trim();
-  return text.includes(title)&&text.includes(subtitle);
- });
- for(const node of nodes){
+const observedRoots=new WeakSet();
+function cleanFloatingPanels(root){
+ if(!root)return;
+ const host=el('tuition-publish-panel');
+ const elements=root.querySelectorAll?root.querySelectorAll('*'):[];
+ for(const node of elements){
+  if(host?.contains(node))continue;
+  const text=String(node.textContent||'').replace(/\\s+/g,' ').trim();
+  if(!text.includes('Duyệt công bố học phí')||!text.includes('Chỉ quản lí trung tâm có quyền'))continue;
   let current=node,legacy=null;
-  while(current&&current!==document.body){
-   const style=getComputedStyle(current),rect=current.getBoundingClientRect();
-   const floating=style.position==='fixed'||style.position==='absolute';
-   const compact=rect.width>0&&rect.width<560&&rect.height>0&&rect.height<520;
-   if(floating&&compact){legacy=current;break;}
+  while(current&&current!==root&&current!==document.body){
+   if(current.nodeType!==1){current=current.parentElement;continue;}
+   const style=current.ownerDocument.defaultView.getComputedStyle(current);
+   if(style.position==='fixed'||style.position==='absolute'){legacy=current;break;}
    current=current.parentElement;
   }
-  if(legacy&&legacy.id!=='tuition-publish-panel')legacy.remove();
+  if(legacy&&legacy.id!=='tuition-publish-panel'&&!host?.contains(legacy)){
+   legacy.remove();
+   break;
+  }
+ }
+ for(const node of elements){
+  if(node.shadowRoot)observeRoot(node.shadowRoot);
+  if(node.tagName==='IFRAME'){
+   try{if(node.contentDocument)observeRoot(node.contentDocument);}catch{}
+  }
+ }
+}
+function observeRoot(root){
+ if(!root||observedRoots.has(root))return;
+ observedRoots.add(root);
+ cleanFloatingPanels(root);
+ const observer=new MutationObserver(records=>{
+  for(const record of records){
+   for(const node of record.addedNodes){
+    if(node.nodeType!==1)continue;
+    if(node.shadowRoot)observeRoot(node.shadowRoot);
+    if(node.tagName==='IFRAME'){try{if(node.contentDocument)observeRoot(node.contentDocument);}catch{}}
+    if(node.querySelectorAll)cleanFloatingPanels(node);
+    if(node.nodeType===1){
+     const text=String(node.textContent||'');
+     if(text.includes('Duyệt công bố học phí')&&text.includes('Chỉ quản lí trung tâm có quyền'))cleanFloatingPanels(node.parentNode||root);
+    }
+   }
+  }
+ });
+ observer.observe(root,{childList:true,subtree:true});
+}
+function removeLegacyFloatingPanel(){
+ observeRoot(document);
+ const originalAttach=Element.prototype.attachShadow;
+ if(!originalAttach.__tuitionCleanup){
+  const wrapped=function(init){
+   const shadow=originalAttach.call(this,init);
+   observeRoot(shadow);
+   return shadow;
+  };
+  Object.defineProperty(wrapped,'__tuitionCleanup',{value:true});
+  Element.prototype.attachShadow=wrapped;
  }
 }
 function init(){
