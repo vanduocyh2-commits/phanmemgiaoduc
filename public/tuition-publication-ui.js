@@ -91,5 +91,5 @@ function init(){
  });
  observer.observe(document.documentElement,{childList:true,subtree:true});
 }
-window.addEventListener('load',init,{once:true});
+if(document.readyState==='complete')init();else window.addEventListener('load',init,{once:true});
 })();
