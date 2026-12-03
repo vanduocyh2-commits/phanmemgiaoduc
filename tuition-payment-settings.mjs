@@ -14,7 +14,7 @@ export function sendTuitionPaymentNotices(d,actor,{scope='center',classId='',mes
  const note=String(message||'').trim();
  if(note.length>2000)throw Error('Lời nhắn thêm tối đa 2000 ký tự.');
  const prepared=classes.map(c=>({c,settings:tuitionPaymentSettingsForClass(d,c.id)}));
- const missing=prepared.filter(({settings})=>!settings.fileId||!/^\\d{5,30}$/.test(String(settings.accountNumber||'')));
+ const missing=prepared.filter(({settings})=>!settings.fileId||!/^\d{5,30}$/.test(String(settings.accountNumber||'')));
  if(missing.length)throw Error('Chưa có tài khoản ngân hàng/QR hợp lệ cho: '+missing.map(x=>x.c.name).join(', ')+'. Hãy cập nhật tài khoản riêng cho các lớp này hoặc tài khoản mặc định toàn trung tâm trước khi gửi.');
  const now=new Date().toISOString(),notifications=[];
  for(const {c,settings} of prepared){
@@ -27,7 +27,7 @@ export function sendTuitionPaymentNotices(d,actor,{scope='center',classId='',mes
    'Nội dung chuyển khoản: '+c.name+' - SBD - Họ tên học sinh - Tháng học phí.',
    'Phụ huynh vui lòng kiểm tra đúng lớp và thông tin trước khi chuyển khoản.',
    note
-  ].filter(Boolean).join('\\n');
+  ].filter(Boolean).join('\n');
   const row={id:'payment_'+randomUUID(),kind:'payment_broadcast',target:'PAYMENT',classId:c.id,recipients:['student','parent'],owner:actor.username,title:'Thông báo tài khoản ngân hàng học phí · '+c.name,content,createdAt:now,updatedAt:now,date:new Date(now).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};
   (d.notifications??=[]).push(row);notifications.push(row);
  }
