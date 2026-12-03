@@ -65,6 +65,11 @@ jobs:
             node --check /tmp/tuition-reminders-live-check.mjs
             grep -Fq "export function sendTuitionStatements" /tmp/tuition-reminders-live-check.mjs
 
+            echo "=== Verifying admin tuition publication widget ==="
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/tuition-publication-ui.js -o /tmp/tuition-publication-ui-check.js
+            grep -Fq "Duyệt công bố học phí" /tmp/tuition-publication-ui-check.js
+            grep -Fq "/api/tuition/publications" /tmp/tuition-publication-ui-check.js
+
             echo "=== Verifying teacher scope module ==="
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o /tmp/teacher-scope-check.mjs
             grep -Fq "export function examsForTeacherScope" /tmp/teacher-scope-check.mjs
@@ -79,6 +84,6 @@ jobs:
             grep -Fq "/api/tuition/update-enrollment-date" /tmp/admin-tuition-history-ui-check.mjs
             ! grep -Fq 'id="restore-class-billing-months"' /tmp/admin-tuition-history-ui-check.mjs
 
-            rm -f /tmp/teacher-scope-check.mjs /tmp/tuition-reminders-live-check.mjs /tmp/phanmemgiaoduc-index-check.html /tmp/admin-tuition-history-ui-check.mjs
+            rm -f /tmp/teacher-scope-check.mjs /tmp/tuition-reminders-live-check.mjs /tmp/tuition-publication-ui-check.js /tmp/phanmemgiaoduc-index-check.html /tmp/admin-tuition-history-ui-check.mjs
             echo "TUITION_HISTORY_ENROLLMENT_DATE_UI_SUCCESS"
             echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
