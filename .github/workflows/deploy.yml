@@ -29,9 +29,9 @@ jobs:
             echo "=== Deploying reviewed commit $SHA ==="
             if ! sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"; then
               echo "SOURCE_DEPLOY_HELPER_FAILED; collecting VPS diagnostics"
-              sudo -n systemctl status phanmemgiaoduc.service --no-pager -n 60 || true
-              sudo -n journalctl -u phanmemgiaoduc.service -n 120 --no-pager || true
-              sudo -n ss -ltnp 'sport = :3000' || true
+              systemctl status phanmemgiaoduc.service --no-pager -n 60 || true
+              journalctl -u phanmemgiaoduc.service -n 120 --no-pager || true
+              ss -ltnp 'sport = :3000' || true
               exit 1
             fi
             echo "SOURCE_DEPLOY_HELPER_SUCCESS"
@@ -48,8 +48,8 @@ jobs:
             done
             if [ "$READY" -ne 1 ]; then
               echo "ERROR: portal health endpoint did not become ready" >&2
-              sudo -n systemctl status phanmemgiaoduc.service --no-pager -n 40 || true
-              sudo -n journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
+              systemctl status phanmemgiaoduc.service --no-pager -n 40 || true
+              journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
               exit 1
             fi
             echo "PORTAL_HEALTH_CHECK_SUCCESS"
@@ -57,6 +57,7 @@ jobs:
             echo "=== Verifying live application entry ==="
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "/api/tuition/restore-center-november" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "Tính lại học phí tháng 11 · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
             test "$(grep -o "window.app.recalculateCenterMonth()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
 
             echo "=== Verifying teacher scope module ==="

@@ -1102,11 +1102,14 @@ export async function restoreNovemberTuitionOnce(store){
   await store.mutate(current=>{
    if(current._tuitionRecoveryMigrations?.november2026ClosedCycleV4)return current;
    const targetNames=['9A2','9A3','11A2'];
-   const targetClasses=targetNames.map(name=>{
+   const targetClasses=targetNames.flatMap(name=>{
     const matches=(current.classes||[]).filter(row=>String(row.name||'').trim().toUpperCase()===name);
-    if(matches.length!==1)throw Error('Cần tìm thấy đúng một lớp '+name+' trước khi khôi phục.');
-    return matches[0];
+    if(matches.length>1)throw Error('Có nhiều hơn một lớp '+name+'; dừng khôi phục để tránh nhầm dữ liệu.');
+    // A target class may be absent in older/smaller snapshots. If present,
+    // include it even when temporarily empty so the migration summary is stable.
+    return matches;
    });
+   if(!targetClasses.length)throw Error('Không tìm thấy lớp 9A2, 9A3 hoặc 11A2 có học sinh để khôi phục.');
    summary=restoreClassAttendanceBillingMonths(current,{role:'admin',username:'system-november-recovery-v4',name:'Khôi phục học phí tháng 11'},{classIds:targetClasses.map(row=>row.id)});
    current._tuitionRecoveryMigrations=current._tuitionRecoveryMigrations||{};
    const classes=summary.classes.map(row=>({classId:row.classId,className:row.className,recalculatedStudents:row.recalculatedStudents||0,historicalRestoredStudents:row.historicalRestoredStudents||0,historicalSessions:row.historicalSessions||0,protectedPaidStudents:row.protectedPaidStudents||0,protectedTransferredStudents:row.protectedTransferredStudents||0,repairedTransferredStudents:row.repairedTransferredStudents||0,needsRate:row.needsRate||0,changedRecords:row.changedRecords||0}));

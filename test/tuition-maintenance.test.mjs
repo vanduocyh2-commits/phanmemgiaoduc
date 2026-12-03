@@ -181,8 +181,8 @@ test('November recovery runs once during store initialization and records a priv
   mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}
  };
  const summary=await restoreNovemberTuitionOnce(fakeStore);
- assert.equal(summary.classes.length,2);
- assert.deepEqual(summary.classes.map(row=>row.className),['9A3','11A2']);
+ assert.equal(summary.classes.length,3);
+ assert.deepEqual(summary.classes.map(row=>row.className),['9A2','9A3','11A2']);
  assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycle);
  assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycleAttempt);
  assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleAttempt.needsRate,0);
@@ -253,7 +253,7 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
 
 test('November recovery records the exact safe reason when the required class name is missing',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]}];
+ d.classes=[{id:'other',name:'8A',students:[]}];
  const store={
   read:async()=>structuredClone(d),
   mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d);}
