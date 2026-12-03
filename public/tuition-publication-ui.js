@@ -32,7 +32,7 @@ async function publish(){
   alert('Vui lòng chọn tháng và một lớp cụ thể trong bộ lọc của Sổ Tiền Học Theo Tháng.');
   return;
  }
- if(!/^Tháng\\s+\\d{1,2}\\/\\d{4}$/.test(month)){
+ if(!/^Tháng\s+\d{1,2}\/\d{4}$/.test(month)){
   alert('Tháng đang chọn không đúng định dạng.');
   return;
  }
