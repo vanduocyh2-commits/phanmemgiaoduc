@@ -17,12 +17,18 @@ test('monthly tuition statements are recorded in the admin history for fully pai
  assert.equal(partial.className,'8A');
  assert.equal(partial.studentName,'An');
  assert.equal(partial.amount,70000);
+ assert.equal(partial.totalAmount,100000);
+ assert.equal(partial.paidAmount,30000);
+ assert.equal(partial.outstanding,70000);
  assert.deepEqual(partial.recipients,['student','parent']);
  assert.equal(partial.automatic,false);
  assert.match(d.notifications.find(n=>n.sbd==='S1').content,/Còn thiếu/);
  assert.match(d.notifications.find(n=>n.sbd==='S2').content,/Đã thanh toán đủ/);
  assert.equal(paid.studentName,'Bình');
  assert.equal(paid.amount,0);
+ assert.equal(paid.totalAmount,100000);
+ assert.equal(paid.paidAmount,100000);
+ assert.equal(paid.outstanding,0);
  assert.equal(paid.kind,'tuition_statement');
  assert.throws(()=>sendTuitionStatements(d,{role:'teacher'},targets,now),/quản trị/);
 });
