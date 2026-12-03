@@ -1384,6 +1384,21 @@ const attSel = (c,s) => attendanceSelector(c,s);
                 // Chỉ cập nhật bảng học phí tại chỗ; không dựng lại toàn bộ giao diện
                 // để giữ nguyên màn hình thu tiền và bộ lọc lớp/tháng đang thao tác.
                 previewBulkFees();
+                // Refresh the monthly ledger independently of the bulk-preview panel.
+                // This guarantees all five totals reflect the confirmed receipt, including overpayment.
+                refreshFinanceTotals();
+                if(row.isConnected){
+                    const saved=fee(s,month);
+                    const summary=row.querySelector('.fee-payment-summary');
+                    if(summary)summary.textContent=money(Tuition.received(saved));
+                    const balanceCell=row.children[5];
+                    if(balanceCell){
+                        const balance=Tuition.outstanding(saved),credit=Math.max(0,Number(saved.creditRemaining)||0);
+                        balanceCell.innerHTML=`<b>${credit>0?'Nộp thừa: '+money(credit):balance>0?'Còn thiếu: '+money(balance):'Nộp đủ'}</b><small style="color:#047857">Dư chuyển sau: ${money(credit)}</small>`;
+                    }
+                    const statusSelect=row.querySelector('.fee-status-cell select');
+                    if(statusSelect)statusSelect.value=saved.status||'Chưa đóng';
+                }
                 toast('Đã lưu tiền nộp. Bạn có thể tiếp tục thu cho học sinh tiếp theo.');
             }catch(e){
                 // Keep the edited amount visible and pending for retry; do not report success.
