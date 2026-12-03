@@ -26,62 +26,6 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            APP_DIR="/opt/phanmemgiaoduc"
-            MODULE_TARGET="$APP_DIR/tuition-reminders.mjs"
-            MODULE_STAGE="$APP_DIR/.tuition-reminders-stage-$SHA.mjs"
-            MODULE_TMP="/tmp/tuition-reminders-$SHA.mjs"
-            MODULE_BACKUP_DIR="/root/phanmemgiaoduc-deploy-backups/modules"
-            MODULE_BACKUP="$MODULE_BACKUP_DIR/tuition-reminders-$SHA-$(date -u +%Y%m%dT%H%M%S).mjs"
-            MODULE_CHANGED=0
-            MODULE_HELPER_SUCCEEDED=0
-
-            cleanup_tuition_module() {
-              STATUS=$?
-              trap - EXIT
-              rm -f "$MODULE_TMP"
-              sudo -n rm -f "$MODULE_STAGE" || true
-              if [ "$MODULE_CHANGED" -eq 1 ] && [ "$MODULE_HELPER_SUCCEEDED" -ne 1 ]; then
-                echo "DEPLOY_HELPER_FAILED: restoring previous tuition-reminders.mjs"
-                if sudo -n cp -a "$MODULE_BACKUP" "$MODULE_TARGET"; then
-                  sudo -n systemctl restart phanmemgiaoduc.service || STATUS=1
-                else
-                  echo "ERROR: could not restore tuition-reminders.mjs from $MODULE_BACKUP" >&2
-                  STATUS=1
-                fi
-              fi
-              exit "$STATUS"
-            }
-            trap cleanup_tuition_module EXIT
-
-            echo "=== Preparing matching tuition reminder module for $SHA ==="
-            curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 \
-              "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/tuition-reminders.mjs" \
-              -o "$MODULE_TMP"
-            node --check "$MODULE_TMP"
-            for export_name in sendTuitionReminders sendTuitionStatements setTuitionReminderSchedule processTuitionReminders createTuitionReminderRunner; do
-              grep -Eq "export[[:space:]]+(async[[:space:]]+)?(function|const|let|var)[[:space:]]+$export_name\b" "$MODULE_TMP" || {
-                echo "ERROR: tuition-reminders.mjs is missing required export: $export_name" >&2
-                exit 1
-              }
-            done
-            sudo -n test -f "$MODULE_TARGET"
-            sudo -n install -m 0644 "$MODULE_TMP" "$MODULE_STAGE"
-            sudo -n node --input-type=module -e '
-              const module = await import(process.argv[1]);
-              for (const name of ["sendTuitionReminders", "sendTuitionStatements", "setTuitionReminderSchedule", "processTuitionReminders", "createTuitionReminderRunner"]) {
-                if (typeof module[name] !== "function") throw new Error("Missing runtime export: " + name);
-              }
-            ' "file://$MODULE_STAGE"
-
-            MODULE_OWNER="$(sudo -n stat -c '%u:%g' "$MODULE_TARGET")"
-            MODULE_MODE="$(sudo -n stat -c '%a' "$MODULE_TARGET")"
-            sudo -n install -d -m 0700 "$MODULE_BACKUP_DIR"
-            sudo -n cp -a "$MODULE_TARGET" "$MODULE_BACKUP"
-            sudo -n install -m "$MODULE_MODE" -o "${MODULE_OWNER%:*}" -g "${MODULE_OWNER#*:}" "$MODULE_TMP" "$MODULE_TARGET.new-$SHA"
-            sudo -n mv -f "$MODULE_TARGET.new-$SHA" "$MODULE_TARGET"
-            MODULE_CHANGED=1
-            echo "TUITION_REMINDER_MODULE_STAGED_AND_BACKED_UP"
-
             echo "=== Deploying reviewed commit $SHA ==="
             if ! sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"; then
               echo "SOURCE_DEPLOY_HELPER_FAILED; collecting VPS diagnostics"
@@ -90,7 +34,6 @@ jobs:
               ss -ltnp 'sport = :3000' || true
               exit 1
             fi
-            MODULE_HELPER_SUCCEEDED=1
             echo "SOURCE_DEPLOY_HELPER_SUCCESS"
 
             echo "=== Verifying portal health ==="
@@ -117,6 +60,11 @@ jobs:
             grep -Fq "Tính lại học phí tháng 11 · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
             test "$(grep -o "window.app.recalculateCenterMonth()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
 
+            echo "=== Verifying tuition statement module loaded by the portal ==="
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/tuition-reminders.mjs -o /tmp/tuition-reminders-live-check.mjs
+            node --check /tmp/tuition-reminders-live-check.mjs
+            grep -Fq "export function sendTuitionStatements" /tmp/tuition-reminders-live-check.mjs
+
             echo "=== Verifying teacher scope module ==="
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o /tmp/teacher-scope-check.mjs
             grep -Fq "export function examsForTeacherScope" /tmp/teacher-scope-check.mjs
@@ -131,6 +79,6 @@ jobs:
             grep -Fq "/api/tuition/update-enrollment-date" /tmp/admin-tuition-history-ui-check.mjs
             ! grep -Fq 'id="restore-class-billing-months"' /tmp/admin-tuition-history-ui-check.mjs
 
-            rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html /tmp/admin-tuition-history-ui-check.mjs
+            rm -f /tmp/teacher-scope-check.mjs /tmp/tuition-reminders-live-check.mjs /tmp/phanmemgiaoduc-index-check.html /tmp/admin-tuition-history-ui-check.mjs
             echo "TUITION_HISTORY_ENROLLMENT_DATE_UI_SUCCESS"
             echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
