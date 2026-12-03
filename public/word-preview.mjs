@@ -3,8 +3,8 @@ const children=n=>[...(n?.children||[])],child=(n,name)=>children(n).find(n=>n.l
 function tex(n){if(!n)return '';const c=name=>tex(child(n,name));switch(n.localName){case 't':return n.textContent;case 'f':return '\\frac{'+c('num')+'}{'+c('den')+'}';case 'rad':return '\\sqrt'+(c('deg')?'['+c('deg')+']':'')+'{'+c('e')+'}';case 'sSup':return '{'+c('e')+'}^{'+c('sup')+'}';case 'sSub':return '{'+c('e')+'}_{'+c('sub')+'}';case 'sSubSup':return '{'+c('e')+'}_{'+c('sub')+'}^{'+c('sup')+'}';case 'nary':return (value(child(child(n,'naryPr'),'chr'))||'∑')+'_{'+c('sub')+'}^{'+c('sup')+'} '+c('e');default:return children(n).filter(c=>!c.localName.endsWith('Pr')).map(tex).join('');}}
 function wordImportHtml(previewHtml){
  const parsed=new DOMParser().parseFromString(previewHtml,'text/html'),root=parsed.querySelector('article')||parsed.body;
- const clean=node=>{const copy=node.cloneNode(true);for(const math of copy.querySelectorAll('.katex')){const source=math.querySelector('annotation[encoding="application/x-tex"]')?.textContent;if(source)math.replaceWith(parsed.createTextNode('$'+source+'$'));}const paragraphs=[...copy.querySelectorAll('p')];return (paragraphs.length?paragraphs.map(p=>p.textContent).join(' '):copy.textContent).replace(/\\s+/g,' ').trim();};
- const normalize=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\\s+/g,' ').trim();
+ const clean=node=>{const copy=node.cloneNode(true);for(const math of copy.querySelectorAll('.katex')){const source=math.querySelector('annotation[encoding="application/x-tex"]')?.textContent;if(source)math.replaceWith(parsed.createTextNode('$'+source+'$'));}const paragraphs=[...copy.querySelectorAll('p')];return (paragraphs.length?paragraphs.map(p=>p.textContent).join(' '):copy.textContent).replace(/\s+/g,' ').trim();};
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
  const answerMap=new Map(),solutionMap=new Map(),tables=[...root.querySelectorAll('table')];
  for(const table of tables){
   const rows=[...table.rows].map(row=>[...row.cells].map(clean));if(!rows.length)continue;
@@ -13,17 +13,17 @@ function wordImportHtml(previewHtml){
   const solutionTable=header.some(x=>x==='cau')&&header.some(x=>x.includes('loi giai chi tiet'));
   if(answerTable){
    for(const row of rows.slice(1)){
-    const number=String(row[0]||'').match(/\\d+/)?.[0],kind=normalize(row[1]),raw=String(row[3]||'').trim();if(!number||!raw)continue;
+    const number=String(row[0]||'').match(/\d+/)?.[0],kind=normalize(row[1]),raw=String(row[3]||'').trim();if(!number||!raw)continue;
     let answer='';
-    if(kind.includes('dung / sai')||kind.includes('dung sai')){const marks=[...raw.matchAll(/[a-d]\\s*[.)]\\s*(dung|sai)/gi)].map(m=>m[1].toLowerCase()==='dung'?'Đ':'S');if(marks.length===4)answer=marks.join('');}
-    else if(kind.includes('tra loi ngan')||kind.includes('dap so'))answer=raw.match(/[-+]?\\d+(?:[.,]\\d+)?/)?.[0]||'';
-    else answer=raw.match(/(?:^|\\s)([ABCD])\\s*[·.)]/i)?.[1]?.toUpperCase()||raw.match(/^([ABCD])\\b/i)?.[1]?.toUpperCase()||'';
+    if(kind.includes('dung / sai')||kind.includes('dung sai')){const marks=[...raw.matchAll(/[a-d]\s*[.)]\s*(dung|sai)/gi)].map(m=>m[1].toLowerCase()==='dung'?'Đ':'S');if(marks.length===4)answer=marks.join('');}
+    else if(kind.includes('tra loi ngan')||kind.includes('dap so'))answer=raw.match(/[-+]?\d+(?:[.,]\d+)?/)?.[0]||'';
+    else answer=raw.match(/(?:^|\s)([ABCD])\s*[·.)]/i)?.[1]?.toUpperCase()||raw.match(/^([ABCD])\b/i)?.[1]?.toUpperCase()||'';
     if(answer)answerMap.set(number,answer);
    }
    table.remove();continue;
   }
   if(solutionTable){
-   for(const row of rows.slice(1)){const number=String(row[0]||'').match(/\\d+/)?.[0],solution=String(row[2]||'').trim();if(number&&solution)solutionMap.set(number,solution);}
+   for(const row of rows.slice(1)){const number=String(row[0]||'').match(/\d+/)?.[0],solution=String(row[2]||'').trim();if(number&&solution)solutionMap.set(number,solution);}
    table.remove();continue;
   }
   const optionRow=rows.length===1&&rows[0].length===4&&rows[0].every((cell,i)=>new RegExp('^'+'ABCD'[i]+'[.)]','i').test(cell.trim()));
@@ -36,11 +36,11 @@ function wordImportHtml(previewHtml){
  }
  const questionNodes=[...root.querySelectorAll('p')];
  for(let i=0;i<questionNodes.length;i++){
-  const question=questionNodes[i],match=question.textContent.trim().match(/^Câu\\s*(\\d+)\\s*[.:)]/i);if(!match)continue;
+  const question=questionNodes[i],match=question.textContent.trim().match(/^Câu\s*(\d+)\s*[.:)]/i);if(!match)continue;
   const number=match[1],answer=answerMap.get(number),solution=solutionMap.get(number);if(!answer&&!solution)continue;
   let anchor=question,next=question.nextElementSibling;
-  while(next&&!/^Câu\\s*\\d+\\s*[.:)]/i.test(next.textContent.trim())&&!/^PHẦN\\s+/i.test(next.textContent.trim())&&!/^ĐÁP ÁN/i.test(next.textContent.trim())&&!/^LỜI GIẢI/i.test(next.textContent.trim())){
-   if(/^Đáp án\\s*[:：]?\\s*$/i.test(next.textContent.trim())){if(answer)next.textContent='Đáp án: '+answer;anchor=next;break;}
+  while(next&&!/^Câu\s*\d+\s*[.:)]/i.test(next.textContent.trim())&&!/^PHẦN\s+/i.test(next.textContent.trim())&&!/^ĐÁP ÁN/i.test(next.textContent.trim())&&!/^LỜI GIẢI/i.test(next.textContent.trim())){
+   if(/^Đáp án\s*[:：]?\s*$/i.test(next.textContent.trim())){if(answer)next.textContent='Đáp án: '+answer;anchor=next;break;}
    anchor=next;next=next.nextElementSibling;
   }
   if(answer&&!/^Đáp án:/i.test(anchor.textContent.trim())){const p=parsed.createElement('p');p.textContent='Đáp án: '+answer;anchor.after(p);anchor=p;}
