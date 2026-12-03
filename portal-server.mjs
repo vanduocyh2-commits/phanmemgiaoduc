@@ -1105,9 +1105,9 @@ export async function restoreNovemberTuitionOnce(store){
    const targetClasses=targetNames.flatMap(name=>{
     const matches=(current.classes||[]).filter(row=>String(row.name||'').trim().toUpperCase()===name);
     if(matches.length>1)throw Error('Có nhiều hơn một lớp '+name+'; dừng khôi phục để tránh nhầm dữ liệu.');
-    // A class is optional in older/smaller center snapshots. An existing
-    // empty class needs no recovery; include it once students are present.
-    return matches.length&&((matches[0].students||[]).length>0)?[matches[0]]:[];
+    // A target class may be absent in older/smaller snapshots. If present,
+    // include it even when temporarily empty so the migration summary is stable.
+    return matches;
    });
    if(!targetClasses.length)throw Error('Không tìm thấy lớp 9A2, 9A3 hoặc 11A2 có học sinh để khôi phục.');
    summary=restoreClassAttendanceBillingMonths(current,{role:'admin',username:'system-november-recovery-v4',name:'Khôi phục học phí tháng 11'},{classIds:targetClasses.map(row=>row.id)});
