@@ -49,4 +49,6 @@ test('admin tuition publication uses one integrated panel inside the monthly led
   assert.ok(html.includes("button?.addEventListener('click',publish)"));
   assert.ok(html.includes("load().catch(error=>"));
   assert.ok(html.includes("tuitionPublicationBound"));
+  assert.ok(html.includes("cleanLegacyPublicationOverlays"));
+  assert.ok(html.includes("observePublicationRoot(document)"));
 });
