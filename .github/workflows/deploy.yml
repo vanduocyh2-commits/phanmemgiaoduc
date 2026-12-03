@@ -57,7 +57,7 @@ jobs:
             echo "=== Verifying live application entry ==="
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "/api/tuition/restore-center-november" /tmp/phanmemgiaoduc-index-check.html
-            grep -Fq "Tính lại học phí tháng 11 · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "Tính lại tháng đang chọn · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
             test "$(grep -o "window.app.recalculateCenterMonth()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
 
             echo "=== Verifying tuition statement module loaded by the portal ==="
