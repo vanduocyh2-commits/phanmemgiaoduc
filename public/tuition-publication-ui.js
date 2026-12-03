@@ -84,7 +84,7 @@ function cleanFloatingPanels(root){
  if(!root)return;
  const elements=root.querySelectorAll?Array.from(root.querySelectorAll('*')):[];
  for(const node of elements){
-  const label=String(node.textContent||'').replace(/\\s+/g,' ').trim();
+  const label=String(node.textContent||'').replace(/\s+/g,' ').trim();
   if(!label.includes('Duyệt công bố học phí')||!label.includes('Chỉ quản lí trung tâm có quyền'))continue;
   if(node.id==='tuition-publish-panel'||node.closest?.('#tuition-publish-panel'))continue;
   let current=node,overlay=null;
