@@ -354,7 +354,7 @@ main:has(#ts-attempt .pdf-workspace){max-width:100%!important;width:100%;padding
                                 <p class="text-xs text-slate-500">Kiểm soát số tiền phải nộp, trạng thái đã đóng, chưa đóng hoặc quá hạn của từng em.</p>
                             </div>
                             <div class="flex items-center flex-wrap gap-2">
-                                <button class="ts-btn" onclick="window.app.publishMonthlyTuition()">Chốt và gửi học phí cho phụ huynh</button><select id="admin-fee-month" onchange="window.app.changeFinanceFilter()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 outline-none"></select>
+                                <button class="ts-btn" onclick="window.app.publishMonthlyTuition()" title="Công bố học phí cho lớp đang chọn hoặc toàn trung tâm">Công bố học phí lên cổng phụ huynh/học sinh</button><select id="admin-fee-month" onchange="window.app.changeFinanceFilter()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 outline-none"></select>
                                 <select id="admin-fee-class" onchange="window.app.changeFinanceFilter()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 outline-none"></select><select id="admin-fee-status" class="ts-input" style="width:auto" aria-label="Lọc trạng thái học phí" onchange="window.app.changeFinanceFilter()"><option value="ALL">Tất cả trạng thái</option><option value="paid">Đã đóng</option><option value="unpaid">Chưa đóng / còn thiếu</option><option value="overdue">Quá hạn</option></select><input id="admin-fee-search" class="ts-input" style="width:200px" type="search" placeholder="Tên học sinh hoặc SBD" oninput="window.app.changeFinanceFilter()"><button class="ts-btn ts-secondary" onclick="window.app.printFinance()">In / Lưu PDF</button><button onclick="window.app.exportFinance()" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><i class="fa-solid fa-file-excel mr-1"></i>Xuất Excel</button><button class="ts-btn" onclick="window.app.openTaxExport()">Xuất kê khai thuế theo mẫu</button>
                             </div>
                         </div>
@@ -872,7 +872,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
                 }catch(e){return toast('Không tính được học phí '+s.name+': '+e.message);}
             }
             if(!rows.length)return toast('Lớp chưa có học sinh để công bố.');
-            if(!confirm('Chốt và công khai học phí tháng '+month+' cho '+rows.length+' học sinh thuộc '+classes.length+' lớp? '+(missing.length?'Hệ thống sẽ tính bổ sung '+missing.length+' khoản còn thiếu theo điểm danh giáo viên và đơn giá từng lớp. ':'')+'Sau đó học sinh và phụ huynh mới xem được chi tiết học phí.'))return;
+            const publicationScope=filter==='ALL'?'TOÀN TRUNG TÂM ('+classes.length+' lớp)':'LỚP '+classes[0].name;if(!confirm('XÁC NHẬN CÔNG BỐ HỌC PHÍ\\n\\nTháng: '+month+'\\nPhạm vi: '+publicationScope+'\\nSố học sinh: '+rows.length+'\\n'+(missing.length?'Sẽ tính bổ sung '+missing.length+' khoản còn thiếu theo điểm danh và đơn giá từng lớp.\\n':'')+'Sau khi công bố, phụ huynh và học sinh trong phạm vi này sẽ xem được chi tiết học phí. Bạn có chắc chắn muốn tiếp tục?'))return;
             try{
                 // Persist all calculated invoices before fingerprinting and exposing them to parent/student portals.
                 persist();
