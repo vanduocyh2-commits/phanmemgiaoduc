@@ -15,7 +15,7 @@ function wordImportHtml(previewHtml){
    for(const row of rows.slice(1)){
     const number=String(row[0]||'').match(/\d+/)?.[0],kind=normalize(row[1]),raw=String(row[3]||'').trim();if(!number||!raw)continue;
     let answer='';
-    if(kind.includes('dung / sai')||kind.includes('dung sai')){const marks=[...raw.matchAll(/[a-d]\s*[.)]\s*(dung|sai)/gi)].map(m=>m[1].toLowerCase()==='dung'?'Đ':'S');if(marks.length===4)answer=marks.join('');}
+    if(kind.includes('dung / sai')||kind.includes('dung sai')){const normalizedRaw=normalize(raw);const marks=[...normalizedRaw.matchAll(/[a-d]\s*[.)]\s*(dung|sai)/gi)].map(m=>m[1].toLowerCase()==='dung'?'Đ':'S');if(marks.length===4)answer=marks.join('');}
     else if(kind.includes('tra loi ngan')||kind.includes('dap so'))answer=raw.match(/[-+]?\d+(?:[.,]\d+)?/)?.[0]||'';
     else answer=raw.match(/(?:^|\s)([ABCD])\s*[·.)]/i)?.[1]?.toUpperCase()||raw.match(/^([ABCD])\b/i)?.[1]?.toUpperCase()||'';
     if(answer)answerMap.set(number,answer);
