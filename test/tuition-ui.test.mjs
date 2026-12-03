@@ -12,7 +12,7 @@ test('monthly tuition summary follows the visible class filter independently of 
  const studentA={sbd:'A01',name:'Student A',fees:{'Tháng 11/2026':{amount:450000,status:'Chưa đóng',paidAmount:0}}};
  const studentB={sbd:'B01',name:'Student B',fees:{'Tháng 11/2026':{amount:100000,status:'Chưa đóng',paidAmount:30000}}};
  const classA={id:'a',name:'A',students:[studentA]},classB={id:'b',name:'B',students:[studentB]};
- const fields=Object.fromEntries(['admin-fee-month','admin-fee-class','fin-total-due','fin-total-paid','fin-total-unpaid','fee-total-scope','fee-class-options'].map(id=>[id,{value:'Tháng 11/2026',innerText:'',textContent:'',after(){}}]));
+ const fields=Object.fromEntries(['admin-fee-month','admin-fee-class','fin-total-due','fin-total-paid','fin-total-unpaid','fin-total-overdue','fin-total-credit','fee-total-scope','fee-class-options'].map(id=>[id,{value:'Tháng 11/2026',innerText:'',textContent:'',after(){}}]));
  fields['admin-fee-class'].value='B';
  const state={classes:[classA,classB]};
  const selectedFeeStudents=new Set([Tuition.feeSelectionKey(classA,studentA)]);
