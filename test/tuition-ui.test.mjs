@@ -65,6 +65,7 @@ test('bulk tuition preview subtracts available credit and existing receipts from
  ];
  const context=vm.createContext({Tuition:{received:record=>Number(record.paidAmount)||0},fee:(student,month)=>student.fees[month]||{}});
  vm.runInContext(line,context);
- const result=vm.runInContext("feeBulkPreviewTotals(rows,'Tháng 11/2026')",vm.createContext({...context,rows}));
+ context.rows=rows;
+ const result=vm.runInContext("feeBulkPreviewTotals(rows,'Tháng 11/2026')",context);
  assert.deepEqual(JSON.parse(JSON.stringify(result)),{due:500000,credit:50000,paid:55000,remaining:395000});
 });
