@@ -74,4 +74,25 @@ jobs:
           print(f'Extracted {count} inline script(s)')
           PY
           for file in /tmp/portal-inline-*.js /tmp/portal-inline-*.mjs; do node --check $file; done
+      - name: Check embedded VPS deployment shell syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          lines = Path('.github/workflows/deploy.yml').read_text(encoding='utf-8').splitlines()
+          marker = next(i for i, line in enumerate(lines) if line.strip() == 'script: |')
+          first = next(line for line in lines[marker + 1:] if line.strip())
+          indent = len(first) - len(first.lstrip())
+          body = []
+          for line in lines[marker + 1:]:
+              if not line.strip():
+                  body.append('')
+                  continue
+              current_indent = len(line) - len(line.lstrip())
+              if current_indent < indent:
+                  break
+              body.append(line[indent:])
+          script = '\n'.join(body).replace('${{ github.sha }}', 'abcdef0123456789abcdef0123456789abcdef01')
+          Path('/tmp/phanmemgiaoduc-deploy-ssh.sh').write_text(script + '\n', encoding='utf-8')
+          PY
+          bash -n /tmp/phanmemgiaoduc-deploy-ssh.sh
       - run: npm test
