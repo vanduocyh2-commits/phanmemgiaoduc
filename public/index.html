@@ -3,18 +3,37 @@
 <head>
     <script>
     (function () {
-        var roles = ['admin', 'teacher', 'student', 'parent'];
+        var centerRoles = ['admin', 'teacher', 'student'];
+        var activeCenterRole = 'admin';
+        var activeClass = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2';
+        var idleClass = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
         window.app = window.app || {};
-        window.app.switchGatewayTab = function (tab) {
-            if (roles.indexOf(tab) === -1) return;
-            roles.forEach(function (role) {
-                var button = document.getElementById('gw-tab-' + role);
-                var form = document.getElementById('gateway-form-' + role);
-                if (button) button.className = role === tab
-                    ? 'py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1'
-                    : 'py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1';
-                if (form) form.classList.toggle('hidden', role !== tab);
+        function paintCenterRole(role) {
+            centerRoles.forEach(function (item) {
+                var button = document.getElementById('gw-tab-' + item);
+                var form = document.getElementById('gateway-form-' + item);
+                if (button) button.className = item === role ? activeClass : idleClass;
+                if (form) form.classList.toggle('hidden', item !== role);
             });
+        }
+        window.app.switchGatewayPortal = function (portal) {
+            var isParent = portal === 'parent';
+            var centerPanel = document.getElementById('gateway-center-panel');
+            var parentPanel = document.getElementById('gateway-parent-panel');
+            var centerButton = document.getElementById('gw-portal-center');
+            var parentButton = document.getElementById('gw-portal-parent');
+            if (centerPanel) centerPanel.classList.toggle('hidden', isParent);
+            if (parentPanel) parentPanel.classList.toggle('hidden', !isParent);
+            if (centerButton) centerButton.className = isParent ? idleClass : activeClass;
+            if (parentButton) parentButton.className = isParent ? activeClass : idleClass;
+            if (!isParent) paintCenterRole(activeCenterRole);
+        };
+        window.app.switchGatewayTab = function (tab) {
+            if (tab === 'parent') return window.app.switchGatewayPortal('parent');
+            if (centerRoles.indexOf(tab) === -1) return;
+            activeCenterRole = tab;
+            window.app.switchGatewayPortal('center');
+            paintCenterRole(tab);
         };
     })();
     </script>
@@ -428,20 +447,21 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
             </div>
 
             <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-5">
-                <div id="gateway-role-tabs" class="grid grid-cols-4 gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
-                    <button onclick="window.app.switchGatewayTab('admin')" id="gw-tab-admin" class="py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-user-tie"></i> QUẢN TRỊ
+                <div id="gateway-portal-tabs" class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                    <button type="button" onclick="window.app.switchGatewayPortal('center')" id="gw-portal-center" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-building-columns"></i> CỔNG TRUNG TÂM
+                        <span class="hidden sm:inline text-[10px] font-semibold opacity-80">· Quản trị, Giáo viên, Học sinh</span>
                     </button>
-                    <button onclick="window.app.switchGatewayTab('teacher')" id="gw-tab-teacher" class="py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-chalkboard-user"></i> GIÁO VIÊN
-                    </button>
-                    <button onclick="window.app.switchGatewayTab('student')" id="gw-tab-student" class="py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-user-graduate"></i> HỌC SINH
-                    </button>
-                    <button onclick="window.app.switchGatewayTab('parent')" id="gw-tab-parent" class="py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-user-group"></i> PHỤ HUYNH
+                    <button type="button" onclick="window.app.switchGatewayPortal('parent')" id="gw-portal-parent" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-people-roof"></i> CỔNG PHỤ HUYNH
                     </button>
                 </div>
+                <div id="gateway-center-panel" class="space-y-4">
+                    <div id="gateway-role-tabs" class="grid grid-cols-3 gap-1 bg-white p-1.5 rounded-2xl border border-slate-200">
+                        <button type="button" onclick="window.app.switchGatewayTab('admin')" id="gw-tab-admin" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2"><i class="fa-solid fa-user-tie"></i> QUẢN TRỊ</button>
+                        <button type="button" onclick="window.app.switchGatewayTab('teacher')" id="gw-tab-teacher" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-chalkboard-user"></i> GIÁO VIÊN</button>
+                        <button type="button" onclick="window.app.switchGatewayTab('student')" id="gw-tab-student" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-user-graduate"></i> HỌC SINH</button>
+                    </div>
 
                 <!-- FORM 1: QUẢN TRỊ -->
                 <div id="gateway-form-admin" class="space-y-4 animate-fade-in">
@@ -486,14 +506,17 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                     </div>
                 </div>
 
-                <!-- FORM 4: PHỤ HUYNH -->
-                <div id="gateway-form-parent" class="hidden space-y-4 animate-fade-in">
+
+                </div>
+                <div id="gateway-parent-panel" class="hidden space-y-4">                <!-- FORM 4: PHỤ HUYNH -->
+                <div id="gateway-form-parent" class="space-y-4 animate-fade-in">
                     <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Cổng Phụ Huynh</h3></div>
                     <div class="space-y-3 text-left">
                         <div><label class="text-xs font-bold text-slate-700 block mb-1" for="parent-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="parent-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none"></div>
                         <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="parent-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none"></div>
                         <button onclick="window.app.handleParentAuth()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Phụ Huynh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'parent')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('parent')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
                     </div>
+                </div>
                 </div>
 
             </div>
@@ -1080,11 +1103,28 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         }
         const handleStudentAuth = () => studentLogin('student', 'student');
         const handleParentAuth = () => studentLogin('parent', 'parent');
-        function switchGatewayTab(tab) {
-            ['admin', 'teacher', 'student', 'parent'].forEach(t => {
-                $('gw-tab-' + t).className = t === tab ? 'py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-1' : 'py-2 px-1 rounded-xl text-[10px] sm:text-xs font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1';
-                $('gateway-form-' + t).classList.toggle('hidden', t !== tab);
+        let activeGatewayCenterRole='admin';
+        function paintGatewayCenterRole(tab){
+            ['admin','teacher','student'].forEach(role=>{
+                const button=$('gw-tab-'+role),form=$('gateway-form-'+role);
+                if(button)button.className=role===tab?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+                if(form)form.classList.toggle('hidden',role!==tab);
             });
+        }
+        function switchGatewayPortal(portal){
+            const isParent=portal==='parent';
+            $('gateway-center-panel')?.classList.toggle('hidden',isParent);
+            $('gateway-parent-panel')?.classList.toggle('hidden',!isParent);
+            if($('gw-portal-center'))$('gw-portal-center').className=isParent?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2';
+            if($('gw-portal-parent'))$('gw-portal-parent').className=isParent?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+            if(!isParent)paintGatewayCenterRole(activeGatewayCenterRole);
+        }
+        function switchGatewayTab(tab){
+            if(tab==='parent')return switchGatewayPortal('parent');
+            if(!['admin','teacher','student'].includes(tab))return;
+            activeGatewayCenterRole=tab;
+            switchGatewayPortal('center');
+            paintGatewayCenterRole(tab);
         }
 
         // ---------- Hiển thị chung ----------
@@ -2098,7 +2138,7 @@ function editGrade(id) {
             }catch(e){}
         }
         window.app = Object.assign(window.app || {}, {openTuitionReminder, openTuitionReminderScope,
-            switchGatewayTab, handleAdminAuth, handleTeacherAuth, handleStudentAuth, handleParentAuth, logoutCurrentAccount,
+            switchGatewayTab, switchGatewayPortal, handleAdminAuth, handleTeacherAuth, handleStudentAuth, handleParentAuth, logoutCurrentAccount,
             switchAdminTab, openModal, closeModal, showNotification, addNewClass, deleteClass, addStudent, deleteStudent, archiveStudent, openStudentArchive, importStudents,
             setAttendance, toggleAttendanceLock, scheduleSubject, updateScheduleSubjects, addSchedule, editSchedule, deleteSchedule, sendSystemNotification, deleteNotification, deleteAllNotifications,
             changeManagedClass, changeFinanceFilter, toggleFeeStudent, toggleFeeClass, selectFeeVisible,selectFeeAll,applyFeeBulkChanges,previewBulkFees,changeTuitionExtra,editFeeRate, saveFeeRate, printFinance, studentFeeDetails, renderAdminStudentsTable, renderAdminFinance, updateStudentFeeStatus, saveTuitionPayment, rememberTuitionNote, saveTuitionNote, updateFeeAmount, openTaxExport, exportFinance,
