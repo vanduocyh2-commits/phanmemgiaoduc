@@ -45,8 +45,8 @@ test('admin tuition publication uses one integrated panel inside the monthly led
   assert.doesNotMatch(html,/id="tuition-publish-widget"/);
   assert.match(html,/id="tuition-publication-history-items"/);
   assert.match(html,/id="fee-reminder-history-items"/);
-  assert.match(html,/const endpoint='\\/api\\/tuition\\/publications'/);
-  assert.match(html,/button\\?\\.addEventListener\\('click',publish\\)/);
-  assert.match(html,/load\\(\\)\\.catch\\(error=>/);
-  assert.match(html,/tuitionPublicationBound/);
+  assert.ok(html.includes("const endpoint='/api/tuition/publications'"));
+  assert.ok(html.includes("button?.addEventListener('click',publish)"));
+  assert.ok(html.includes("load().catch(error=>"));
+  assert.ok(html.includes("tuitionPublicationBound"));
 });
