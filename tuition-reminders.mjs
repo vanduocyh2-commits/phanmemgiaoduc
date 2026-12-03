@@ -19,7 +19,7 @@ export function sendTuitionStatements(d,actor,input={},now=new Date()){
  const notice={id,target:'TUITION',kind:'tuition_statement',classId:c.id,sbd:s.sbd,feeMonth:input.month,recipients,owner:actor.username,title:'Thông báo học phí · '+input.month,content:lines.join('\n'),amount,paidAmount:paid,outstanding:due,creditApplied,creditRemaining,updatedAt:stampNow,date:new Date(now).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};
  d.notifications=d.notifications.filter(n=>n.id!==id).concat(notice);
  d.tuitionReminderHistory=Array.isArray(d.tuitionReminderHistory)?d.tuitionReminderHistory:[];
- d.tuitionReminderHistory.push({id:id+'_'+stampNow,noticeId:id,classId:c.id,className:c.name,sbd:s.sbd,studentName:s.name,month:input.month,amount,recipients,automatic:false,owner:actor.username,message,dueDate:r.reminder?.dueDate||'',overdue:tuitionOverdue(r,reminderDay(now)),sentAt:stampNow,kind:'tuition_statement'});
+ d.tuitionReminderHistory.push({id:id+'_'+stampNow,noticeId:id,classId:c.id,className:c.name,sbd:s.sbd,studentName:s.name,month:input.month,amount:due,totalAmount:amount,paidAmount:paid,outstanding:due,recipients,automatic:false,owner:actor.username,message,dueDate:r.reminder?.dueDate||'',overdue:tuitionOverdue(r,reminderDay(now)),sentAt:stampNow,kind:'tuition_statement'});
  if(d.tuitionReminderHistory.length>5000)d.tuitionReminderHistory.splice(0,d.tuitionReminderHistory.length-5000);
  sent++;
  }if(sent)d._revision=(d._revision||0)+1;return {sent,skipped};
