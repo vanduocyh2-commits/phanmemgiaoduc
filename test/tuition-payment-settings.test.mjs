@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tuitionPaymentSettingsForClass,sendTuitionPaymentNotices} from '../tuition-payment-settings.mjs';
+import {tuitionPaymentSettingsForClass,sendTuitionPaymentNotices} from '../portal-server.mjs';
 import {notificationVisible} from '../public/center-workflows.mjs';
 
 function fixture(){
