@@ -10,7 +10,8 @@ const option=(label,value)=>{const e=element('option',label);e.value=value;retur
 export async function mountAttendanceHistory(){
  if(!doc)return;
  const date=doc.getElementById('teacher-attendance-date'),session=doc.getElementById('teacher-attendance-session');
- const classSelect=doc.getElementById('ts-class')||doc.getElementById('tch-class');
+ const rosterClassSelect=doc.getElementById('ts-class'),gradingClassSelect=doc.getElementById('tch-class');
+ const classSelect=rosterClassSelect?.value?rosterClassSelect:gradingClassSelect;
  const select=doc.getElementById('teacher-attendance-history');
  if(!date||!session||!select||!classSelect?.value)return;
  const classValue=classSelect.value,classIdMode=classSelect.id==='ts-class';
