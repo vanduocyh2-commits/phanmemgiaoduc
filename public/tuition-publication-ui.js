@@ -18,11 +18,8 @@ async function loadData(){
  const response=await fetch(api,{credentials:'same-origin',cache:'no-store'});
  if(!response.ok){slot.replaceChildren();slot.dataset.ready='0';return;}
  publicationData=await response.json();
- slot.innerHTML='<button id="tuition-publish" type="button" class="ts-btn" style="background:#166534;color:#fff;border:0;border-radius:9px;padding:9px 13px;font-size:12px;font-weight:800;white-space:nowrap">Duyệt và công bố học phí</button>';
- slot.className='';
- slot.style.cssText='display:inline-flex;position:static;inset:auto;z-index:auto;width:auto;max-width:100%;flex:0 0 auto;margin:0;vertical-align:middle;float:none;';
  slot.dataset.ready='1';
- slot.querySelector('#tuition-publish').addEventListener('click',publish);
+ if(slot.dataset.handlerAttached!=='1'){slot.addEventListener('click',publish);slot.dataset.handlerAttached='1';}
 }
 async function publish(){
  if(busy)return;
@@ -37,7 +34,7 @@ async function publish(){
   return;
  }
  if(!confirm('Xác nhận duyệt và công bố học phí '+month+' cho lớp '+selectedClass.className+'?'))return;
- const button=document.querySelector('#tuition-publish');
+ const button=document.querySelector('#tuition-publish-widget');
  if(!button)return;
  busy=true;button.disabled=true;button.style.opacity='.65';
  try{
