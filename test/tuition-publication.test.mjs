@@ -32,27 +32,21 @@ test('tuition publication is admin-only and rejects empty, excessive, or unknown
   assert.throws(()=>publishClassTuition(d,{role:'admin',username:'admin'},{classIds:[],month:'Tháng 11/2026'}),/Chọn từ 1 đến 100 lớp/);
   assert.throws(()=>publishClassTuition(d,{role:'admin',username:'admin'},{classId:'missing',month:'Tháng 11/2026'}),/Không tìm thấy/);
 });
-test('admin tuition publication widget is linked in the portal and served by the static asset allowlist',async()=>{
+test('admin tuition publication uses one integrated panel inside the monthly ledger',async()=>{
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
   const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
-  const widget=await readFile(new URL('../public/tuition-publication-ui.js',import.meta.url),'utf8');
-  assert.match(html,/<script src="\/tuition-publication-ui\.js\?v=20261204-inline-controls-8"><\/script>/);
-  assert.match(server,/'\/tuition-publication-ui\.js'/);
+  assert.doesNotMatch(html,/tuition-publication-ui\.js/);
+  assert.doesNotMatch(server,/'\/tuition-publication-ui\.js'/);
+  assert.match(html,/function initTuitionPublicationUI\(box\)/);
+  assert.match(html,/table\.before\(box\);initTuitionPublicationUI\(box\)/);
   assert.match(html,/Duyệt công bố học phí/);
   assert.match(html,/id="tuition-publish-class"/);
   assert.match(html,/id="tuition-publish-inline-action"/);
   assert.doesNotMatch(html,/id="tuition-publish-widget"/);
   assert.match(html,/id="tuition-publication-history-items"/);
   assert.match(html,/id="fee-reminder-history-items"/);
-  assert.doesNotMatch(widget,/position:\s*fixed/);
-  assert.match(widget,/\/api\/tuition\/publications/);
-  assert.match(widget,/attachShadow/);
-  assert.match(widget,/contentDocument/);
-  assert.match(widget,/node\.textContent/);
-  assert.match(widget,/function removeLegacyFloatingPanel/);
-  assert.match(widget,/\['fixed','absolute'\]\.includes\(style\.position\)/);
-  assert.match(widget,/DOMContentLoaded/);
-  assert.match(widget,/const label=String\(node\.textContent/);
-  assert.doesNotMatch(widget,/node\.children\.length>8/);
-  assert.doesNotMatch(widget,/host\?\.contains\(node\)/);
+  assert.match(html,/const endpoint='\\/api\\/tuition\\/publications'/);
+  assert.match(html,/button\\?\\.addEventListener\\('click',publish\\)/);
+  assert.match(html,/load\\(\\)\\.catch\\(error=>/);
+  assert.match(html,/tuitionPublicationBound/);
 });
