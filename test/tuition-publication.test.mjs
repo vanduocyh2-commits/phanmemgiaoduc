@@ -36,7 +36,7 @@ test('admin tuition publication widget is linked in the portal and served by the
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
   const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
   const widget=await readFile(new URL('../public/tuition-publication-ui.js',import.meta.url),'utf8');
-  assert.match(html,/<script src="\/tuition-publication-ui\.js\?v=20261204-inline-controls-4"><\/script>/);
+  assert.match(html,/<script src="\/tuition-publication-ui\.js\?v=20261204-inline-controls-5"><\/script>/);
   assert.match(server,/'\/tuition-publication-ui\.js'/);
   assert.match(html,/Duyệt công bố học phí/);
   assert.match(html,/id="tuition-publish-class"/);
@@ -46,4 +46,7 @@ test('admin tuition publication widget is linked in the portal and served by the
   assert.match(html,/id="fee-reminder-history-items"/);
   assert.doesNotMatch(widget,/position:\s*fixed/);
   assert.match(widget,/\/api\/tuition\/publications/);
+  assert.match(widget,/function removeLegacyFloatingPanel/);
+  assert.match(widget,/floating&&compact/);
+  assert.doesNotMatch(widget,/host\?\.contains\(node\)/);
 });
