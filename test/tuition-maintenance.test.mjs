@@ -253,7 +253,7 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
 
 test('November recovery records the exact safe reason when the required class name is missing',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]}];
+ d.classes=[{id:'other',name:'8A',students:[]}];
  const store={
   read:async()=>structuredClone(d),
   mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d);}
