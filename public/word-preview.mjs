@@ -26,10 +26,10 @@ function wordImportHtml(previewHtml){
    for(const row of rows.slice(1)){const number=String(row[0]||'').match(/\d+/)?.[0],solution=String(row[2]||'').trim();if(number&&solution)solutionMap.set(number,solution);}
    table.remove();continue;
   }
-  const optionRow=rows.length===1&&rows[0].length===4&&rows[0].every((cell,i)=>new RegExp('^'+'ABCD'[i]+'[.)]','i').test(cell.trim()));
+  const flatCells=rows.flat(),optionRow=flatCells.length===4&&flatCells.every((cell,i)=>new RegExp('^'+'ABCD'[i]+'[.)]','i').test(cell.trim()));
   const tfTable=header.some(x=>x.includes('noi dung menh de'))&&header.some(x=>x==='dung')&&header.some(x=>x==='sai');
   if(optionRow||tfTable){
-   const fragment=parsed.createDocumentFragment(),items=optionRow?rows[0]:rows.slice(1).map(row=>row[0]).filter(Boolean);
+   const fragment=parsed.createDocumentFragment(),items=optionRow?flatCells:rows.slice(1).map(row=>row[0]).filter(Boolean);
    for(const item of items){const p=parsed.createElement('p');p.textContent=String(item).trim().replace(/^([A-D])[.)]/i,(_,letter)=>letter.toLowerCase()+')');fragment.append(p);}
    table.replaceWith(fragment);
   }
