@@ -82,23 +82,13 @@ async function publish(){
 const observedRoots=new WeakSet();
 function cleanFloatingPanels(root){
  if(!root)return;
- const host=el('tuition-publish-panel');
- const elements=root.querySelectorAll?root.querySelectorAll('*'):[];
- for(const node of elements){
-  if(host?.contains(node))continue;
+ const elements=root.querySelectorAll?Array.from(root.querySelectorAll('*')):[];
+ const legacyPanels=elements.filter(node=>node.classList?.contains('floating')&&node.classList?.contains('compact'));
+ for(const node of legacyPanels){
   const text=String(node.textContent||'').replace(/\\s+/g,' ').trim();
   if(!text.includes('Duyệt công bố học phí')||!text.includes('Chỉ quản lí trung tâm có quyền'))continue;
-  let current=node,legacy=null;
-  while(current&&current!==root&&current!==document.body){
-   if(current.nodeType!==1){current=current.parentElement;continue;}
-   const style=current.ownerDocument.defaultView.getComputedStyle(current);
-   if(style.position==='fixed'||style.position==='absolute'){legacy=current;break;}
-   current=current.parentElement;
-  }
-  if(legacy&&legacy.id!=='tuition-publish-panel'&&!host?.contains(legacy)){
-   legacy.remove();
-   break;
-  }
+  if(node.id==='tuition-publish-panel')continue;
+  node.remove();
  }
  for(const node of elements){
   if(node.shadowRoot)observeRoot(node.shadowRoot);
