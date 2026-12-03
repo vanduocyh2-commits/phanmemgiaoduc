@@ -57,7 +57,7 @@ test('production deploy uses the authorized VPS source helper and verifies the l
  assert.match(workflow,/teacher-scope\.mjs/);
  assert.match(workflow,/ai-math-lessons-copy-ui\.mjs/);
  assert.match(workflow,/restore-center-november/);
- assert.match(workflow,/Tính lại học phí tháng 11 · Toàn trung tâm/);
+ assert.match(workflow,/Tính lại tháng đang chọn · Toàn trung tâm/);
  assert.match(workflow,/TUITION_HISTORY_ENROLLMENT_DATE_UI_SUCCESS/);
  assert.match(workflow,/DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS/);
  assert.doesNotMatch(workflow,/restoreBothAffectedClasses:true/);
