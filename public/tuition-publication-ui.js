@@ -80,18 +80,21 @@ async function publish(){
  finally{busy=false;button.disabled=false;}
 }
 function removeLegacyFloatingPanel(){
- const host=el('tuition-publish-panel');
+ const title='Duyệt công bố học phí';
+ const subtitle='Chỉ quản lí trung tâm có quyền';
  for(const node of document.querySelectorAll('body *')){
-  if(host?.contains(node))continue;
+  if(node.children.length>8)continue;
   const value=(node.innerText||'').trim();
-  if(!value.includes('Duyệt công bố học phí')||!value.includes('Chỉ quản lí trung tâm có quyền'))continue;
+  if(!value.includes(title)||!value.includes(subtitle))continue;
   let current=node,legacy=null;
   while(current&&current!==document.body){
-   const style=getComputedStyle(current);
-   if(style.position==='fixed'||(style.position==='absolute'&&current.getBoundingClientRect().width<520)){legacy=current;break;}
+   const style=getComputedStyle(current),rect=current.getBoundingClientRect();
+   const floating=style.position==='fixed'||style.position==='absolute';
+   const compact=rect.width>0&&rect.width<560&&rect.height>0&&rect.height<520;
+   if(floating&&compact){legacy=current;break;}
    current=current.parentElement;
   }
-  if(legacy&&!host?.contains(legacy))legacy.remove();
+  if(legacy&&legacy.id!=='tuition-publish-panel')legacy.remove();
  }
 }
 function init(){
