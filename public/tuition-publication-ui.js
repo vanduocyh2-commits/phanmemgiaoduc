@@ -25,7 +25,7 @@ async function refresh(){
  publishButton.addEventListener('click',async()=>{
   const m=selectedMonth(),record=selectedRecord();
   if(!record||!m||selectedClass()==='ALL')return alert('Vui lòng chọn một lớp cụ thể và tháng cần công bố ở bộ lọc phía trên.');
-  if(!/^Tháng\\s+\\d{1,2}\\/\\d{4}$/.test(m))return alert('Tháng đang chọn không đúng định dạng.');
+  if(!/^Tháng\s+\d{1,2}\/\d{4}$/.test(m))return alert('Tháng đang chọn không đúng định dạng.');
   if(!confirm('Xác nhận duyệt và công bố học phí '+m+' cho lớp '+record.className+'?'))return;
   publishButton.disabled=true;publishButton.textContent='Đang công bố…';
   try{const response=await fetch(api,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({classId:record.classId,month:m})});const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||'Không thể công bố học phí');alert('Đã công bố học phí '+m+' cho lớp '+record.className+'.');await refresh();}
