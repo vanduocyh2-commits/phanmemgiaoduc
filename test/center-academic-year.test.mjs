@@ -15,10 +15,10 @@ test('rejects teachers, stale revisions, repeated year and duplicate students',(
 test('validates all targets before mutating student data',()=>{const d=fixture(),before=structuredClone(d);assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2026-2027',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'retain'},{classId:'c8',sbd:'S02',action:'promote',targetClassId:'missing'}]},{transfer:transferStub}),/Chọn lớp tiếp nhận/);assert.deepEqual(d,before);});
 
 test('academic year is derived automatically from September through August',()=>{
- assert.equal(academicYearStart(new Date('2026-08-31T12:00:00+07:00')),2025);
- assert.equal(academicYearStart(new Date('2026-09-01T00:00:00+07:00')),2026);
- assert.equal(currentAcademicYear(new Date('2026-12-04T07:30:00+07:00')),'2026-2027');
- assert.equal(currentAcademicYear(new Date('2027-06-15T12:00:00+07:00')),'2026-2027');
+ assert.equal(academicYearStart(new Date(2026,7,31,12)),2025);
+ assert.equal(academicYearStart(new Date(2026,8,1,0)),2026);
+ assert.equal(currentAcademicYear(new Date(2026,11,4,7,30)),'2026-2027');
+ assert.equal(currentAcademicYear(new Date(2027,5,15,12)),'2026-2027');
  assert.equal(nextAcademicYear('2026-2027'),'2027-2028');
 });
 test('preview and completion require consecutive academic years',()=>{
