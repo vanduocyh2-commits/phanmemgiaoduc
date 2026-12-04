@@ -16,7 +16,8 @@ function admin(actor){if(!actor||actor.role!=='admin')throw Error('Chỉ quản 
 export function centerYearPreview(d,actor,{fromYear,toYear}={}){
  admin(actor);validateAcademicYears(fromYear,toYear);
  const rows=(d.classes||[]).flatMap(c=>(c.students||[]).map(s=>({classId:c.id,className:c.name,sbd:s.sbd,name:s.name,grade:s.grade||c.grade||'',student:clone(s)})));
- return {fromYear,toYear,revision:d._revision||0,classes:(d.classes||[]).map(c=>({id:c.id,name:c.name,grade:c.grade||'',teacher:c.teacher||''})),students:rows,alreadyProcessed:(d.centerAcademicYears||[]).some(x=>x.fromYear===fromYear&&x.toYear===toYear)};
+ const history=(d.centerAcademicYears||[]).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(record=>({fromYear:record.fromYear,toYear:record.toYear,createdAt:record.createdAt||'',createdBy:record.createdBy||'',count:Number(record.count)||0,students:(record.students||[]).map(row=>({name:row.student?.name||'',oldSbd:row.sbd||'',newSbd:row.newSbd||'',action:row.action||'',className:row.className||'',targetClassName:row.targetClassName||'',result:row.result||''}))}));
+ return {fromYear,toYear,revision:d._revision||0,classes:(d.classes||[]).map(c=>({id:c.id,name:c.name,grade:c.grade||'',teacher:c.teacher||''})),students:rows,history,alreadyProcessed:(d.centerAcademicYears||[]).some(x=>x.fromYear===fromYear&&x.toYear===toYear)};
 }
 export function applyCenterAcademicYear(d,actor,input={},services={}){
  admin(actor);const {fromYear,toYear,actions,expectedRevision}=input;
