@@ -20,6 +20,8 @@ function fixture(){
  d._auth['parent:c8:S02']=passwordHash('parent-pass-2');
  d.gradeBook=[{id:'g1',classId:'c8',sbd:'S01',score:9}];
  d.learningSubmissions=[{id:'sub1',classId:'c8',sbd:'S01',score:9}];
+ d.teacherExams=[{id:'exam1',classId:'c8',sbd:'S01',title:'Bài kiểm tra'}];
+ d.assignments=[{id:'assignment1',classId:'c8',students:['S01','S02']}];
  d.assignments=[{id:'a1',classId:'c8',students:['S01','S02']}];
  d._attendanceSessions={morning:{classId:'c8',entries:[{sbd:'S01',status:'present'}]}};
  return d;
@@ -42,6 +44,7 @@ test('real rollover services reassign fresh SBDs, move student/parent credential
  assert.equal(record.students[1].newSbd,'K8A01');
  assert.equal(d.gradeBook[0].classId,'c9');assert.equal(d.gradeBook[0].sbd,'K9A01');
  assert.equal(d.learningSubmissions[0].classId,'c9');assert.equal(d.learningSubmissions[0].sbd,'K9A01');
+ assert.equal(d.teacherExams[0].classId,'c9');assert.equal(d.teacherExams[0].sbd,'K9A01');
  assert.deepEqual(d.assignments[0].students,['K8A01']);
  assert.equal(d._attendanceSessions.morning.entries[0].sbd,'K9A01');
  assert.equal(resolvePortalPupil(d,{role:'student',sbd:'K9A01',password:'student-pass-1'}).who.cid,'c9');
@@ -62,4 +65,7 @@ test('real archive service stores withdrawn student and keeps original SBD witho
  assert.equal(archive.student.sbd,'S01');
  assert.equal(d.classes[0].students.some(s=>s.sbd==='S01'),false);
  assert.equal(archive.records.gradeBook.length,1);
+ assert.equal(archive.records.teacherExams.length,1);
+ assert.deepEqual(archive.assignments[0].students,['S01']);
+ assert.deepEqual(d.assignments[0].students,['S02']);
 });
