@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {centerYearPreview,applyCenterAcademicYear} from '../center-academic-year.mjs';
+import {centerYearPreview,applyCenterAcademicYear,academicYearStart,currentAcademicYear,nextAcademicYear} from '../center-academic-year.mjs';
 function fixture(){return {_revision:4,classes:[{id:'c8',name:'Lớp 8A',students:[{sbd:'S01',name:'An',fees:{Oct:{amount:500}},attendanceRecords:[{date:'2026-10-01',status:'Có mặt'}]},{sbd:'S02',name:'Bình'}]},{id:'c9',name:'Lớp 9A',students:[]}],gradeBook:[{id:'g1',classId:'c8',sbd:'S01',score:9}],learningSubmissions:[{id:'a1',classId:'c8',sbd:'S01'}],archivedStudents:[]};}
 function transferStub(state,actor,input){
  const source=state.classes.find(c=>c.id===input.classId),target=state.classes.find(c=>c.id===input.targetClassId),pupil=source.students.find(s=>s.sbd===input.sbd);
@@ -13,3 +13,17 @@ test('complete assigns fresh sequential SBDs to promoted and retained students',
 test('withdrawal archives through the existing archive service without a new SBD',()=>{const d=fixture();let archived=0;const result=applyCenterAcademicYear(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2026-2027',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'leave'}]},{archive(state,actor,input){archived++;const c=state.classes.find(x=>x.id===input.classId);c.students=c.students.filter(x=>x.sbd!==input.sbd);state._revision++;}});assert.equal(archived,1);assert.equal(result.centerAcademicYears[0].students[0].newSbd,null);assert.equal(d.classes[0].students.length,1);});
 test('rejects teachers, stale revisions, repeated year and duplicate students',()=>{const d=fixture();assert.throws(()=>centerYearPreview(d,{role:'teacher'},{fromYear:'2025-2026',toYear:'2026-2027'}),/quản trị/);assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2026-2027',expectedRevision:3,actions:[]}),/thay đổi/);const input={fromYear:'2025-2026',toYear:'2026-2027',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'retain'},{classId:'c8',sbd:'S01',action:'retain'}]};assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},input,{transfer:transferStub}),/lặp/);applyCenterAcademicYear(d,{role:'admin'}, {...input,actions:[{classId:'c8',sbd:'S01',action:'retain'}]},{transfer:transferStub});assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},{...input,actions:[{classId:'c8',sbd:'S02',action:'retain'}]},{}),/đã được tổng kết/);});
 test('validates all targets before mutating student data',()=>{const d=fixture(),before=structuredClone(d);assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2026-2027',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'retain'},{classId:'c8',sbd:'S02',action:'promote',targetClassId:'missing'}]},{transfer:transferStub}),/Chọn lớp tiếp nhận/);assert.deepEqual(d,before);});
+
+test('academic year is derived automatically from September through August',()=>{
+ assert.equal(academicYearStart(new Date('2026-08-31T12:00:00+07:00')),2025);
+ assert.equal(academicYearStart(new Date('2026-09-01T00:00:00+07:00')),2026);
+ assert.equal(currentAcademicYear(new Date('2026-12-04T07:30:00+07:00')),'2026-2027');
+ assert.equal(currentAcademicYear(new Date('2027-06-15T12:00:00+07:00')),'2026-2027');
+ assert.equal(nextAcademicYear('2026-2027'),'2027-2028');
+});
+test('preview and completion require consecutive academic years',()=>{
+ const d=fixture();
+ assert.throws(()=>centerYearPreview(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2027-2028'}),/liên tiếp/);
+ assert.throws(()=>centerYearPreview(d,{role:'admin'},{fromYear:'2026-2027',toYear:'2026-2027'}),/liên tiếp/);
+ assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2027-2028',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'retain'}]},{transfer:transferStub}),/liên tiếp/);
+});
