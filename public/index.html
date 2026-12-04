@@ -1881,7 +1881,7 @@ function deleteGradeColumn(classId,columnKey,title){
  if(!c||!canManageClass(classId))return toast('Không có quyền xóa cột điểm của lớp này.');
  const key=String(columnKey||'').trim();
  if(!key)return toast('Không xác định được cột điểm cần xóa.');
- if(!confirm('Xóa cột “'+String(title||'Bài kiểm tra')+'” và toàn bộ điểm đang hiển thị của lớp '+String(c.name||'')+'?\\n\\nBài giao và lịch sử nộp trực tuyến sẽ được giữ nguyên. Thao tác xóa cột không thể tự hoàn tác.'))return;
+ if(!confirm('Xóa cột “'+String(title||'Bài kiểm tra')+'” và toàn bộ điểm đang hiển thị của lớp '+String(c.name||'')+'?\n\nBài giao và lịch sử nộp trực tuyến sẽ được giữ nguyên. Thao tác xóa cột không thể tự hoàn tác.'))return;
  if(key.startsWith('assignment:')){
   state.gradeBookHiddenColumns=Array.isArray(state.gradeBookHiddenColumns)?state.gradeBookHiddenColumns:[];
   if(!state.gradeBookHiddenColumns.some(x=>x.classId===classId&&String(x.key)===key))state.gradeBookHiddenColumns.push({classId,key,hiddenAt:new Date().toISOString()});
@@ -2476,7 +2476,7 @@ function bankQcHasAnswerMismatch(q){if(!q||q.qc?.aiStatus!=='correct')return fal
     statements:Array.isArray(q.statements)?q.statements:[],answer:q.answer,
     tfAnswers:Array.isArray(q.tfAnswers)?q.tfAnswers:[],explanation:q.explanation||''
    }));
-   const prompt='Hãy đóng vai chuyên gia kiểm định Toán phổ thông. Tự giải độc lập, không tin đáp án/lời giải có sẵn. Kiểm tra dữ kiện, điều kiện, số đáp án đúng và lời giải.\\n\\nYÊU CẦU BẮT BUỘC VỀ TỆP KẾT QUẢ: Sau khi kiểm định, PHẢI tạo một tệp JSON có thể tải xuống với tên bank-ai-results.json. Khi ghi công thức toán, mọi dấu gạch chéo ngược trong chuỗi JSON phải được escape đúng chuẩn (ví dụ LaTeX \\frac, \\sqrt, \\begin); không được ghi dấu gạch chéo ngược đơn trực tiếp. Hãy dùng bộ tuần tự hóa JSON chuẩn, kiểm tra JSON.parse thành công trước khi xuất tệp. Nội dung tệp phải là JSON hợp lệ UTF-8, không có dấu phân cách Markdown hoặc lời giải thích bên ngoài JSON. Đồng thời hiển thị nguyên văn toàn bộ JSON trong câu trả lời để giáo viên có thể sao chép nếu không tải được tệp. Không được chỉ nói rằng đã tạo tệp; nếu không thể đính kèm tệp, phải thông báo rõ và vẫn in toàn bộ JSON.\\n\\nĐỊNH DẠNG DUY NHẤT CỦA JSON: {"results":[{"id":"GIỮ NGUYÊN ID","status":"correct|incorrect|ambiguous","verifiedAnswer":"...","reason":"...","solution":"..."}]}. Phải trả về đủ một kết quả cho MỖI id trong dữ liệu đầu vào, giữ nguyên id tuyệt đối chính xác, không tự tạo id mới, không bỏ sót câu. status chỉ được là correct, incorrect hoặc ambiguous. verifiedAnswer là đáp án AI tự giải; reason nêu căn cứ; solution trình bày lời giải độc lập. Nếu đề thiếu dữ kiện/hình hoặc không thể kết luận, đặt status là ambiguous, không đoán. Không sửa dữ liệu gốc.\\n\\nDỮ LIỆU CÂU HỎI CẦN KIỂM ĐỊNH:\\n'+JSON.stringify(data,null,2);
+   const prompt='Hãy đóng vai chuyên gia kiểm định Toán phổ thông. Tự giải độc lập, không tin đáp án/lời giải có sẵn. Kiểm tra dữ kiện, điều kiện, số đáp án đúng và lời giải.\n\nYÊU CẦU BẮT BUỘC VỀ TỆP KẾT QUẢ: Sau khi kiểm định, PHẢI tạo một tệp JSON có thể tải xuống với tên bank-ai-results.json. Khi ghi công thức toán, mọi dấu gạch chéo ngược trong chuỗi JSON phải được escape đúng chuẩn (ví dụ LaTeX \\frac, \\sqrt, \\begin); không được ghi dấu gạch chéo ngược đơn trực tiếp. Hãy dùng bộ tuần tự hóa JSON chuẩn, kiểm tra JSON.parse thành công trước khi xuất tệp. Nội dung tệp phải là JSON hợp lệ UTF-8, không có dấu phân cách Markdown hoặc lời giải thích bên ngoài JSON. Đồng thời hiển thị nguyên văn toàn bộ JSON trong câu trả lời để giáo viên có thể sao chép nếu không tải được tệp. Không được chỉ nói rằng đã tạo tệp; nếu không thể đính kèm tệp, phải thông báo rõ và vẫn in toàn bộ JSON.\n\nĐỊNH DẠNG DUY NHẤT CỦA JSON: {"results":[{"id":"GIỮ NGUYÊN ID","status":"correct|incorrect|ambiguous","verifiedAnswer":"...","reason":"...","solution":"..."}]}. Phải trả về đủ một kết quả cho MỖI id trong dữ liệu đầu vào, giữ nguyên id tuyệt đối chính xác, không tự tạo id mới, không bỏ sót câu. status chỉ được là correct, incorrect hoặc ambiguous. verifiedAnswer là đáp án AI tự giải; reason nêu căn cứ; solution trình bày lời giải độc lập. Nếu đề thiếu dữ kiện/hình hoặc không thể kết luận, đặt status là ambiguous, không đoán. Không sửa dữ liệu gốc.\n\nDỮ LIỆU CÂU HỎI CẦN KIỂM ĐỊNH:\n'+JSON.stringify(data,null,2);
    const panel=$('question-bank-panel');
    const el=panel?.querySelector('#bank-qc-prompt')||$('bank-qc-prompt');
    if(!el){toast('Không tìm thấy ô Lệnh kiểm định. Hãy mở lại Ngân hàng câu hỏi rồi thử lại.');return '';}
@@ -2497,8 +2497,8 @@ function bankQcNormalizeJSONText(raw){
  let text=String(raw??'').replace(/^\uFEFF/,'').trim();
  const tick=String.fromCharCode(96);
  if(text.startsWith(tick+tick+tick)){
-  text=text.replace(new RegExp('^'+tick+tick+tick+'[^\\r\\n]*\\r?\\n'),'');
-  text=text.replace(new RegExp('\\r?\\n?'+tick+tick+tick+'\\s*$'),'');
+  text=text.replace(new RegExp('^'+tick+tick+tick+'[^\\r\n]*\\r?\n'),'');
+  text=text.replace(new RegExp('\\r?\n?'+tick+tick+tick+'\\s*$'),'');
  }
  const first=text.search(/[\[{]/);
  if(first>0)text=text.slice(first);
@@ -2921,8 +2921,8 @@ function buildBankGeminiRepairPrompt(){
  for(const error of bankGeminiRepairErrors){const m=String(error).match(/^Câu\s+(\d+):/);if(!m)continue;const n=Number(m[1]);if(!byIndex.has(n))byIndex.set(n,[]);byIndex.get(n).push(error.replace(/^Câu\s+\d+:\s*/,''));}
  const selected=[...byIndex.entries()].sort((a,b)=>a[0]-b[0]).map(([n,issues])=>({n,block:blocks[n-1],issues}));
  if(!selected.length||selected.some(x=>!x.block))throw Error('Không trích được nội dung các câu lỗi. Hãy tải lại tệp gốc và kiểm tra.');
- return 'Bạn là chuyên gia biên soạn và kiểm định câu hỏi Toán THCS. Hãy SỬA các câu lỗi dưới đây để đúng cấu trúc, chính xác về toán học và không còn mâu thuẫn.\\n\\n'+
- 'QUY TẮC BẮT BUỘC:\\n- Chỉ sửa các câu được cung cấp; không tạo câu mới, không bỏ câu, không đổi thứ tự và giữ nguyên số câu.\\n- Giữ nguyên Loại và Mức độ của từng câu; không đổi dạng câu hay NB/TH/VD/VDC.\\n- Với mcq: đủ A, B, C, D; chỉ một đáp án đúng; lời giải phải chứng minh đáp án, không tự mâu thuẫn.\\n- Với tf: đủ 4 mệnh đề độc lập và đúng/sai tương ứng chính xác 4 giá trị.\\n- Với short: đáp án ngắn, chính xác, chấp nhận cách viết tương đương khi phù hợp.\\n- Với essay: đáp án phải là hướng dẫn chấm/rubric rõ ý, điểm thành phần và tiêu chí chấp nhận tương đương.\\n- Kiểm tra lại phép tính, điều kiện, đơn vị, ký hiệu và công thức; không tự bịa dữ kiện. Nếu không đủ dữ kiện để sửa chắc chắn, ghi rõ [CẦN GIÁO VIÊN XÁC MINH] trong Giải thích, không đoán.\\n- Xóa các câu tự đối thoại kiểu “xin lỗi”, “khoan”, “sửa lại”, “kiểm tra lại”; thay bằng lời giải hoàn chỉnh, mạch lạc.\\n- Không thêm lời dẫn, nhận xét ngoài các khối câu hỏi.\\n\\nCÁC LỖI CẦN SỬA (số câu và lỗi kiểm tra):\\n'+selected.map(x=>'Câu '+x.n+': '+x.issues.join('; ')).join('\\n')+'\\n\\nNỘI DUNG GỐC CẦN SỬA:\\n\\n'+selected.map(x=>x.block).join('\\n\\n')+'\\n\\nĐẦU RA: chỉ xuất lại đầy đủ các khối câu hỏi đã sửa, giữ nguyên tiêu đề ## Câu số và đúng định dạng Loại / Mức độ / Điểm / Nội dung / phương án hoặc mệnh đề / Đáp án / Giải thích. Xuất thành tệp cau-hoi-da-sua.md và hiển thị toàn bộ nội dung.';
+ return 'Bạn là chuyên gia biên soạn và kiểm định câu hỏi Toán THCS. Hãy SỬA các câu lỗi dưới đây để đúng cấu trúc, chính xác về toán học và không còn mâu thuẫn.\n\n'+
+ 'QUY TẮC BẮT BUỘC:\n- Chỉ sửa các câu được cung cấp; không tạo câu mới, không bỏ câu, không đổi thứ tự và giữ nguyên số câu.\n- Giữ nguyên Loại và Mức độ của từng câu; không đổi dạng câu hay NB/TH/VD/VDC.\n- Với mcq: đủ A, B, C, D; chỉ một đáp án đúng; lời giải phải chứng minh đáp án, không tự mâu thuẫn.\n- Với tf: đủ 4 mệnh đề độc lập và đúng/sai tương ứng chính xác 4 giá trị.\n- Với short: đáp án ngắn, chính xác, chấp nhận cách viết tương đương khi phù hợp.\n- Với essay: đáp án phải là hướng dẫn chấm/rubric rõ ý, điểm thành phần và tiêu chí chấp nhận tương đương.\n- Kiểm tra lại phép tính, điều kiện, đơn vị, ký hiệu và công thức; không tự bịa dữ kiện. Nếu không đủ dữ kiện để sửa chắc chắn, ghi rõ [CẦN GIÁO VIÊN XÁC MINH] trong Giải thích, không đoán.\n- Xóa các câu tự đối thoại kiểu “xin lỗi”, “khoan”, “sửa lại”, “kiểm tra lại”; thay bằng lời giải hoàn chỉnh, mạch lạc.\n- Không thêm lời dẫn, nhận xét ngoài các khối câu hỏi.\n\nCÁC LỖI CẦN SỬA (số câu và lỗi kiểm tra):\n'+selected.map(x=>'Câu '+x.n+': '+x.issues.join('; ')).join('\n')+'\n\nNỘI DUNG GỐC CẦN SỬA:\n\n'+selected.map(x=>x.block).join('\n\n')+'\n\nĐẦU RA: chỉ xuất lại đầy đủ các khối câu hỏi đã sửa, giữ nguyên tiêu đề ## Câu số và đúng định dạng Loại / Mức độ / Điểm / Nội dung / phương án hoặc mệnh đề / Đáp án / Giải thích. Xuất thành tệp cau-hoi-da-sua.md và hiển thị toàn bộ nội dung.';
 }
 function copyBankGeminiRepairPromptAndOpen(){
  if(!staff())return;let prompt;try{prompt=buildBankGeminiRepairPrompt();}catch(e){return toast(e.message);}
@@ -3510,7 +3510,7 @@ function wordPlainMath(value){
  for(let i=0;i<3;i++)s=s.replace(/\\(?:dfrac|tfrac|frac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,'($1)/($2)');
  s=s.replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^{}]*)\}/g,'$1√($2)').replace(/\\sqrt\s*\{([^{}]*)\}/g,'√($1)');
  s=s.replace(/\\(?:text|mathrm|textrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g,'$1');
- const symbols={'\\alpha':'α','\\beta':'β','\\gamma':'γ','\delta':'δ','\\epsilon':'ε','\\theta':'θ','\\lambda':'λ','\\mu':'μ','\\pi':'π','\\rho':'ρ','\\sigma':'σ','\\phi':'φ','\\omega':'ω','\\Delta':'Δ','\\Sigma':'Σ','\\Omega':'Ω','\\infty':'∞','\\times':'×','\\cdot':'·','\div':'÷','\\pm':'±','\\mp':'∓','\\leq':'≤','\\le':'≤','\\geq':'≥','\\ge':'≥','\\neq':'≠','\\approx':'≈','\\equiv':'≡','\\in':'∈','\\notin':'∉','\\subset':'⊂','\\cup':'∪','\\cap':'∩','\\Rightarrow':'⇒','\\rightarrow':'→','\\leftarrow':'←','\degree':'°','\\circ':'°','\\sum':'∑','\\int':'∫','\\prod':'∏'};
+ const symbols={'\\alpha':'α','\\beta':'β','\\gamma':'γ','\delta':'δ','\\epsilon':'ε','\\theta':'θ','\\lambda':'λ','\\mu':'μ','\\pi':'π','\\rho':'ρ','\\sigma':'σ','\\phi':'φ','\\omega':'ω','\\Delta':'Δ','\\Sigma':'Σ','\\Omega':'Ω','\\infty':'∞','\\times':'×','\\cdot':'·','\div':'÷','\\pm':'±','\\mp':'∓','\\leq':'≤','\\le':'≤','\\geq':'≥','\\ge':'≥','\neq':'≠','\\approx':'≈','\\equiv':'≡','\\in':'∈','\notin':'∉','\\subset':'⊂','\\cup':'∪','\\cap':'∩','\\Rightarrow':'⇒','\\rightarrow':'→','\\leftarrow':'←','\degree':'°','\\circ':'°','\\sum':'∑','\\int':'∫','\\prod':'∏'};
  for(const key of Object.keys(symbols))s=s.split(key).join(symbols[key]);
  s=s.replace(/\\(?:log|ln|sin|cos|tan|cot|lim)\b/g,function(v){return v.slice(1);});
  s=s.replace(/\\left|\\right|\displaystyle|\\textstyle|\\quad|\\qquad|\\,|\\;|\\!/g,' ').replace(/\\overline\s*\{([^{}]*)\}/g,'$1̅');
@@ -3883,7 +3883,7 @@ function deleteExamData(d,actor,examId){
   const deadline=String(deadlineInput).trim();
   if(deadline&&(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(deadline)||!Number.isFinite(new Date(deadline).getTime())))return toast('Hạn nộp chưa đúng. Hãy nhập theo dạng YYYY-MM-DDTHH:mm.');
   const deadlineLabel=deadline?deadline.replace('T',' '):'Không giới hạn';
-  if(!confirm('Giao lại “'+(source.snapshot?.title||'bài kiểm tra')+'” cho '+students.length+' học sinh của lớp '+(classRow?.name||'đã chọn')+'?\\n\\nHạn nộp mới: '+deadlineLabel+'.\\nCác cấu hình khác giữ nguyên; bài nộp và điểm của lần giao cũ vẫn được giữ nguyên.'))return;
+  if(!confirm('Giao lại “'+(source.snapshot?.title||'bài kiểm tra')+'” cho '+students.length+' học sinh của lớp '+(classRow?.name||'đã chọn')+'?\n\nHạn nộp mới: '+deadlineLabel+'.\nCác cấu hình khác giữ nguyên; bài nộp và điểm của lần giao cũ vẫn được giữ nguyên.'))return;
   const now=new Date().toISOString();
   const next=copy(source);
   next.id=uid('as');
@@ -4648,7 +4648,7 @@ Viết nội dung câu hỏi tự luận.
 Đáp án: Hướng dẫn chấm / các ý cần đạt
 Giải thích:
 Lời giải tham khảo.`;
-  const prompt=`Bạn là chuyên gia biên soạn câu hỏi Toán THCS/THPT. Hãy tạo đúng số câu còn thiếu để hoàn thiện đủ 3 bài luyện tập, mỗi bài 10 câu. Ba bài phải dùng các câu hỏi khác nhau, không trùng lặp. Chỉ tạo câu mới theo đúng BÀI, DẠNG CÂU và MỨC ĐỘ được liệt kê; không tạo thừa, không chuyển câu sang ô khác. Bám sát phạm vi kiến thức, không bịa tên bài/chương. Mỗi câu phải rõ ràng, có đáp án chính xác và lời giải. Giữ nguyên công thức toán bằng LaTeX nếu cần.\\n\\nPHẠM VI:\\n${meta.join('\\n')}\\n\\nPHÂN BỔ CÂU CÒN THIẾU THEO TỪNG BÀI:\\n${requestedByExercise}\\n\\nTỔNG SỐ CÂU CẦN TẠO THEO TỪNG Ô DẠNG CÂU × MỨC ĐỘ (để kiểm tra):\\n${requested}\\n\\nYÊU CẦU ĐỊNH DẠNG:\\n- Chỉ dùng loại: mcq, tf, short, essay.\\n- Mức độ: NB, TH, VD, VDC.\\n- mcq bắt buộc đủ A, B, C, D và Đáp án A/B/C/D.\\n- tf bắt buộc đủ 4 mệnh đề và Đáp án gồm 4 giá trị Đúng/Sai.\\n- short phải có đáp án; essay phải có hướng dẫn chấm.\\n- Mỗi câu bắt đầu bằng tiêu đề ## Câu số.\\n- Tuân thủ chính xác mẫu ở cuối file; không thêm lời dẫn ngoài các khối câu hỏi.\\n- Tạo đúng số lượng ở từng bài và từng ô DẠNG CÂU × MỨC ĐỘ; không thêm câu cho ô đã đủ.\\n- Toàn bộ câu được tạo phải khác nhau để chia cho ba bài mà không trùng lặp.\\n- Kết quả chỉ gồm các khối câu hỏi theo mẫu, không có lời mở đầu, kết luận hay nhận xét.\\n- Hãy tạo tệp kết quả tên cau-hoi-bo-sung.md và đồng thời hiển thị toàn bộ nội dung để giáo viên sao chép.\\n- Đánh số liên tục từ ## Câu 1, không tự ý thay đổi số lượng, loại câu hoặc mức độ.\\n\\nMẪU:\\n${format}\\n`;
+  const prompt=`Bạn là chuyên gia biên soạn câu hỏi Toán THCS/THPT. Hãy tạo đúng số câu còn thiếu để hoàn thiện đủ 3 bài luyện tập, mỗi bài 10 câu. Ba bài phải dùng các câu hỏi khác nhau, không trùng lặp. Chỉ tạo câu mới theo đúng BÀI, DẠNG CÂU và MỨC ĐỘ được liệt kê; không tạo thừa, không chuyển câu sang ô khác. Bám sát phạm vi kiến thức, không bịa tên bài/chương. Mỗi câu phải rõ ràng, có đáp án chính xác và lời giải. Giữ nguyên công thức toán bằng LaTeX nếu cần.\n\nPHẠM VI:\n${meta.join('\n')}\n\nPHÂN BỔ CÂU CÒN THIẾU THEO TỪNG BÀI:\n${requestedByExercise}\n\nTỔNG SỐ CÂU CẦN TẠO THEO TỪNG Ô DẠNG CÂU × MỨC ĐỘ (để kiểm tra):\n${requested}\n\nYÊU CẦU ĐỊNH DẠNG:\n- Chỉ dùng loại: mcq, tf, short, essay.\n- Mức độ: NB, TH, VD, VDC.\n- mcq bắt buộc đủ A, B, C, D và Đáp án A/B/C/D.\n- tf bắt buộc đủ 4 mệnh đề và Đáp án gồm 4 giá trị Đúng/Sai.\n- short phải có đáp án; essay phải có hướng dẫn chấm.\n- Mỗi câu bắt đầu bằng tiêu đề ## Câu số.\n- Tuân thủ chính xác mẫu ở cuối file; không thêm lời dẫn ngoài các khối câu hỏi.\n- Tạo đúng số lượng ở từng bài và từng ô DẠNG CÂU × MỨC ĐỘ; không thêm câu cho ô đã đủ.\n- Toàn bộ câu được tạo phải khác nhau để chia cho ba bài mà không trùng lặp.\n- Kết quả chỉ gồm các khối câu hỏi theo mẫu, không có lời mở đầu, kết luận hay nhận xét.\n- Hãy tạo tệp kết quả tên cau-hoi-bo-sung.md và đồng thời hiển thị toàn bộ nội dung để giáo viên sao chép.\n- Đánh số liên tục từ ## Câu 1, không tự ý thay đổi số lượng, loại câu hoặc mức độ.\n\nMẪU:\n${format}\n`;
   if(ext==='copy'||ext==='copy-open'){
    const geminiTab=ext==='copy-open'?window.open('https://gemini.google.com/app','_blank'):null;
    if(geminiTab)geminiTab.opener=null;
@@ -4696,7 +4696,7 @@ Lời giải tham khảo.`;
   const blocks=text.split(/^\s*##\s*Câu\s*\d+[^\n]*\n/gim).slice(1);
   if(!blocks.length)throw Error('Không tìm thấy tiêu đề “## Câu 1”. Hãy dùng biểu mẫu .md/.txt đã tải.');
   const questions=[],errors=[],warnings=[];
-  const read=(block,key)=>{const re=new RegExp('(?:^|\\n)\\s*'+key+'\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:Loại|Dạng|Mức độ|Điểm|Nội dung|Câu hỏi|A|B|C|D|Mệnh đề\\s*[1-4]|Đáp án|Giải thích|Lời giải)\\s*:|$)','i');return (block.match(re)?.[1]||'').trim();};
+  const read=(block,key)=>{const re=new RegExp('(?:^|\n)\\s*'+key+'\\s*:\\s*([\\s\\S]*?)(?=\n\\s*(?:Loại|Dạng|Mức độ|Điểm|Nội dung|Câu hỏi|A|B|C|D|Mệnh đề\\s*[1-4]|Đáp án|Giải thích|Lời giải)\\s*:|$)','i');return (block.match(re)?.[1]||'').trim();};
   blocks.forEach((block,index)=>{
    const typeRaw=read(block,'(?:Loại|Dạng)').toLowerCase(),validType=/^(?:mcq|tf|short|essay|trắc nghiệm|đúng sai|tự luận|trả lời ngắn)$/.test(typeRaw),type=typeRaw.includes('đúng')||typeRaw==='tf'?'tf':typeRaw.includes('tự luận')||typeRaw==='essay'?'essay':typeRaw.includes('ngắn')||typeRaw==='short'?'short':'mcq';
    const levelRaw=read(block,'Mức độ').toUpperCase(),validLevel=/^(?:NB|NHẬN BIẾT|TH|THÔNG HIỂU|VD|VẬN DỤNG|VDC|VẬN DỤNG CAO)$/.test(levelRaw),level=/VDC|VẬN DỤNG CAO/.test(levelRaw)?'VDC':/VD|VẬN DỤNG/.test(levelRaw)?'VD':/TH|THÔNG HIỂU/.test(levelRaw)?'TH':'NB';
@@ -6077,7 +6077,7 @@ window.app.logoutCurrentAccount=logoutCurrentAccount;
             const classNames=[...new Set(eligible.map(({c})=>c.name))];
             const scopeLabel=classNames.length===state.classes.length?'Toàn trung tâm':classNames.join(', ');
             const details=eligible.length+' học sinh còn thiếu học phí · '+classNames.length+' lớp';
-            const warning='XÁC NHẬN SOẠN THÔNG BÁO HỌC PHÍ\\n\\nTháng: '+month+'\\nPhạm vi: '+scopeLabel+'\\nSố phụ huynh dự kiến nhận tin: '+eligible.length+'\\n\\nChỉ học sinh còn thiếu học phí mới được tạo tin. Học sinh đã đóng đủ sẽ bị bỏ qua.\\n\\nLưu ý: Website chỉ soạn tin riêng; chưa gửi Zalo tự động. Bạn sẽ kiểm tra từng người nhận và tự bấm gửi trong Zalo.\\n\\nBạn có chắc chắn muốn tiếp tục?';
+            const warning='XÁC NHẬN SOẠN THÔNG BÁO HỌC PHÍ\n\nTháng: '+month+'\nPhạm vi: '+scopeLabel+'\nSố phụ huynh dự kiến nhận tin: '+eligible.length+'\n\nChỉ học sinh còn thiếu học phí mới được tạo tin. Học sinh đã đóng đủ sẽ bị bỏ qua.\n\nLưu ý: Website chỉ soạn tin riêng; chưa gửi Zalo tự động. Bạn sẽ kiểm tra từng người nhận và tự bấm gửi trong Zalo.\n\nBạn có chắc chắn muốn tiếp tục?';
             if(!confirm(warning))return;
             prepareParentZalo({kind:'tuition',month,students:eligible.map(({c,s})=>({classId:c.id,sbd:s.sbd}))});
         }
@@ -6835,7 +6835,7 @@ if(host&&!document.getElementById('center-academic-year-panel')){
  <div id="cay-history" class="text-xs text-slate-500"></div>`;
  host.insertBefore(panel,host.firstChild);
  const $=id=>panel.querySelector('#'+id);let plan=null;
- $('cay-from').addEventListener('change',()=>{const m=/^(\\d{4})-(\\d{4})$/.exec($('cay-from').value.trim());if(m&&Number(m[2])===Number(m[1])+1)$('cay-to').value=(Number(m[1])+1)+'-'+(Number(m[1])+2);});
+ $('cay-from').addEventListener('change',()=>{const m=/^(\d{4})-(\d{4})$/.exec($('cay-from').value.trim());if(m&&Number(m[2])===Number(m[1])+1)$('cay-to').value=(Number(m[1])+1)+'-'+(Number(m[1])+2);});
  const status=(message,error=false)=>{$('cay-status').textContent=message;$('cay-status').style.color=error?'#b91c1c':'';};
  function draw(data){
   plan=data;$('cay-work').classList.remove('hidden');
