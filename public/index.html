@@ -1086,11 +1086,18 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         function enter(role, name) {
             const portalRoles = ['admin', 'teacher', 'student', 'parent'];
             if (!portalRoles.includes(role)) return;
+            const previousRole = state.sessionRole;
             if(role==='teacher')TS.resetSelection();
+            // Chỉ dừng tiến trình của cổng giáo viên khi rời vai trò giáo viên.
+            // Không gọi TS.stop() khi vào cổng học sinh vì TS còn quản lý bài thi đang làm.
+            if (previousRole === 'teacher' && role !== 'teacher') {
+                if (window.TS?.stop) window.TS.stop();
+                const workspace = $('teacher-workspace');
+                if (workspace) workspace.removeAttribute('srcdoc');
+                teacherWorkspaceMounted = false;
+            }
             state.sessionRole = role;
-            if (role !== 'teacher' && window.TS?.stop) window.TS.stop();
-            // Mỗi lần đăng nhập chỉ được hiển thị đúng một cổng; tránh giữ lại
-            // dashboard giáo viên khi chuyển sang tài khoản quản trị (và ngược lại).
+            // Mỗi lần đăng nhập chỉ được hiển thị đúng một cổng.
             portalRoles.forEach(portalRole => {
                 const portal = $('portal-' + portalRole);
                 if (portal) portal.classList.toggle('hidden', portalRole !== role);
@@ -1233,6 +1240,11 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
             state.classes.forEach(c => { c.students = c.students || []; c.students.forEach(s => fee(s, CUR)); });
             renderSelectors();
             const r = state.sessionRole;
+            // Đồng bộ trạng thái hiển thị theo session ở mọi lần refresh, không chỉ lúc login.
+            ['admin','teacher','student','parent'].forEach(role => {
+                const portal = $('portal-' + role);
+                if (portal) portal.classList.toggle('hidden', !r || role !== r);
+            });
             if (r === 'admin') renderAdminDashboard(); else if (r === 'teacher') renderTeacher(); else if (r) renderPortalView();
             updateAdminSidebarBadges();
         }
