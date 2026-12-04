@@ -1,5 +1,5 @@
 const clone=x=>JSON.parse(JSON.stringify(x));
-const relatedKeys=['gradeBook','learningSubmissions','learningAttempts','learningReports','lessonProgress','notifications','teacherSubmissions'];
+const relatedKeys=['gradeBook','learningSubmissions','learningAttempts','learningReports','lessonProgress','notifications','teacherSubmissions','teacherExams'];
 export const activeArchive=(d,cid,sbd)=>(d.archivedStudents||[]).find(a=>!a.restoredAt&&a.classId===cid&&a.student.sbd===sbd);
 function director(actor){if(actor?.role!=='admin')throw Error('Chỉ quản trị được lưu trữ và khôi phục học sinh.');}
 export function archiveCenterStudent(d,actor,{classId,sbd,reason='Bỏ học'}={}){
@@ -8,10 +8,12 @@ export function archiveCenterStudent(d,actor,{classId,sbd,reason='Bỏ học'}={
  if(activeArchive(d,classId,sbd))throw Error('Học sinh đã có trong kho bỏ học.');
  const classInfo=clone(c);delete classInfo.students;const teacher=d.accounts?.find(a=>a.id===c.teacherId);if(teacher){classInfo.teacher=teacher.name||classInfo.teacher;classInfo.teacherInfo=clone(teacher);}const applicants=(d.admissionAccounts||[]).filter(a=>a.classId===classId&&a.sbd===sbd),appIds=new Set(applicants.map(a=>a.id));
  const credentials={};for(const key of ['student:'+classId+':'+sbd,...applicants.map(a=>'applicant:'+a.id)])if(d._auth?.[key])credentials[key]=d._auth[key];
- const archive={id:'archived_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)),classId,classInfo,student:clone(s),reason:reason.trim()||'Bỏ học',archivedAt:new Date().toISOString(),archivedBy:actor.username||'admin',records:{},admissionAccounts:clone(applicants),credentials,enrollmentApplications:[]};
+ const assignmentSnapshots=clone((d.assignments||[]).filter(a=>a.classId===classId&&(a.students||[]).includes(sbd)).map(a=>({...a,students:[sbd]})));
+ const archive={id:'archived_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)),classId,classInfo,student:clone(s),reason:reason.trim()||'Bỏ học',archivedAt:new Date().toISOString(),archivedBy:actor.username||'admin',records:{},assignments:assignmentSnapshots,admissionAccounts:clone(applicants),credentials,enrollmentApplications:[]};
  for(const key of relatedKeys){archive.records[key]=clone((d[key]||[]).filter(r=>r.classId===classId&&r.sbd===sbd));d[key]=(d[key]||[]).filter(r=>!(r.classId===classId&&r.sbd===sbd));}
  archive.enrollmentApplications=clone((d.enrollmentApplications||[]).filter(a=>appIds.has(a.applicantId)||((a.ownerClassId||a.classId)===classId&&(a.ownerSbd||a.sbd)===sbd)));
  d.enrollmentApplications=(d.enrollmentApplications||[]).filter(a=>!archive.enrollmentApplications.some(x=>x.id===a.id));d.admissionAccounts=(d.admissionAccounts||[]).filter(a=>!appIds.has(a.id));
+ for(const assignment of d.assignments||[])if(assignment.classId===classId)assignment.students=(assignment.students||[]).filter(id=>id!==sbd);
  c.students=c.students.filter(p=>p.sbd!==sbd);d.archivedStudents??=[];d.archivedStudents.push(archive);for(const key of Object.keys(credentials))delete d._auth[key];d._revision=(d._revision||0)+1;return d;
 }
 export function restoreCenterStudent(d,actor,{archiveId}={}){
