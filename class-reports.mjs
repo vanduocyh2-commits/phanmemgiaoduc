@@ -49,7 +49,7 @@ export function buildTuitionDetailReport(d, actor, input = {}) {
   const totals=Array(headers.length).fill('');totals[2]='TỔNG CỘNG';
   for(const i of money)totals[i]=rows.reduce((sum,row)=>sum+(typeof row[i]==='number'?row[i]:0),0);
   const classLabel=String(c.name||'Lớp').replace(/^lớp\s*/i,'');
-  const match=String(month).match(/(\\d{1,2})\\/(\\d{4})$/);const monthNo=Number(match?.[1]||0),year=Number(match?.[2]||0);
+  const match=String(month).match(/(\d{1,2})\/(\d{4})$/);const monthNo=Number(match?.[1]||0),year=Number(match?.[2]||0);
   const academicYear=monthNo>=9?year+'-'+(year+1):(year-1)+'-'+year;
   sheets.push({name:classLabel,title:upper('BẢNG CHI TIẾT HỌC PHÍ - LỚP '+classLabel),subtitle:upper(month)+' · NĂM HỌC '+academicYear+' · ĐƠN VỊ: ĐỒNG',headers,rows,totals,money,widths:[6,15,28,...dates.map(()=>13),12,16,13,17,19,19,17,28]});
  }
