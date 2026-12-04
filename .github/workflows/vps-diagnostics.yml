@@ -1,0 +1,106 @@
+name: Read-only VPS deployment diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/vps-diagnostics.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-read-only-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect VPS without changing the running application
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 4m
+          script: |
+            set +e
+            APP=/opt/phanmemgiaoduc
+            HELPER=/usr/local/sbin/phanmemgiaoduc-source-deploy
+            SERVICE=phanmemgiaoduc.service
+
+            redact() {
+              sed -E 's/((PASSWORD|TOKEN|SECRET|PRIVATE_KEY|DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|AUTHORIZATION)[A-Za-z0-9_]*[=:][[:space:]]*)[^[:space:]]+/\\1[REDACTED]/Ig'
+            }
+
+            echo "=== READ-ONLY VPS DIAGNOSTICS ==="
+            date -Is
+            echo "=== HOST AND RUNTIME ==="
+            hostname
+            node --version 2>&1
+            npm --version 2>&1
+
+            echo "=== APPLICATION CHECKOUT ==="
+            if [ -d "$APP/.git" ]; then
+              git -C "$APP" rev-parse --short HEAD 2>&1
+              git -C "$APP" branch --show-current 2>&1
+              git -C "$APP" status --short 2>&1
+            else
+              echo "Application git checkout not found"
+            fi
+
+            echo "=== SERVICE STATE (SELECTED NON-SECRET PROPERTIES) ==="
+            systemctl show "$SERVICE" --no-pager \
+              -p LoadState -p ActiveState -p SubState -p Result \
+              -p MainPID -p NRestarts -p ExecMainCode -p ExecMainStatus \
+              -p ExecMainStartTimestamp -p ExecMainExitTimestamp \
+              -p User -p Group -p WorkingDirectory -p FragmentPath \
+              -p DropInPaths -p ExecStart -p Restart -p RestartUSec 2>&1
+
+            echo "=== SERVICE UNIT (SECRET VALUES REDACTED) ==="
+            systemctl cat "$SERVICE" 2>&1 | redact
+
+            echo "=== PROCESS DETAILS ==="
+            PID="$(systemctl show "$SERVICE" -p MainPID --value 2>/dev/null)"
+            if [ -n "$PID" ] && [ "$PID" != "0" ]; then
+              ps -p "$PID" -o pid,ppid,stat,etime,rss,args 2>&1
+              readlink -f "/proc/$PID/exe" 2>&1
+            else
+              echo "No live MainPID"
+            fi
+            pgrep -af 'portal-server\\.mjs|node' 2>&1 | head -30
+
+            echo "=== PORT 3000 LISTENER ==="
+            ss -ltnp 'sport = :3000' 2>&1
+
+            echo "=== LOCAL HTTP PROBES (BODY NOT PRINTED) ==="
+            curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "health_http=%{http_code} connect=%{time_connect}s total=%{time_total}s\\n" http://127.0.0.1:3000/api/health 2>&1
+            curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "homepage_http=%{http_code} connect=%{time_connect}s total=%{time_total}s\\n" http://127.0.0.1:3000/ 2>&1
+
+            echo "=== DEPLOY HELPER METADATA AND SYNTAX ==="
+            if [ -f "$HELPER" ]; then
+              stat -c 'owner=%U group=%G mode=%a size=%s modified=%y' "$HELPER" 2>&1
+              sha256sum "$HELPER" 2>&1
+              bash -n "$HELPER" 2>&1
+              echo "helper_bash_syntax_exit=$?"
+              echo "=== DEPLOY HELPER LIFECYCLE LINES (SECRET VALUES REDACTED) ==="
+              grep -nEi 'systemctl|npm|node|git|curl|rollback|backup|restore|chown|chmod|install|health|trap|execstart' "$HELPER" 2>&1 | redact | head -100
+            else
+              echo "Deploy helper not found"
+            fi
+
+            echo "=== APPLICATION DIRECTORY PERMISSIONS ==="
+            stat -c '%A %U:%G %n' "$APP" "$APP/portal-server.mjs" "$APP/public" "$APP/uploads" 2>&1
+            echo "=== NODE SYNTAX CHECK (NO FILE CHANGES) ==="
+            if [ -f "$APP/portal-server.mjs" ]; then
+              node --check "$APP/portal-server.mjs" 2>&1
+              echo "portal_server_syntax_exit=$?"
+            fi
+
+            echo "=== RECENT SERVICE JOURNAL (SECRET VALUES REDACTED) ==="
+            sudo -n journalctl -u "$SERVICE" -n 100 --no-pager -o short-iso 2>&1 | redact
+
+            echo "=== END READ-ONLY DIAGNOSTICS ==="
