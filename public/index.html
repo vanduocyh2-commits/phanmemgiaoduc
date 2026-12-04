@@ -386,6 +386,25 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
 <style id="tuition-publication-inline-style">#tuition-publish-panel{color:#1e293b;background:#fff!important}#tuition-publish-panel .ts-input{background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;min-height:40px;padding:8px 10px}#tuition-publish-panel .ts-input:focus{outline:2px solid #86efac;outline-offset:1px;border-color:#15803d}.tuition-publish-status{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap}.tuition-publish-status.is-unpublished{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}.tuition-publish-status.is-published{background:#dcfce7;color:#166534;border:1px solid #86efac}#tuition-publish-widget:disabled{opacity:.6;cursor:not-allowed}@media(max-width:640px){#tuition-publish-panel .ts-row{align-items:stretch}}</style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased flex flex-col min-h-screen selection:bg-indigo-600 selection:text-white">
+<script>
+(function(){
+  function removeStrayNewlineText(){
+    var body=document.body;
+    if(!body)return;
+    for(var node=body.firstChild;node;){
+      var next=node.nextSibling;
+      if(node.nodeType===3&&node.nodeValue.trim()==='\\n')node.remove();
+      node=next;
+    }
+  }
+  removeStrayNewlineText();
+  if(document.body&&window.MutationObserver){
+    var observer=new MutationObserver(removeStrayNewlineText);
+    observer.observe(document.body,{childList:true});
+    window.addEventListener('load',function(){removeStrayNewlineText();observer.disconnect();},{once:true});
+  }
+})();
+</script>
 
     <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
