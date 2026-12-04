@@ -1,6 +1,17 @@
 import {createStudentSbdSequence} from './student-sbd.mjs';
 const clone=value=>JSON.parse(JSON.stringify(value));
 const linkedKeys=['gradeBook','learningSubmissions','learningAttempts','learningReports','lessonProgress','notifications','teacherSubmissions','teacherExams'];
+export function academicYearStart(date=new Date()){
+ const d=date instanceof Date?date:new Date(date);if(Number.isNaN(d.getTime()))throw Error('Ngày xác định năm học không hợp lệ.');
+ return d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;
+}
+export function formatAcademicYear(start){const year=Number(start);if(!Number.isInteger(year)||year<2000||year>2098)throw Error('Năm học không hợp lệ.');return year+'-'+(year+1);}
+export function currentAcademicYear(date=new Date()){return formatAcademicYear(academicYearStart(date));}
+export function nextAcademicYear(year){const match=/^(\\d{4})-(\\d{4})$/.exec(String(year||''));if(!match||Number(match[2])!==Number(match[1])+1)throw Error('Năm học phải theo dạng YYYY-YYYY và hai năm phải liên tiếp.');return formatAcademicYear(Number(match[1])+1);}
+function validateAcademicYears(fromYear,toYear){
+ const match=/^(\\d{4})-(\\d{4})$/.exec(String(fromYear||'')),next=/^(\\d{4})-(\\d{4})$/.exec(String(toYear||''));
+ if(!match||!next||Number(match[2])!==Number(match[1])+1||Number(next[1])!==Number(match[1])+1||Number(next[2])!==Number(next[1])+1)throw Error('Năm học kết thúc và năm học tiếp theo phải liên tiếp, ví dụ 2026-2027 và 2027-2028.');
+}
 function admin(actor){if(!actor||actor.role!=='admin')throw Error('Chỉ quản trị trung tâm được tổng kết và chuyển lớp.');}
 export function centerYearPreview(d,actor,{fromYear,toYear}={}){
  admin(actor);if(!/^\d{4}-\d{4}$/.test(String(fromYear||''))||!/^\d{4}-\d{4}$/.test(String(toYear||''))||fromYear===toYear)throw Error('Nhập năm học cũ và năm học mới theo dạng 2025-2026.');
@@ -32,7 +43,6 @@ export function applyCenterAcademicYear(d,actor,input={},services={}){
  // Reserve a fresh, monotonically increasing SBD for every continuing student,
  // including students who remain in the same class.
  for(const row of prepared)if(row.target)row.newSbd=sequences.get(row.target.id).next();
- for(const sequence of sequences.values())sequence.commit();
  const records=[];
  for(const row of prepared){
   const {item,source,pupil,action,target,related,newSbd}=row;
@@ -46,6 +56,7 @@ export function applyCenterAcademicYear(d,actor,input={},services={}){
   }
   records.push(snapshot);
  }
+ for(const sequence of sequences.values())sequence.commit();
  const record={id:'center_year_'+Date.now().toString(36),fromYear,toYear,createdAt:at,createdBy:actor.username||actor.name||'admin',count:records.length,students:records};
  d.centerAcademicYears??=[];d.centerAcademicYears.push(record);d._revision=(d._revision||0)+1;
  return d;
