@@ -52,7 +52,19 @@ jobs:
               echo "Application git checkout not found"
             fi
 
-            echo "=== SERVICE STATE ==="
+            echo "=== SUDO PERMISSIONS (READ ONLY) ==="
+sudo -n -l 2>&1
+
+echo "=== PRIVILEGED READ-ONLY CHECKS ==="
+sudo -n systemctl cat "$SERVICE" 2>&1 | redact
+sudo -n journalctl -u "$SERVICE" -n 100 --no-pager -o short-iso 2>&1 | redact
+sudo -n -u centerapp node --check "$APP/portal-server.mjs" 2>&1
+echo "centerapp_portal_syntax_exit=$?"
+sudo -n sha256sum "$HELPER" 2>&1
+sudo -n bash -n "$HELPER" 2>&1
+echo "root_helper_syntax_exit=$?"
+
+echo "=== SERVICE STATE ==="
             systemctl show "$SERVICE" --no-pager \
               -p LoadState -p ActiveState -p SubState -p Result \
               -p MainPID -p NRestarts -p ExecMainCode -p ExecMainStatus \
