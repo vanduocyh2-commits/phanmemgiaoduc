@@ -1084,11 +1084,19 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         // ---------- Đăng nhập / đăng xuất ----------
         let cur = null; let activeAccount = null;
         function enter(role, name) {
+            const portalRoles = ['admin', 'teacher', 'student', 'parent'];
+            if (!portalRoles.includes(role)) return;
             if(role==='teacher')TS.resetSelection();
             state.sessionRole = role;
+            if (role !== 'teacher' && window.TS?.stop) window.TS.stop();
+            // Mỗi lần đăng nhập chỉ được hiển thị đúng một cổng; tránh giữ lại
+            // dashboard giáo viên khi chuyển sang tài khoản quản trị (và ngược lại).
+            portalRoles.forEach(portalRole => {
+                const portal = $('portal-' + portalRole);
+                if (portal) portal.classList.toggle('hidden', portalRole !== role);
+            });
             try { sessionStorage.setItem('edu_session', JSON.stringify({role, cur, username: activeAccount?.username || null})); } catch(e) {}
             $('auth-gateway-screen').classList.add('hidden');
-            $('portal-' + role).classList.remove('hidden');
             const h = $('header-user-display'); h.classList.remove('hidden'); h.classList.add('flex');
             $('header-username-text').textContent = portalAccountLabel(name,role);
             $('header-role-text').textContent = { admin: 'Quản trị', teacher: 'Giáo viên', student: 'Học sinh', parent: 'Phụ huynh' }[role];
@@ -5533,7 +5541,7 @@ function printExamPreview(){if(!$('ts-preview')?.innerHTML)return;document.body.
 
  function applyTop(){const portal=$('portal-teacher');if(!portal)return;portal.classList.toggle('teacher-mode-tools',teacherTop==='tools');portal.classList.toggle('teacher-mode-learning',teacherTop==='learning');portal.classList.toggle('teacher-mode-library',teacherTop==='library');portal.classList.toggle('teacher-mode-schedule',teacherTop==='schedule');}
  function selectTop(value){if(!['learning','tools','library','schedule'].includes(value))return;if(tab==='lessons')captureLesson();if(tab==='practice')capturePractice();if(tab==='author')capture();teacherTop=value;shell();if(value==='tools')mountTeacherWorkspace();}
- function mount(){if(!staff())return;ensure();if(scopeOwner!==activeAccount?.username){scopeOwner=activeAccount?.username;scopeDrafts.clear();try{teacherScopeClassId=sessionStorage.getItem('teacher_scope_'+scopeOwner)||''}catch{teacherScopeClassId='';}}if(teacherScopeClassId&&!managedTeacherClasses().some(c=>c.id===teacherScopeClassId))teacherScopeClassId='';if(lessonOwner!==activeAccount?.username){lessonOwner=activeAccount?.username;lessonDraft=null;lessonEditing=null;}if(!lessonDraft){try{const saved=JSON.parse(localStorage.getItem('edu_lesson_draft_'+activeAccount?.username)||'null');if(saved?.draft){lessonDraft=saved.draft;lessonEditing=saved.id;}}catch(e){}}let el=$('teacher-suite');if(!el){el=document.createElement('div');el.id='teacher-suite';$('portal-teacher').prepend(el);}shell();}
+ function mount(){if(state.sessionRole!=='teacher')return;ensure();if(scopeOwner!==activeAccount?.username){scopeOwner=activeAccount?.username;scopeDrafts.clear();try{teacherScopeClassId=sessionStorage.getItem('teacher_scope_'+scopeOwner)||''}catch{teacherScopeClassId='';}}if(teacherScopeClassId&&!managedTeacherClasses().some(c=>c.id===teacherScopeClassId))teacherScopeClassId='';if(lessonOwner!==activeAccount?.username){lessonOwner=activeAccount?.username;lessonDraft=null;lessonEditing=null;}if(!lessonDraft){try{const saved=JSON.parse(localStorage.getItem('edu_lesson_draft_'+activeAccount?.username)||'null');if(saved?.draft){lessonDraft=saved.draft;lessonEditing=saved.id;}}catch(e){}}let el=$('teacher-suite');if(!el){el=document.createElement('div');el.id='teacher-suite';$('portal-teacher').prepend(el);}shell();}
  function legacy(el){if(!el.open)return;mountTeacherWorkspace();setTimeout(sendTeacherWorkspace,100);}
 
  function pasteGemini(){return MathBridge.paste();}
