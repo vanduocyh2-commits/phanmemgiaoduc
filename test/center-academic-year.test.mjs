@@ -27,3 +27,14 @@ test('preview and completion require consecutive academic years',()=>{
  assert.throws(()=>centerYearPreview(d,{role:'admin'},{fromYear:'2026-2027',toYear:'2026-2027'}),/liên tiếp/);
  assert.throws(()=>applyCenterAcademicYear(d,{role:'admin'},{fromYear:'2025-2026',toYear:'2027-2028',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'retain'}]},{transfer:transferStub}),/liên tiếp/);
 });
+
+test('preview exposes a compact rollover history without full student profile data',()=>{
+ const d=fixture();
+ applyCenterAcademicYear(d,{role:'admin',username:'admin'},{fromYear:'2025-2026',toYear:'2026-2027',expectedRevision:4,actions:[{classId:'c8',sbd:'S01',action:'retain'}]},{transfer:transferStub});
+ const preview=centerYearPreview(d,{role:'admin'},{fromYear:'2026-2027',toYear:'2027-2028'});
+ assert.equal(preview.history.length,1);
+ assert.equal(preview.history[0].fromYear,'2025-2026');
+ assert.equal(preview.history[0].students[0].oldSbd,'S01');
+ assert.equal(preview.history[0].students[0].newSbd,'K8A01');
+ assert.equal(Object.hasOwn(preview.history[0].students[0],'student'),false);
+});
