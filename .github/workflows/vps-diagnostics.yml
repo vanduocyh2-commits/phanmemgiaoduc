@@ -31,17 +31,19 @@ jobs:
             APP=/opt/phanmemgiaoduc
             HELPER=/usr/local/sbin/phanmemgiaoduc-source-deploy
             SERVICE=phanmemgiaoduc.service
-
             redact() {
               sed -E 's/((PASSWORD|TOKEN|SECRET|PRIVATE_KEY|DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|AUTHORIZATION)[A-Za-z0-9_]*[=:][[:space:]]*)[^[:space:]]+/\\1[REDACTED]/Ig'
             }
 
             echo "=== READ-ONLY VPS DIAGNOSTICS ==="
             date -Is
-            echo "=== HOST AND RUNTIME ==="
+            echo "=== RUNTIME ==="
             hostname
             node --version 2>&1
             npm --version 2>&1
+
+            echo "=== SUDO ALLOWLIST ==="
+            sudo -n -l 2>&1
 
             echo "=== APPLICATION CHECKOUT ==="
             if [ -d "$APP/.git" ]; then
@@ -49,21 +51,16 @@ jobs:
               git -C "$APP" branch --show-current 2>&1
               git -C "$APP" status --short 2>&1
             else
-              echo "Application git checkout not found"
+              echo "No .git directory in production app folder (deployment may use copied source)"
             fi
 
-            echo "=== SERVICE STATE (SELECTED NON-SECRET PROPERTIES) ==="
-            systemctl show "$SERVICE" --no-pager \
-              -p LoadState -p ActiveState -p SubState -p Result \
-              -p MainPID -p NRestarts -p ExecMainCode -p ExecMainStatus \
-              -p ExecMainStartTimestamp -p ExecMainExitTimestamp \
-              -p User -p Group -p WorkingDirectory -p FragmentPath \
-              -p DropInPaths -p ExecStart -p Restart -p RestartUSec 2>&1
+            echo "=== SERVICE STATE ==="
+            systemctl show "$SERVICE" --no-pager -p LoadState -p ActiveState -p SubState -p Result -p MainPID -p NRestarts -p ExecMainCode -p ExecMainStatus -p ExecMainStartTimestamp -p ExecMainExitTimestamp -p User -p Group -p WorkingDirectory -p FragmentPath -p DropInPaths -p ExecStart -p Restart -p RestartUSec 2>&1
 
-            echo "=== SERVICE UNIT (SECRET VALUES REDACTED) ==="
-            systemctl cat "$SERVICE" 2>&1 | redact
+            echo "=== SERVICE UNIT WITH PRIVILEGED READ IF ALLOWED ==="
+            sudo -n systemctl cat "$SERVICE" 2>&1 | redact
 
-            echo "=== PROCESS DETAILS ==="
+            echo "=== PROCESS AND LISTENER ==="
             PID="$(systemctl show "$SERVICE" -p MainPID --value 2>/dev/null)"
             if [ -n "$PID" ] && [ "$PID" != "0" ]; then
               ps -p "$PID" -o pid,ppid,stat,etime,rss,args 2>&1
@@ -71,36 +68,28 @@ jobs:
             else
               echo "No live MainPID"
             fi
-            pgrep -af 'portal-server\\.mjs|node' 2>&1 | head -30
-
-            echo "=== PORT 3000 LISTENER ==="
             ss -ltnp 'sport = :3000' 2>&1
 
             echo "=== LOCAL HTTP PROBES (BODY NOT PRINTED) ==="
             curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "health_http=%{http_code} connect=%{time_connect}s total=%{time_total}s\\n" http://127.0.0.1:3000/api/health 2>&1
             curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "homepage_http=%{http_code} connect=%{time_connect}s total=%{time_total}s\\n" http://127.0.0.1:3000/ 2>&1
 
-            echo "=== DEPLOY HELPER METADATA AND SYNTAX ==="
+            echo "=== DEPLOY HELPER METADATA AND PRIVILEGED SYNTAX CHECK ==="
             if [ -f "$HELPER" ]; then
               stat -c 'owner=%U group=%G mode=%a size=%s modified=%y' "$HELPER" 2>&1
-              sha256sum "$HELPER" 2>&1
-              bash -n "$HELPER" 2>&1
-              echo "helper_bash_syntax_exit=$?"
-              echo "=== DEPLOY HELPER LIFECYCLE LINES (SECRET VALUES REDACTED) ==="
-              grep -nEi 'systemctl|npm|node|git|curl|rollback|backup|restore|chown|chmod|install|health|trap|execstart' "$HELPER" 2>&1 | redact | head -100
+              sudo -n sha256sum "$HELPER" 2>&1
+              sudo -n bash -n "$HELPER" 2>&1
+              echo "root_helper_syntax_exit=$?"
             else
               echo "Deploy helper not found"
             fi
 
-            echo "=== APPLICATION DIRECTORY PERMISSIONS ==="
+            echo "=== APP FILE PERMISSIONS AND SYNTAX AS SERVICE USER ==="
             stat -c '%A %U:%G %n' "$APP" "$APP/portal-server.mjs" "$APP/public" "$APP/uploads" 2>&1
-            echo "=== NODE SYNTAX CHECK (NO FILE CHANGES) ==="
-            if [ -f "$APP/portal-server.mjs" ]; then
-              node --check "$APP/portal-server.mjs" 2>&1
-              echo "portal_server_syntax_exit=$?"
-            fi
+            sudo -n -u centerapp node --check "$APP/portal-server.mjs" 2>&1
+            echo "centerapp_portal_syntax_exit=$?"
 
-            echo "=== RECENT SERVICE JOURNAL (SECRET VALUES REDACTED) ==="
+            echo "=== RECENT SERVICE JOURNAL ==="
             sudo -n journalctl -u "$SERVICE" -n 100 --no-pager -o short-iso 2>&1 | redact
 
             echo "=== END READ-ONLY DIAGNOSTICS ==="
