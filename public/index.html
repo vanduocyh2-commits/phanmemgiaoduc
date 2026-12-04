@@ -54,6 +54,53 @@
     .pdf-workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}.pdf-workspace>*,.pdf-workspace .exam-paper{min-width:0}.pdf-workspace .exam-paper{width:100%;padding:22px;box-sizing:border-box}.pdf-workspace .pdf-document{position:sticky;top:16px}.pdf-inline-frame{width:100%;height:72vh;min-height:400px;border:1px solid #cbd5e1;border-radius:12px;background:#f1f5f9}.pdf-inline-status{padding:14px;color:#64748b}.pdf-sheet-builder{padding:18px;border:1px solid #bfdbfe;border-radius:14px;background:#eff6ff;margin:16px 0}.pdf-workspace .exam-options{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:1000px){.pdf-workspace{grid-template-columns:minmax(0,1fr)}.pdf-workspace .pdf-document{position:static}.pdf-inline-frame{height:55vh;min-height:320px}}
 #corner-notifications{position:relative;top:auto;right:auto;flex-shrink:0}#corner-notification-panel{top:48px}.teacher-top-buttons{padding-right:0}#header-user-display{flex-wrap:wrap;gap:6px}#header-user-display .profile-account-button{background:#4f46e5;color:white;border-radius:8px;padding:7px 10px}.fee-class-options{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.fee-class-options label{display:flex;align-items:center;gap:6px;font-size:12px}.profile-field{display:block;margin:12px 0}.fee-bulk-panel{padding:18px;border:1px solid #a5b4fc;border-radius:14px;background:#eef2ff;margin:16px 0}.fee-bulk-panel .ts-grid{margin:12px 0}@media(max-width:640px){header>div{flex-wrap:wrap;gap:12px}#corner-notifications{top:auto;right:auto}#corner-notification-panel{position:fixed;right:10px;top:130px}#header-user-display{padding:8px;max-width:100%}}
 </style>
+
+<style id="mobile-admin-header-fix">
+@media (max-width: 640px) {
+  /* Trên điện thoại không ghim header cao chiếm gần nửa màn hình khi cuộn */
+  body > header.sticky { position: relative !important; top: auto !important; }
+  body > header.sticky > div {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    gap: 8px !important;
+  }
+  body > header .header-brand {
+    width: 100%;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  body > header .header-brand > div:last-child { min-width: 0; }
+  body > header #header-title-row { align-items: flex-start; gap: 5px 7px; }
+  body > header #header-title-row h1 {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+  }
+  body > header .header-brand p {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    margin-top: 3px;
+  }
+  body > header .header-account-controls {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 7px !important;
+  }
+  body > header #header-user-display {
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 6px !important;
+  }
+  body > header #header-user-display button,
+  body > header #header-account-controls > button {
+    white-space: nowrap;
+  }
+}
+</style>
+
 <style>.assignment-exam-select,.assignment-class-select{grid-column:1/-1!important;width:100%}.assignment-exam-select select,.assignment-class-select select{display:block;width:100%;max-width:none!important;box-sizing:border-box}.assignment-exam-actions{grid-column:1/-1!important}.assignment-exam-actions .ts-btn{margin-left:0}.assignment-exam-select select option,.assignment-class-select select option{padding:7px 9px}@media(max-width:700px){.assignment-exam-select select{min-height:220px!important}.assignment-class-select select{min-height:150px!important}}</style>
 <style>
 .hidden{display:none!important}#teacher-suite,.ts-box{font-family:Inter,Arial,sans-serif;color:#26324b}.ts-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}.ts-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.3px;color:#7c3aed}.ts-heading h2{font-size:24px;font-weight:800;margin:5px 0}.ts-heading p,.ts-help{font-size:12px;color:#64748b;line-height:1.7}.ts-tag{background:#ede9fe;color:#6d28d9;padding:6px 10px;border-radius:9px;font-size:11px;display:inline-block}.ts-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;background:#f8fafc;padding:10px;border:1px solid #e2e8f0;border-radius:16px;margin-bottom:18px}.ts-nav button{text-align:left;border:1px solid #e2e8f0;border-radius:12px;padding:13px;background:white;color:#334155}.ts-nav button.active{border-color:#8b5cf6;background:#f5f3ff;color:#6d28d9;box-shadow:0 0 0 1px #8b5cf6}.ts-nav b{font-size:12px;display:block}.ts-nav small,.ts-list small,td small{display:block;font-size:11px;color:#64748b;margin-top:5px}.ts-box{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:18px}.ts-box h3{font-size:15px;font-weight:800;margin:5px 0 14px}.ts-box p{font-size:12px;line-height:1.7}.ts-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0}.ts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.ts-box label{font-size:12px;font-weight:600;display:block}.ts-input{border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;background:#fff;color:#334155;width:100%;font:inherit;font-size:12px;box-sizing:border-box;margin:5px 0;min-width:0}.ts-input:focus{outline:2px solid #c4b5fd;border-color:#8b5cf6}.ts-row>select{max-width:300px}.ts-btn{display:inline-block!important;width:auto!important;border:1px solid #ddd6fe;border-radius:9px;background:#7c3aed;color:white;font-size:11px;font-weight:700;padding:9px 13px;cursor:pointer;margin:3px}.ts-btn:hover{background:#6d28d9}.ts-btn.danger{background:#fff1f2;color:#be123c;border-color:#fecdd3}.ts-note{border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:12px;line-height:1.7;padding:12px;border-radius:10px;margin:12px 0}.ts-purple{border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:16px;margin:16px 0}.ts-table{overflow-x:auto;margin:14px 0}.ts-table table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}.ts-table th{text-align:left;background:#ede9fe;color:#5b21b6;padding:11px}.ts-table td{padding:10px;border-bottom:1px solid #e2e8f0}.ts-table .ts-input{min-width:60px}.ts-question{background:white;border:1px solid #ddd6fe;padding:16px;border-radius:12px;margin:12px 0}.ts-list{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid #e2e8f0;font-size:13px}.ts-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.8}.ts-choice{padding:8px!important;display:flex!important;gap:10px;align-items:center}.ts-box progress{accent-color:#7c3aed;max-width:90px}details.ts-legacy{margin-top:20px}details.ts-legacy>summary{cursor:pointer;padding:15px;font-size:12px;color:#64748b}.ts-box textarea{resize:vertical}#teacher-suite{scroll-margin-top:90px}@media(max-width:900px){.ts-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.ts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ts-heading{align-items:flex-start}.ts-list{align-items:flex-start;flex-direction:column}}@media(max-width:520px){.ts-grid{grid-template-columns:1fr}.ts-box{padding:13px}.ts-heading{flex-direction:column}.ts-heading h2{font-size:20px}.ts-nav{gap:6px}.ts-nav button{padding:10px}}
