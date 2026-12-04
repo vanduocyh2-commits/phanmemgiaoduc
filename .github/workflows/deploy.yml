@@ -58,6 +58,9 @@ jobs:
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "/api/tuition/restore-center-november" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Tính lại tháng đang chọn · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "const academicStart=now.getMonth()>=8?now.getFullYear():now.getFullYear()-1" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "Năm học mặc định được xác định tự động theo mốc tháng 9" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "Lịch sử tổng kết các năm" /tmp/phanmemgiaoduc-index-check.html
             test "$(grep -o "window.app.recalculateCenterMonth()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
 
             echo "=== Verifying tuition statement module loaded by the portal ==="
