@@ -38,6 +38,7 @@ export function applyCenterAcademicYear(d,actor,input={},services={}){
    if(!sequences.has(target.id))sequences.set(target.id,createStudentSbdSequence(d,target.id));
   }else if(typeof services.archive!=='function')throw Error('Chức năng lưu trữ học sinh chưa sẵn sàng.');
   const related={};for(const k of linkedKeys)related[k]=clone((d[k]||[]).filter(r=>r.classId===item.classId&&r.sbd===item.sbd));
+  related.assignments=clone((d.assignments||[]).filter(a=>a.classId===item.classId&&(a.students||[]).includes(item.sbd)).map(a=>({...a,students:[item.sbd]})));
   prepared.push({item,source,pupil,action,target,related});
  }
  // Reserve a fresh, monotonically increasing SBD for every continuing student,
