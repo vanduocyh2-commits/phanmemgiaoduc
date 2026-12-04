@@ -1,5 +1,5 @@
 import {zip} from './tax-export.mjs';
-import {collectible,received,outstanding,recalculateTuition,monthIndex} from './tuition.mjs';
+import {collectible,received,outstanding,recalculateTuition,monthIndex,sessionsInMonth} from './tuition.mjs';
 const xml=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const num=v=>typeof v!=='boolean'&&v!==null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=10;
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
@@ -45,7 +45,7 @@ export function buildTuitionDetailReport(d, actor, input = {}) {
    return [index+1,String(s.sbd||''),String(s.name||''),...attended,sessions,rate,photo,tuition,Number(record.creditApplied)||0,Number(calc.arrears)||0,collectible(record),String(record.paymentNote||'')];
   });
   const headers=['STT','SBD','Họ và tên',...dates.map(dateLabel),'Buổi đã học','Số tiền/buổi','Phô tô','Học phí tháng','Nộp dư tháng trước','Nợ thiếu tháng trước','Tổng học phí','Ghi chú'];
-  const money=[headers.length-7,headers.length-6,headers.length-5,headers.length-4,headers.length-3,headers.length-2];
+  const money=[headers.length-6,headers.length-5,headers.length-4,headers.length-3,headers.length-2];
   const totals=Array(headers.length).fill('');totals[2]='TỔNG CỘNG';
   for(const i of money)totals[i]=rows.reduce((sum,row)=>sum+(typeof row[i]==='number'?row[i]:0),0);
   const classLabel=String(c.name||'Lớp').replace(/^lớp\s*/i,'');
