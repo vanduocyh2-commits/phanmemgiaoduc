@@ -7,20 +7,20 @@ export function academicYearStart(date=new Date()){
 }
 export function formatAcademicYear(start){const year=Number(start);if(!Number.isInteger(year)||year<2000||year>2098)throw Error('Năm học không hợp lệ.');return year+'-'+(year+1);}
 export function currentAcademicYear(date=new Date()){return formatAcademicYear(academicYearStart(date));}
-export function nextAcademicYear(year){const match=/^(\\d{4})-(\\d{4})$/.exec(String(year||''));if(!match||Number(match[2])!==Number(match[1])+1)throw Error('Năm học phải theo dạng YYYY-YYYY và hai năm phải liên tiếp.');return formatAcademicYear(Number(match[1])+1);}
+export function nextAcademicYear(year){const match=/^(\d{4})-(\d{4})$/.exec(String(year||''));if(!match||Number(match[2])!==Number(match[1])+1)throw Error('Năm học phải theo dạng YYYY-YYYY và hai năm phải liên tiếp.');return formatAcademicYear(Number(match[1])+1);}
 function validateAcademicYears(fromYear,toYear){
- const match=/^(\\d{4})-(\\d{4})$/.exec(String(fromYear||'')),next=/^(\\d{4})-(\\d{4})$/.exec(String(toYear||''));
+ const match=/^(\d{4})-(\d{4})$/.exec(String(fromYear||'')),next=/^(\d{4})-(\d{4})$/.exec(String(toYear||''));
  if(!match||!next||Number(match[2])!==Number(match[1])+1||Number(next[1])!==Number(match[1])+1||Number(next[2])!==Number(next[1])+1)throw Error('Năm học kết thúc và năm học tiếp theo phải liên tiếp, ví dụ 2026-2027 và 2027-2028.');
 }
 function admin(actor){if(!actor||actor.role!=='admin')throw Error('Chỉ quản trị trung tâm được tổng kết và chuyển lớp.');}
 export function centerYearPreview(d,actor,{fromYear,toYear}={}){
- admin(actor);if(!/^\d{4}-\d{4}$/.test(String(fromYear||''))||!/^\d{4}-\d{4}$/.test(String(toYear||''))||fromYear===toYear)throw Error('Nhập năm học cũ và năm học mới theo dạng 2025-2026.');
+ admin(actor);validateAcademicYears(fromYear,toYear);
  const rows=(d.classes||[]).flatMap(c=>(c.students||[]).map(s=>({classId:c.id,className:c.name,sbd:s.sbd,name:s.name,grade:s.grade||c.grade||'',student:clone(s)})));
  return {fromYear,toYear,revision:d._revision||0,classes:(d.classes||[]).map(c=>({id:c.id,name:c.name,grade:c.grade||'',teacher:c.teacher||''})),students:rows,alreadyProcessed:(d.centerAcademicYears||[]).some(x=>x.fromYear===fromYear&&x.toYear===toYear)};
 }
 export function applyCenterAcademicYear(d,actor,input={},services={}){
  admin(actor);const {fromYear,toYear,actions,expectedRevision}=input;
- if(!/^\d{4}-\d{4}$/.test(String(fromYear||''))||!/^\d{4}-\d{4}$/.test(String(toYear||''))||fromYear===toYear)throw Error('Năm học không hợp lệ.');
+ validateAcademicYears(fromYear,toYear);
  const existingYears=Array.isArray(d.centerAcademicYears)?d.centerAcademicYears:[];if(existingYears.some(x=>x.fromYear===fromYear&&x.toYear===toYear))throw Error('Năm học này đã được tổng kết trước đó.');
  if(expectedRevision!==(d._revision||0))throw Error('Dữ liệu đã thay đổi. Hãy tải lại danh sách trước khi tổng kết.');
  if(!Array.isArray(actions)||!actions.length||actions.length>3000)throw Error('Danh sách tổng kết không hợp lệ.');
