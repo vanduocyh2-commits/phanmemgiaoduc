@@ -2,7 +2,7 @@ name: Check application
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, preserve/vps-tuition-ui-20261204]
   pull_request:
     branches: [main]
 permissions:
