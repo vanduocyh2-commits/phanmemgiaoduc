@@ -7,7 +7,9 @@ test('bulk tuition panel supports selected, visible and center-wide scopes plus 
 
 test('monthly tuition summary follows the visible class filter independently of bulk checkbox selection',async()=>{
  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
- const start=html.indexOf('function refreshFinanceTotals('),line=start>=0?html.slice(start).split(String.fromCharCode(10),1)[0].trim():'';\n const paidStart=html.indexOf('function tuitionMonthPaid('),paidLine=paidStart>=0?html.slice(paidStart).split(String.fromCharCode(10),1)[0].trim():'';\n assert.ok(paidLine,'tuitionMonthPaid function');
+ const start=html.indexOf('function refreshFinanceTotals('),line=start>=0?html.slice(start).split(String.fromCharCode(10),1)[0].trim():'';
+ const paidStart=html.indexOf('function tuitionMonthPaid('),paidLine=paidStart>=0?html.slice(paidStart).split(String.fromCharCode(10),1)[0].trim():'';
+ assert.ok(paidLine,'tuitionMonthPaid function');
  assert.ok(line,'refreshFinanceTotals function');
  const studentA={sbd:'A01',name:'Student A',fees:{'Tháng 11/2026':{amount:450000,status:'Chưa đóng',paidAmount:0}}};
  const studentB={sbd:'B01',name:'Student B',fees:{'Tháng 11/2026':{amount:100000,status:'Chưa đóng',paidAmount:30000}}};
