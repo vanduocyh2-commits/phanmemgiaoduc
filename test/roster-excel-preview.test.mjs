@@ -21,7 +21,8 @@ test('append preview enables updating an existing pupil when fields are missing'
 });
 test('public page has no seeded student accounts or prefilled sign-in credentials',()=>{
  const start=html.indexOf('const state = {'),end=html.indexOf('\n        };',start),stateSource=html.slice(start,end);assert.match(stateSource,/classes:\s*\[\]/);assert.match(stateSource,/accounts:\s*\[\]/);assert.doesNotMatch(stateSource,/password\s*:/);
- for(const id of ['admin-login-user','admin-login-pass','teacher-login-user','teacher-login-pass','student-login-sbd','student-login-pass','parent-login-sbd','parent-login-pass'])assert.match(html,new RegExp('<input\\b[^>]*id="'+id+'"[^>]*value=""'));
+ for(const id of ['unified-login-user','unified-login-pass']){const input=html.match(new RegExp('<input\\\\b[^>]*id="'+id+'"[^>]*>'));assert.ok(input,'missing login input '+id);assert.doesNotMatch(input[0],/\\\\bvalue\\\\s*=\\\\s*["'][^"']+["']/i,'login input must not be prefilled: '+id);}
+ assert.match(html,/id="gateway-unified-login"/);assert.match(html,/Đăng ký mới/);assert.doesNotMatch(html,/id="gateway-form-parent"/);
 });
 test('date reading mode preserves mixed text/numeric rosters and supports explicit calendar mode',()=>{
  const cell={t:'n',v:(Date.UTC(2013,1,11)-Date.UTC(1899,11,30))/86400000,z:'mm-dd-yy',w:'2/11/13'};
