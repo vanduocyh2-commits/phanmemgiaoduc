@@ -24,15 +24,56 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
+            APP_DIR="/opt/phanmemgiaoduc"
+            BACKUP_DIR="/root/phanmemgiaoduc-deploy-backups"
+            STAGE_DIR="$(mktemp -d /tmp/phanmemgiaoduc-class-reports.XXXXXX)"
+            CLASS_REPORTS_BACKUP=""
+            CLASS_REPORTS_CHANGED=0
+
+            restore_class_reports() {
+              if [ "$CLASS_REPORTS_CHANGED" -eq 1 ]; then
+                echo "RESTORING_CLASS_REPORTS_AFTER_DEPLOY_FAILURE"
+                sudo cp -a "$CLASS_REPORTS_BACKUP" "$APP_DIR/class-reports.mjs"
+                sudo systemctl restart phanmemgiaoduc.service || true
+                CLASS_REPORTS_CHANGED=0
+              fi
+            }
+            cleanup() {
+              restore_class_reports || true
+              rm -rf "$STAGE_DIR"
+            }
+            trap cleanup EXIT
+
+            echo "=== Preparing matching class-reports.mjs from commit $SHA ==="
+            curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 \
+              "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/class-reports.mjs" \
+              -o "$STAGE_DIR/class-reports.mjs"
+            grep -Fq "export function buildFamilyPortalReport" "$STAGE_DIR/class-reports.mjs"
+            node --check "$STAGE_DIR/class-reports.mjs"
+
+            sudo install -d -o root -g root -m 0700 "$BACKUP_DIR"
+            CLASS_REPORTS_BACKUP="$BACKUP_DIR/class-reports-${SHA:0:12}-$(date -u +%Y%m%dT%H%M%SZ).mjs"
+            sudo cp -a "$APP_DIR/class-reports.mjs" "$CLASS_REPORTS_BACKUP"
+            CLASS_REPORTS_CHANGED=1
+            CLASS_UID="$(sudo stat -c '%u' "$APP_DIR/class-reports.mjs")"
+            CLASS_GID="$(sudo stat -c '%g' "$APP_DIR/class-reports.mjs")"
+            CLASS_MODE="$(sudo stat -c '%a' "$APP_DIR/class-reports.mjs")"
+            sudo install -o "$CLASS_UID" -g "$CLASS_GID" -m "$CLASS_MODE" \
+              "$STAGE_DIR/class-reports.mjs" "$APP_DIR/class-reports.mjs"
+            sudo grep -Fq "export function buildFamilyPortalReport" "$APP_DIR/class-reports.mjs"
+            echo "CLASS_REPORTS_STAGED_AND_BACKED_UP"
+
             echo "=== Deploying reviewed commit $SHA ==="
             if ! sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"; then
-              echo "SOURCE_DEPLOY_HELPER_FAILED; collecting VPS diagnostics"
-              systemctl status phanmemgiaoduc.service --no-pager -n 60 || true
-              journalctl -u phanmemgiaoduc.service -n 120 --no-pager || true
-              ss -ltnp 'sport = :3000' || true
+              echo "SOURCE_DEPLOY_HELPER_FAILED; restoring matching module and collecting VPS diagnostics"
+              restore_class_reports
+              sudo systemctl status phanmemgiaoduc.service --no-pager -n 60 || true
+              sudo journalctl -u phanmemgiaoduc.service -n 120 --no-pager || true
+              sudo ss -ltnp 'sport = :3000' || true
               exit 1
             fi
             echo "SOURCE_DEPLOY_HELPER_SUCCESS"
+            CLASS_REPORTS_CHANGED=0
 
             echo "=== Verifying portal health ==="
             READY=0
@@ -46,11 +87,13 @@ jobs:
             done
             if [ "$READY" -ne 1 ]; then
               echo "ERROR: portal health endpoint did not become ready" >&2
-              systemctl status phanmemgiaoduc.service --no-pager -n 40 || true
-              journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
+              sudo systemctl status phanmemgiaoduc.service --no-pager -n 40 || true
+              sudo journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
               exit 1
             fi
             echo "PORTAL_HEALTH_CHECK_SUCCESS"
+            sudo grep -Fq "export function buildFamilyPortalReport" "$APP_DIR/class-reports.mjs"
+            echo "CLASS_REPORTS_EXPORT_VERIFIED"
 
             echo "=== Verifying live application entry ==="
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-index-check.html
@@ -59,6 +102,7 @@ jobs:
             grep -Fq "const academicStart=now.getMonth()>=8?now.getFullYear():now.getFullYear()-1" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Năm học mặc định được xác định tự động theo mốc tháng 9" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Lịch sử tổng kết các năm" /tmp/phanmemgiaoduc-index-check.html
+            grep -Fq "Tải Excel điểm danh & học phí" /tmp/phanmemgiaoduc-index-check.html
             test "$(grep -o "window.app.recalculateCenterMonth()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
 
             echo "=== Verifying tuition statement module loaded by the portal ==="
