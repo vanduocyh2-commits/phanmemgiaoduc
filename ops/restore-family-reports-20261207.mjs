@@ -41,15 +41,15 @@ try {
   if (!reports.includes('export function buildFamilyPortalReport')) {
     const importLines = reports.slice(0, 2500);
     for (const helper of ['collectible', 'received', 'outstanding', 'recalculateTuition', 'monthIndex', 'sessionsInMonth']) {
-      if (!new RegExp('\\\\b' + helper + '\\\\b').test(importLines)) {
+      if (!new RegExp('\\b' + helper + '\\b').test(importLines)) {
         fail('Module VPS thiếu import phụ thuộc ' + helper + '; dừng để tránh tạo module lỗi.');
       }
     }
-    reports = reports.trimEnd() + '\\n\\n' + familyFunction + '\\n';
+    reports = reports.trimEnd() + '\n\n' + familyFunction + '\n';
   }
 
   // Add the server import without removing any VPS-specific imports.
-  const importMatch = server.match(/import\\s*\\{([^}]+)\\}\\s*from\\s*['"]\\.\\/class-reports\\.mjs['"];?/);
+  const importMatch = server.match(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/class-reports\.mjs['"];?/);
   if (!importMatch) fail('Không xác định được import class-reports.mjs trong portal-server.mjs.');
   if (!importMatch[1].split(',').map(x => x.trim()).includes('buildFamilyPortalReport')) {
     const names = importMatch[1].split(',').map(x => x.trim()).filter(Boolean);
@@ -67,7 +67,7 @@ try {
       "if(p==='/api/family/reports/export'&&req.method==='POST'){"+
       "if(!m||!['student','parent'].includes(m.role)||m.pendingAdmission)return send(res,403,{error:'Chỉ học sinh hoặc phụ huynh đã đăng nhập mới được xuất báo cáo cá nhân.'});"+
       "const input=await jsonBody(req),report=buildFamilyPortalReport(publicView(d,m),m,input);"+
-      "res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Cache-Control':'private, no-store','Content-Disposition':\\"attachment; filename*=UTF-8''\\"+encodeURIComponent(report.filename)});"+
+      "res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Cache-Control':'private, no-store','Content-Disposition':\"attachment; filename*=UTF-8''\"+encodeURIComponent(report.filename)});"+
       "return res.end(report.bytes);}";
     server = server.replace(anchor, familyRoute + anchor);
   }
@@ -114,7 +114,7 @@ try {
     const fn = upstreamHtml.slice(fnStart, fnEnd).trim();
     const anchor = 'window.portalDashboardPeriodChanged=function(value)';
     if (!html.includes(anchor)) fail('Không tìm thấy vị trí chèn hàm báo cáo cá nhân trong giao diện VPS.');
-    html = html.replace(anchor, fn + '\\n        ' + anchor);
+    html = html.replace(anchor, fn + '\n        ' + anchor);
   }
 
   if (!html.includes('exportMyPortalReport, handleAdminAuth')) {
@@ -123,11 +123,11 @@ try {
     html = html.replace(appAnchor, 'switchGatewayTab, switchGatewayPortal, exportMyPortalReport, handleAdminAuth');
   }
 
-  // Load the separate published-tuition UI module (the module is preserved if already present).
+  // Load the separate published-tuition UI module; preserve it if it already exists.
   if (!html.includes('tuition-published-report-ui.js')) {
     const bodyEnd = '</body>';
     if (!html.includes(bodyEnd)) fail('Không tìm thấy </body> để nạp giao diện báo cáo học phí.');
-    html = html.replace(bodyEnd, '<script src="/tuition-published-report-ui.js?v=20261207-family-reports"></script>\\n' + bodyEnd);
+    html = html.replace(bodyEnd, '<script src="/tuition-published-report-ui.js?v=20261207-family-reports"></script>\n' + bodyEnd);
   }
 
   // Finish all assertions before writing. Keep a full backup and write atomically.
@@ -156,14 +156,14 @@ try {
 
     for (const p of ['class-reports.mjs', 'portal-server.mjs']) {
       const check = spawnSync(process.execPath, ['--check', path.join(ROOT, p)], { encoding: 'utf8' });
-      if (check.status !== 0) fail('node --check thất bại với ' + p + ':\\n' + (check.stderr || check.stdout));
+      if (check.status !== 0) fail('node --check thất bại với ' + p + ':\n' + (check.stderr || check.stdout));
     }
     const probe = spawnSync(process.execPath, ['--input-type=module', '-e',
       "import('./class-reports.mjs').then(m=>{if(typeof m.buildFamilyPortalReport!=='function')process.exit(2);console.log('buildFamilyPortalReport: OK')}).catch(e=>{console.error(e);process.exit(1)})"
     ], { cwd: ROOT, encoding: 'utf8' });
-    if (probe.status !== 0) fail('Kiểm tra import/export class-reports thất bại:\\n' + (probe.stderr || probe.stdout));
+    if (probe.status !== 0) fail('Kiểm tra import/export class-reports thất bại:\n' + (probe.stderr || probe.stdout));
     const uiCheck = spawnSync(process.execPath, ['--check', path.join(ROOT, 'public/tuition-published-report-ui.js')], { encoding: 'utf8' });
-    if (uiCheck.status !== 0) fail('node --check thất bại với tuition-published-report-ui.js:\\n' + (uiCheck.stderr || uiCheck.stdout));
+    if (uiCheck.status !== 0) fail('node --check thất bại với tuition-published-report-ui.js:\n' + (uiCheck.stderr || uiCheck.stdout));
   } catch (error) {
     for (const p of paths) fs.copyFileSync(path.join(backupDir, p.replaceAll('/', '__')), path.join(ROOT, p));
     if (fs.existsSync(path.join(backupDir, 'tuition-published-report-ui.js'))) {
