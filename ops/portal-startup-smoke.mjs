@@ -20,7 +20,9 @@ try {
   const response = await fetch('http://127.0.0.1:' + address.port + '/api/health');
   if (!response.ok) throw new Error('Health endpoint returned HTTP ' + response.status);
   const health = await response.json();
-  if (health.ok !== true || health.mode !== 'hosted') throw new Error('Health endpoint returned an unexpected payload');
+  if (JSON.stringify(health) !== JSON.stringify({ ok: true, mode: 'hosted', status: 'healthy' })) {
+    throw new Error('Health endpoint returned an unexpected or sensitive payload');
+  }
   console.log('HOSTED_PORTAL_STARTUP_SMOKE_SUCCESS');
 } finally {
   clearTimeout(timeout);
