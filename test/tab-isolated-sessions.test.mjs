@@ -16,11 +16,10 @@ test('portal browser sessions are stored per tab and attached to same-origin API
   assert.match(html, /url\.pathname === '\/api\/logout'.*clearToken\(\)/s);
 });
 
-test('portal server authenticates requests from the bearer token, not a shared cookie', () => {
+test('portal server authenticates requests from bearer tokens and preserves legacy cookie fallback', () => {
   assert.match(server, /function session\(req\)\{const hasAuthorization=Object\.prototype\.hasOwnProperty\.call\(req\.headers,'authorization'\)/);
   assert.match(server, /portal_session=\(\[\^;\]\+\)/);
   assert.match(server, /hasAuthorization\?\(authorization\.startsWith\('Bearer '\)/);
-  assert.match(html, /headers\.set\('Authorization', 'Bearer ' \+ token\)/);
 });
 
 test('password login and admission registration return signed tokens to the current tab', () => {
@@ -32,7 +31,7 @@ test('logging out clears only legacy cookie clients; tab tokens are cleared loca
 });
 
 test('portal fetch wrapper preserves explicit vault authorization while adding the tab token otherwise', async () => {
-  const script = html.match(/<script>\\s*([\\s\\S]*?)<\\/script>/)?.[1];
+  const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script, 'tab-session bootstrap script should exist');
   const calls = [];
   const window = {
