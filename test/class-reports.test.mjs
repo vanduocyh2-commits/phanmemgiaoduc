@@ -7,3 +7,17 @@ test('fees export has uppercase class/month titles, summary, details and numeric
 test('report permission checks protect fees and unrelated grades; assignment author sees own foreign assignment only',()=>{const d=fixture(),m={role:'teacher',username:'teacher',account:{id:'t1'}};assert.throws(()=>buildClassReport(d,m,{kind:'fees',classIds:['c1'],month:'Tháng 10/2026'}),/quyền/);assert.throws(()=>buildClassReport(d,m,{kind:'grades',classIds:['c2']}),/quyền/);d.assignments[0].classId='c2';const r=buildClassReport(d,m,{kind:'grades',classIds:['c2']});assert(!unzip(r.bytes)['xl/worksheets/sheet1.xml'].includes('MIỆNG'));assert.throws(()=>buildClassReport(d,{role:'student'},{kind:'grades',classIds:['c1']}),/quyền/);});
 
 test('grades export supports highest, latest and a specific graded attempt without counting pending submissions',()=>{const d=fixture();d.learningSubmissions.push({id:'s4',classId:'c1',sbd:'0001',assignmentId:'a1',score:6,status:'graded',attemptNo:3,submittedAt:'2026-10-03T10:00:00Z',details:[]});d.learningSubmissions[1].attemptNo=2;d.learningSubmissions[1].submittedAt='2026-10-02T10:00:00Z';d.learningSubmissions[0].attemptNo=1;d.learningSubmissions[0].submittedAt='2026-10-01T10:00:00Z';const get=opts=>unzip(buildClassReport(d,{role:'admin'},{kind:'grades',classIds:['c1'],...opts}).bytes)['xl/worksheets/sheet1.xml'];assert.match(get({attemptMode:'highest'}),/<c r="D6"[^>]*><v>8<\/v>/);assert.match(get({attemptMode:'latest'}),/<c r="D6"[^>]*><v>6<\/v>/);assert.match(get({attemptMode:'specific',attemptNo:2}),/<c r="D6"[^>]*><v>8<\/v>/);assert.match(get({attemptMode:'specific',attemptNo:1}),/<c r="D6"[^>]*><v>3<\/v>/);assert.match(get({attemptMode:'specific',attemptNo:4}),/<c r="D6"[^>]*t="inlineStr"/);assert.throws(()=>buildClassReport(d,{role:'admin'},{kind:'grades',classIds:['c1'],attemptMode:'specific',attemptNo:0}),/Lượt làm/);});
+
+
+test('published October and November tuition reports are available only to the matching family account and student',()=>{
+ const d=fixture(),student=d.classes[0].students[0];setTuition(student,'Tháng 10/2026',{rate:100000,photo:20000});setTuition(student,'Tháng 11/2026',{rate:40000,photo:0});
+ const parent={role:'parent',cid:'c1',sbd:'0001'};
+ const report=buildClassReport(d,parent,{kind:'fees',classIds:['c1'],month:'Tháng 10/2026',studentSbd:'0001',publishedMonths:['Tháng 10/2026']});
+ const sheet=unzip(report.bytes)['xl/worksheets/sheet1.xml'];
+ assert.match(sheet,/BẢNG HỌC PHÍ - LỚP 8A/);assert.match(sheet,/THÁNG 10\/2026/);assert(!sheet.includes('Other'));
+ assert.throws(()=>buildClassReport(d,parent,{kind:'fees',classIds:['c1'],month:'Tháng 11/2026',studentSbd:'0001',publishedMonths:['Tháng 10/2026']}),/quyền/);
+ assert.throws(()=>buildClassReport(d,{...parent,sbd:'0002'},{kind:'fees',classIds:['c1'],month:'Tháng 10/2026',studentSbd:'0002',publishedMonths:['Tháng 10/2026']}),/quyền/);
+ assert.throws(()=>buildClassReport(d,parent,{kind:'fees',classIds:['c2'],month:'Tháng 10/2026',studentSbd:'0001',publishedMonths:['Tháng 10/2026']}),/quyền/);
+ const studentReport=buildClassReport(d,{...parent,role:'student'},{kind:'fees',classIds:['c1'],month:'Tháng 11/2026',studentSbd:'0001',publishedMonths:['Tháng 11/2026']});
+ assert.match(unzip(studentReport.bytes)['xl/worksheets/sheet1.xml'],/THÁNG 11\/2026/);
+});

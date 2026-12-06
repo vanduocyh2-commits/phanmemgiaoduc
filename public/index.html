@@ -63,10 +63,10 @@
             if (parentPanel) parentPanel.classList.toggle('hidden', !isParent);
             if (centerButton) centerButton.className = isParent ? idleClass : activeClass;
             if (parentButton) parentButton.className = isParent ? activeClass : idleClass;
-            if (!isParent) paintCenterRole(activeCenterRole);
+            var parentRoleButton = document.getElementById('gw-tab-parent'); if (parentRoleButton) parentRoleButton.className = isParent ? activeClass : idleClass; if (!isParent) paintCenterRole(activeCenterRole);
         };
         window.app.switchGatewayTab = function (tab) {
-            if (tab === 'parent') return window.app.switchGatewayPortal('parent');
+            if (tab === 'parent') { window.app.switchGatewayPortal('parent'); return; }
             if (centerRoles.indexOf(tab) === -1) return;
             activeCenterRole = tab;
             window.app.switchGatewayPortal('center');
@@ -76,7 +76,7 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cổng Thông Tin Giáo Dục Toàn Diện - Thầy Bùi Văn Được</title>
+    <title>TRUNG TÂM DẠY HỌC CONNECTING THE FUTURE</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="/vendor/xlsx.js?v=dev"></script>
@@ -420,6 +420,33 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
 .fee-unified-table .fee-status-stack small,.fee-unified-table .fee-status-stack .fee-waiver-note{display:block!important;position:static!important;float:none!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;line-height:1.4!important;white-space:normal!important;overflow-wrap:anywhere!important}
 .fee-unified-table td:nth-child(6)>b,.fee-unified-table td:nth-child(6)>small{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
 </style>
+
+<style id="connecting-the-future-public-style">
+:root{--ctf-blue:#0756a8;--ctf-navy:#083b78;--ctf-orange:#f28a12;--ctf-ink:#132b49}
+#public-home{background:#f5f9ff;color:var(--ctf-ink);font-family:Inter,Arial,sans-serif}
+.ctf-nav{position:sticky;top:0;z-index:45;background:#ffffffed;backdrop-filter:blur(12px);border-bottom:1px solid #dbeafe}
+.ctf-nav-inner{max-width:1200px;margin:auto;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.ctf-brand{display:flex;align-items:center;gap:11px;min-width:0}.ctf-brand-icon{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#0877d7,#073b85);color:white;display:grid;place-items:center;font-size:23px;box-shadow:0 7px 18px #0756a833}
+.ctf-brand strong{display:block;font-size:14px;line-height:1.25;color:#123e77;letter-spacing:.2px}.ctf-brand span{display:block;font-size:11px;color:#e17b0a;font-weight:900;letter-spacing:.5px}
+.ctf-links{display:flex;align-items:center;gap:22px}.ctf-links a{font-size:13px;font-weight:700;color:#43546c;text-decoration:none}.ctf-links a:hover{color:#0872c8}
+.ctf-actions{display:flex;gap:9px;align-items:center}.ctf-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;transition:.18s}.ctf-btn-primary{background:linear-gradient(135deg,#f59e0b,#ea6a05);color:#fff;box-shadow:0 7px 16px #e8790c35}.ctf-btn-primary:hover{transform:translateY(-1px);filter:brightness(1.03)}.ctf-btn-outline{border:1px solid #b8d5f3;background:white;color:#0756a8}.ctf-btn-blue{background:#0756a8;color:white}
+.ctf-hero{background:radial-gradient(circle at 75% 20%,#d6edff 0,transparent 34%),linear-gradient(135deg,#f8fcff 0%,#e8f4ff 55%,#fff7ed 100%);padding:52px 22px 46px}
+.ctf-hero-inner{max-width:1200px;margin:auto;display:grid;grid-template-columns:1fr 1.05fr;gap:38px;align-items:center}
+.ctf-kicker{display:inline-flex;align-items:center;gap:8px;background:#e0f2fe;color:#0756a8;border:1px solid #bae6fd;padding:7px 12px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.5px}
+.ctf-hero h2{font-size:clamp(30px,4.1vw,52px);line-height:1.12;letter-spacing:-1.2px;margin:18px 0 14px;color:#103c75;font-weight:900}.ctf-hero h2 em{font-style:normal;color:#e9780b}.ctf-hero-copy{font-size:15px;line-height:1.8;color:#52677f;max-width:560px}
+.ctf-hero-cta{display:flex;flex-wrap:wrap;gap:11px;margin:25px 0 23px}.ctf-trust{display:flex;gap:17px;flex-wrap:wrap;color:#42617f;font-size:12px;font-weight:700}.ctf-trust span{display:inline-flex;align-items:center;gap:7px}.ctf-trust i{color:#16a36a}
+.ctf-poster-frame{position:relative;background:white;padding:9px;border-radius:24px;box-shadow:0 24px 60px #164d8030;border:1px solid #d6e8fa;transform:rotate(.5deg)}.ctf-poster-frame img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:17px}.ctf-poster-caption{position:absolute;right:20px;bottom:-15px;background:#fff;color:#0756a8;border:1px solid #d7e8f7;border-radius:999px;padding:9px 14px;font-size:11px;font-weight:900;box-shadow:0 8px 20px #0f3b6920}
+.ctf-strip{background:#0756a8;color:#fff}.ctf-strip-inner{max-width:1200px;margin:auto;padding:17px 22px;display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.ctf-strip-item{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;font-weight:800}.ctf-strip-item i{font-size:21px;color:#ffd38c}
+.ctf-section{max-width:1200px;margin:auto;padding:66px 22px}.ctf-section-head{text-align:center;max-width:760px;margin:0 auto 30px}.ctf-eyebrow{color:#e17b0a;font-size:11px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase}.ctf-section h2{font-size:clamp(24px,3vw,34px);line-height:1.2;color:#123e77;font-weight:900;margin:10px 0}.ctf-section-head p{font-size:14px;line-height:1.8;color:#64748b}
+.ctf-course-grid,.ctf-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.ctf-card{background:#fff;border:1px solid #e1ebf6;border-radius:18px;padding:22px;box-shadow:0 8px 24px #1e47700a}.ctf-card-icon{width:46px;height:46px;border-radius:14px;background:#eaf4ff;color:#0868b8;display:grid;place-items:center;font-size:21px;margin-bottom:15px}.ctf-card h3{font-size:15px;font-weight:900;color:#173f70;margin:0 0 8px}.ctf-card p{font-size:12px;line-height:1.75;color:#64748b;margin:0}
+.ctf-features{background:#edf6ff}.ctf-feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ctf-feature-grid .ctf-card{padding:20px}
+.ctf-about{display:grid;grid-template-columns:.8fr 1.2fr;gap:38px;align-items:center}.ctf-teacher-photo{max-width:380px;margin:auto;background:white;padding:8px;border-radius:24px;box-shadow:0 18px 48px #0b4b8524}.ctf-teacher-photo img{width:100%;display:block;aspect-ratio:1/1;object-fit:cover;object-position:center 24%;border-radius:18px}.ctf-about-copy p{font-size:14px;line-height:1.9;color:#60758b}.ctf-about-points{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.ctf-about-points span{display:flex;gap:9px;align-items:flex-start;background:#f2f8ff;border:1px solid #dcecff;border-radius:12px;padding:12px;font-size:12px;font-weight:750;color:#315475}.ctf-about-points i{color:#0d9b68}
+.ctf-final-cta{max-width:1200px;margin:0 auto 58px;padding:34px 36px;border-radius:24px;background:linear-gradient(120deg,#063e83,#0873c5);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:22px;box-shadow:0 20px 44px #0756a82a}.ctf-final-cta h2{font-size:26px;font-weight:900;margin:0 0 8px}.ctf-final-cta p{font-size:13px;color:#d9ecff;margin:0;line-height:1.7}
+.ctf-footer{background:#082f5e;color:#dbeafe;padding:30px 22px}.ctf-footer-inner{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.ctf-footer strong{color:white}.ctf-footer small{font-size:11px;color:#b7d2ef}
+#portal-header{position:relative!important;top:auto!important}#auth-gateway-screen{max-width:1000px;margin:28px auto!important}
+@media(max-width:900px){.ctf-links{display:none}.ctf-hero-inner{grid-template-columns:1fr;gap:28px}.ctf-poster-frame{max-width:720px;margin:auto}.ctf-hero{padding-top:36px}.ctf-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf-about{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){#gateway-role-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf-nav-inner{padding:10px 14px;gap:8px}.ctf-brand-icon{width:39px;height:39px}.ctf-brand strong{font-size:11px}.ctf-brand span{font-size:9px}.ctf-actions{gap:6px}.ctf-actions .ctf-btn{padding:10px 11px;font-size:11px}.ctf-hero{padding:30px 15px 34px}.ctf-hero h2{font-size:32px}.ctf-hero-copy{font-size:13px}.ctf-hero-cta .ctf-btn{flex:1 1 100%}.ctf-strip-inner{grid-template-columns:repeat(2,1fr);padding:15px 12px;gap:14px}.ctf-strip-item{font-size:10px;justify-content:flex-start}.ctf-section{padding:46px 15px}.ctf-course-grid,.ctf-feature-grid{grid-template-columns:1fr}.ctf-card{padding:17px}.ctf-about{grid-template-columns:1fr;gap:24px}.ctf-teacher-photo{max-width:290px}.ctf-about-points{grid-template-columns:1fr}.ctf-final-cta{margin:0 14px 38px;padding:25px 20px;display:block}.ctf-final-cta .ctf-btn{width:100%;margin-top:18px}.ctf-footer-inner{display:block}.ctf-footer-inner>*{margin:8px 0}}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased flex flex-col min-h-screen selection:bg-indigo-600 selection:text-white">
 
@@ -428,7 +455,7 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
 
 <aside id="corner-notifications" class="hidden" aria-label="Thông báo"><button id="corner-notification-button" type="button" onclick="window.app.toggleCornerNotifications()" aria-expanded="false" aria-controls="corner-notification-panel">🔔 <span class="corner-label">Thông báo</span> <span id="corner-notification-count">0</span></button><section id="corner-notification-panel" class="hidden"><div class="corner-notification-title"><b>Thông báo từ trung tâm</b><button type="button" onclick="window.app.toggleCornerNotifications()" aria-label="Đóng thông báo">✕</button></div><div id="corner-notification-items"></div></section></aside>
     <!-- TOP HEADER -->
-    <header class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-violet-800 text-white shadow-lg sticky top-0 z-50">
+    <header id="portal-header" class="hidden bg-gradient-to-r from-indigo-800 via-indigo-700 to-violet-800 text-white shadow-lg sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
             <div class="header-brand flex items-center space-x-3">
                 <div class="bg-white text-indigo-700 p-2.5 rounded-xl font-bold text-xl shadow-md flex items-center justify-center">
@@ -436,7 +463,7 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                 </div>
                 <div>
                     <div id="header-title-row" class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-base sm:text-lg font-extrabold tracking-wide uppercase">CỔNG THÔNG TIN GIÁO DỤC TOÀN DIỆN</h1>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-wide uppercase">TRUNG TÂM DẠY HỌC CONNECTING THE FUTURE</h1>
                         <span id="cloud-status-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>Trực tuyến (Cloud Sync)
                         </span>
@@ -462,103 +489,103 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
         </div>
     </header>
 
+
+<div id="public-home">
+<nav class="ctf-nav" aria-label="Điều hướng trang chủ"><div class="ctf-nav-inner">
+<a class="ctf-brand" href="#ctf-home" style="text-decoration:none"><span class="ctf-brand-icon"><i class="fa-solid fa-graduation-cap"></i></span><span><strong>TRUNG TÂM DẠY HỌC</strong><span>CONNECTING THE FUTURE</span></span></a>
+<div class="ctf-links"><a href="#ctf-programs">Chương trình học</a><a href="#ctf-features">Tính năng</a><a href="#ctf-about">Về chúng tôi</a><a href="#ctf-contact">Liên hệ</a></div>
+<div class="ctf-actions"><button class="ctf-btn ctf-btn-outline" type="button" onclick="window.app.openGateway()"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</button><button class="ctf-btn ctf-btn-primary" type="button" onclick="window.app.openPublicRegistration()">Đăng ký <i class="fa-solid fa-arrow-right"></i></button></div>
+</div></nav>
+<section class="ctf-hero" id="ctf-home"><div class="ctf-hero-inner"><div>
+<span class="ctf-kicker"><i class="fa-solid fa-star"></i> HỌC TẬP CÙNG CONNECTING THE FUTURE</span>
+<h2>Kết nối tri thức.<br><em>Kiến tạo tương lai.</em></h2>
+<p class="ctf-hero-copy">Môi trường học tập nghiêm túc, thân thiện; đồng hành cùng học sinh củng cố kiến thức, rèn kỹ năng và tự tin chinh phục các kỳ thi.</p>
+<div class="ctf-hero-cta"><button class="ctf-btn ctf-btn-primary" type="button" onclick="window.app.openPublicRegistration()"><i class="fa-solid fa-pen-to-square"></i> Đăng ký học ngay</button><a class="ctf-btn ctf-btn-outline" href="#ctf-programs"><i class="fa-solid fa-book-open"></i> Khám phá chương trình</a></div>
+<div class="ctf-trust"><span><i class="fa-solid fa-circle-check"></i> Theo sát tiến bộ</span><span><i class="fa-solid fa-circle-check"></i> Bài tập và kiểm tra</span><span><i class="fa-solid fa-circle-check"></i> Kết nối phụ huynh</span></div>
+</div><div class="ctf-poster-frame"><img data-ctf-image="/assets/connect-future-enrollment.webp.b64" alt="Poster tuyển sinh Trung tâm Dạy học Connecting the Future" loading="eager"><span class="ctf-poster-caption"><i class="fa-solid fa-bullhorn"></i> Tuyển sinh – Đồng hành cùng học sinh</span></div></div></section>
+<div class="ctf-strip"><div class="ctf-strip-inner"><div class="ctf-strip-item"><i class="fa-solid fa-book-open"></i> Học chắc kiến thức</div><div class="ctf-strip-item"><i class="fa-solid fa-chart-line"></i> Rèn kỹ năng làm bài</div><div class="ctf-strip-item"><i class="fa-solid fa-trophy"></i> Nâng cao kết quả</div><div class="ctf-strip-item"><i class="fa-solid fa-people-group"></i> Đồng hành cùng gia đình</div></div></div>
+<section class="ctf-section" id="ctf-programs"><div class="ctf-section-head"><span class="ctf-eyebrow">Chương trình đào tạo</span><h2>Học đúng trọng tâm – Tiến bộ vững chắc</h2><p>Các lớp học được tổ chức theo cấp học và mục tiêu, giúp học sinh củng cố nền tảng, nâng cao năng lực và chuẩn bị tốt cho các kỳ thi quan trọng.</p></div>
+<div class="ctf-course-grid">
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-calculator"></i></div><h3>Toán – Văn – Anh THCS</h3><p>Củng cố kiến thức nền tảng, luyện kỹ năng giải bài và hệ thống hóa kiến thức theo từng khối lớp.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-flask"></i></div><h3>Toán – Lý – Hóa – Anh THPT</h3><p>Học chuyên sâu theo chuyên đề, luyện tập có định hướng và củng cố kiến thức trọng tâm.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-graduation-cap"></i></div><h3>Luyện thi vào lớp 10</h3><p>Ôn tập theo cấu trúc đề, rèn tốc độ, phương pháp trình bày và kỹ năng xử lý câu hỏi.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-award"></i></div><h3>Luyện thi THPT & học sinh giỏi</h3><p>Phát triển tư duy, luyện đề và bồi dưỡng năng lực theo mục tiêu học tập của từng em.</p></article>
+</div></section>
+<section class="ctf-features" id="ctf-features"><div class="ctf-section"><div class="ctf-section-head"><span class="ctf-eyebrow">Cổng học tập trực tuyến</span><h2>Một nền tảng – Kết nối cả trung tâm và gia đình</h2><p>Phần mềm giúp quản lý hoạt động học tập rõ ràng, thuận tiện; học sinh, phụ huynh và giáo viên theo dõi thông tin trên cùng hệ thống.</p></div>
+<div class="ctf-feature-grid">
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-laptop-file"></i></div><h3>Học tập và bài tập</h3><p>Nhận nội dung bài học, xem bài được giao và gửi bài làm trực tuyến.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-file-circle-check"></i></div><h3>Kiểm tra trực tuyến</h3><p>Làm bài kiểm tra, xem kết quả và theo dõi các lần làm bài theo quy định.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-pen-ruler"></i></div><h3>Ngân hàng câu hỏi</h3><p>Hỗ trợ giáo viên xây dựng đề, ma trận và tổ chức kiểm tra theo mức độ.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-chart-column"></i></div><h3>Kết quả và tiến bộ</h3><p>Thông tin điểm số, nhận xét và tiến độ học tập được tổng hợp theo học sinh.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-calendar-check"></i></div><h3>Chuyên cần</h3><p>Ghi nhận buổi học và giúp phụ huynh theo dõi tình hình tham gia lớp học.</p></article>
+<article class="ctf-card"><div class="ctf-card-icon"><i class="fa-solid fa-wallet"></i></div><h3>Học phí và thông báo</h3><p>Tra cứu thông tin học phí theo tháng và tiếp nhận thông báo từ trung tâm.</p></article>
+</div></div></section>
+<section class="ctf-section" id="ctf-about"><div class="ctf-about"><div class="ctf-teacher-photo"><img data-ctf-image="/assets/connect-future-teacher.webp.b64" alt="Giáo viên của Trung tâm Dạy học Connecting the Future" loading="lazy"></div>
+<div class="ctf-about-copy"><span class="ctf-eyebrow">Về trung tâm</span><h2>CONNECTING THE FUTURE</h2><p>Chúng tôi hướng tới một môi trường học tập có kỷ luật, gần gũi và hiệu quả. Mỗi học sinh được khuyến khích học chắc kiến thức, chủ động rèn luyện và từng bước phát huy năng lực của mình.</p><p>Thông qua nền tảng quản lý học tập, trung tâm tăng cường kết nối giữa giáo viên, học sinh và phụ huynh; giúp quá trình học tập và phối hợp được minh bạch, thuận tiện hơn.</p>
+<div class="ctf-about-points"><span><i class="fa-solid fa-check-circle"></i> Theo dõi sát sao tiến bộ</span><span><i class="fa-solid fa-check-circle"></i> Phương pháp học tập rõ ràng</span><span><i class="fa-solid fa-check-circle"></i> Phản hồi và hỗ trợ kịp thời</span><span><i class="fa-solid fa-check-circle"></i> Đồng hành cùng phụ huynh</span></div>
+<button class="ctf-btn ctf-btn-blue" type="button" onclick="window.app.openPublicRegistration()">Tìm hiểu và đăng ký học <i class="fa-solid fa-arrow-right"></i></button></div></div></section>
+<section class="ctf-final-cta" id="ctf-contact"><div><h2>Sẵn sàng bắt đầu hành trình học tập?</h2><p>Đăng ký hồ sơ học tập trực tuyến. Trung tâm sẽ tiếp nhận, xác nhận và hướng dẫn các bước tiếp theo.</p></div><button class="ctf-btn ctf-btn-primary" type="button" onclick="window.app.openPublicRegistration()">ĐĂNG KÝ NGAY <i class="fa-solid fa-arrow-right"></i></button></section>
+<footer class="ctf-footer"><div class="ctf-footer-inner"><div><strong>TRUNG TÂM DẠY HỌC CONNECTING THE FUTURE</strong><br><small>Kết nối tri thức – Kiến tạo tương lai</small></div><small>© 2026 CONNECTING THE FUTURE · Nền tảng học tập và kết nối gia đình</small></div></footer>
+</div>
     <!-- AUTH GATEWAY SCREEN -->
-    <div id="auth-gateway-screen" class="flex-1 flex items-center justify-center p-4 my-4">
+    <div id="auth-gateway-screen" class="hidden flex-1 items-center justify-center p-4 my-4">
         <div class="max-w-4xl w-full bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-            
             <div class="lg:col-span-5 bg-gradient-to-br from-indigo-700 via-indigo-800 to-violet-900 text-white p-8 flex flex-col justify-between relative overflow-hidden">
                 <div class="relative z-10 space-y-5">
-                    <div class="w-14 h-14 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center text-2xl shadow-inner border border-white/20">
-                        <i class="fa-solid fa-school-circle-check"></i>
-                    </div>
+                    <div class="w-14 h-14 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center text-2xl shadow-inner border border-white/20"><i class="fa-solid fa-school-circle-check"></i></div>
                     <div class="space-y-2">
-                        <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold uppercase tracking-wider">Hệ Thống Quản Trị Trung Tâm</span>
-                        <h2 class="text-2xl font-extrabold leading-tight">Cổng Quản Trị Toàn Diện Độc Lập</h2>
-                        <p class="text-xs text-indigo-200 leading-relaxed">Quản trị quản trị chi tiết tài chính học phí theo tháng, trạng thái đóng hoặc quá hạn của từng học sinh.</p>
+                        <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold uppercase tracking-wider">Hệ thống học tập thống nhất</span>
+                        <h2 class="text-2xl font-extrabold leading-tight">CONNECTING THE FUTURE</h2>
+                        <p class="text-xs text-indigo-200 leading-relaxed">Một tài khoản đăng nhập chung cho quản trị, giáo viên, học sinh và phụ huynh.</p>
                     </div>
                 </div>
                 <div class="relative z-10 pt-8 border-t border-white/15 text-[11px] text-indigo-200 flex items-center justify-between">
-                    <span>GV: <strong class="text-white">Thầy Bùi Văn Được</strong></span>
-                    <span>KNTT &copy; 2026</span>
+                    <span>GV: <strong class="text-white">Thầy Bùi Văn Được</strong></span><span>Kết nối tri thức · 2026</span>
                 </div>
             </div>
-
             <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-5">
-                <div id="gateway-portal-tabs" class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
-                    <button type="button" onclick="window.app.switchGatewayPortal('center')" id="gw-portal-center" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-building-columns"></i> CỔNG TRUNG TÂM
-                        <span class="hidden sm:inline text-[10px] font-semibold opacity-80">· Quản trị, Giáo viên, Học sinh</span>
-                    </button>
-                    <button type="button" onclick="window.app.switchGatewayPortal('parent')" id="gw-portal-parent" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-people-roof"></i> CỔNG PHỤ HUYNH
-                    </button>
+                <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+                    <button type="button" class="text-xs font-bold text-indigo-700 hover:text-indigo-900" onclick="window.app.showLanding()"><i class="fa-solid fa-arrow-left mr-1"></i> Về trang chủ</button>
+                    <button type="button" class="ctf-btn ctf-btn-primary" style="padding:9px 13px;font-size:11px" onclick="window.app.openPublicRegistration()"><i class="fa-solid fa-user-plus"></i> Đăng ký mới</button>
                 </div>
-                <div id="gateway-center-panel" class="space-y-4">
-                    <div id="gateway-role-tabs" class="grid grid-cols-3 gap-1 bg-white p-1.5 rounded-2xl border border-slate-200">
-                        <button type="button" onclick="window.app.switchGatewayTab('admin')" id="gw-tab-admin" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2"><i class="fa-solid fa-user-tie"></i> QUẢN TRỊ</button>
-                        <button type="button" onclick="window.app.switchGatewayTab('teacher')" id="gw-tab-teacher" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-chalkboard-user"></i> GIÁO VIÊN</button>
-                        <button type="button" onclick="window.app.switchGatewayTab('student')" id="gw-tab-student" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-user-graduate"></i> HỌC SINH</button>
-                    </div>
-
-                <!-- FORM 1: QUẢN TRỊ -->
-                <div id="gateway-form-admin" class="space-y-4 animate-fade-in">
-                    <div class="border-b border-slate-100 pb-2">
-                        <h3 class="text-lg font-extrabold text-slate-800">Cổng Quản trị Điều Hành Trung Tâm</h3>
-                        <p class="text-xs text-slate-500">Đăng nhập bằng tài khoản do trung tâm cấp</p>
-                    </div>
-                    <div class="space-y-3 text-left">
-                        <div>
-                            <label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label>
-                            <input type="text" id="admin-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleAdminAuth();}">
-                        </div>
-                        <div>
-                            <label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label>
-                            <input type="password" id="admin-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleAdminAuth();}">
-                        </div>
-                        <button onclick="window.app.handleAdminAuth()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition">
-                            <i class="fa-solid fa-lock-open mr-1.5"></i> Đăng Nhập Cổng Quản trị
-                        </button>
-                    </div>
-                </div>
-
-                <!-- FORM 2: GIÁO VIÊN -->
-                <div id="gateway-form-teacher" class="hidden space-y-4 animate-fade-in">
-                    <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Quản Trị Giáo Viên</h3></div>
-                    <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label><input type="text" id="teacher-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleTeacherAuth();}"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="teacher-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleTeacherAuth();}"></div>
-                        <button onclick="window.app.handleTeacherAuth()" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition"><i class="fa-solid fa-chalkboard-user mr-1.5"></i> Đăng Nhập GV</button>
-                    </div>
-                </div>
-
-                <!-- FORM 3: HỌC SINH -->
-                <div id="gateway-form-student" class="hidden space-y-4 animate-fade-in">
-                    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                        <h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Học Sinh</h3>
-                    </div>
-                    <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="student-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="student-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="student-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
-                        <button onclick="window.app.handleStudentAuth()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Học Sinh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'student')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('student')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
-                    </div>
-                </div>
-
-
-                </div>
-                <div id="gateway-parent-panel" class="hidden space-y-4">                <!-- FORM 4: PHỤ HUYNH -->
-                <div id="gateway-form-parent" class="space-y-4 animate-fade-in">
-                    <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Cổng Phụ Huynh</h3></div>
-                    <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="parent-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="parent-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleParentAuth();}"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="parent-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleParentAuth();}"></div>
-                        <button onclick="window.app.handleParentAuth()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Phụ Huynh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'parent')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('parent')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
-                    </div>
-                </div>
-                </div>
-
+                <div><h3 class="text-lg font-extrabold text-slate-800">Đăng nhập hệ thống</h3><p class="text-xs text-slate-500">Sử dụng tài khoản và mật khẩu trung tâm đã cấp</p></div>
+                <form id="gateway-unified-login" class="space-y-3 text-left" onsubmit="event.preventDefault();window.app.handleUnifiedAuth();">
+                    <div><label class="text-xs font-bold text-slate-700 block mb-1" for="unified-login-user">Tài khoản / SBD</label>
+                        <input id="unified-login-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="Tên tài khoản hoặc SBD (phụ huynh dùng PHK9A201)" class="w-full p-3 border rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-200" required></div>
+                    <div><label class="text-xs font-bold text-slate-700 block mb-1" for="unified-login-pass">Mật khẩu</label>
+                        <input id="unified-login-pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-3 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200" required></div>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Đăng nhập</button>
+                    <p class="text-[11px] text-slate-500 text-center">Hệ thống tự nhận diện loại tài khoản. Phụ huynh đăng nhập bằng tên tài khoản có tiền tố <strong>PH</strong>, ví dụ PHK9A201.</p>
+                    <div class="pt-3 border-t"><button type="button" class="ts-btn ts-secondary w-full" onclick="window.app.openPendingAdmissionLogin('student')">Đăng nhập hồ sơ học sinh chờ duyệt</button></div>
+                </form>
             </div>
         </div>
     </div>
+
+<script id="connecting-the-future-public-actions">
+(function(){
+  window.app=window.app||{};
+  window.app.openGateway=function(){
+    var home=document.getElementById('public-home'),gate=document.getElementById('auth-gateway-screen'),header=document.getElementById('portal-header');
+    if(home)home.classList.add('hidden');if(gate)gate.classList.remove('hidden');if(header)header.classList.remove('hidden');window.scrollTo(0,0);
+  };
+  window.app.showLanding=function(){
+    var home=document.getElementById('public-home'),gate=document.getElementById('auth-gateway-screen'),header=document.getElementById('portal-header');
+    if(home)home.classList.remove('hidden');if(gate)gate.classList.add('hidden');if(header)header.classList.add('hidden');window.scrollTo(0,0);
+  };
+  window.app.openPublicRegistration=function(){
+    if(typeof window.app.openEnrollmentForm==='function')window.app.openEnrollmentForm(null,'student');
+    else window.app.openGateway();
+  };
+  function loadImage(el){
+    var path=el.getAttribute('data-ctf-image');if(!path)return;
+    fetch(path,{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('asset');return r.text();})
+      .then(function(b64){el.src='data:image/webp;base64,'+b64.trim();})
+      .catch(function(){el.alt=el.alt+' (ảnh đang cập nhật)';});
+  }
+  document.querySelectorAll('[data-ctf-image]').forEach(loadImage);
+})();
+</script>
 
     <!-- MAIN CONTAINER -->
     <main class="flex-1 max-w-[98%] w-full mx-auto p-2 sm:p-4">
@@ -1026,7 +1053,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         function onlinePersist(){if(!onlineMember||!onlineBase)return;onlineDirty=true;clearTimeout(onlineTimer);onlineTimer=setTimeout(()=>{onlineQueue=onlineQueue.catch(()=>{}).then(onlineFlush)},250);}
         async function onlineFlush(){clearTimeout(onlineTimer);if(onlineFlushPromise){await onlineFlushPromise;return onlineFlush();}if(onlineBusy)throw Error('Đang lưu dữ liệu khác, vui lòng thử lại sau.');const task=onlineFlushNow();onlineFlushPromise=task;try{return await task;}finally{if(onlineFlushPromise===task)onlineFlushPromise=null;}}
         async function onlineFlushNow(){const changes=onlineDelta();if(!Object.keys(changes).length){onlineDirty=false;return;}onlineBusy=true;const sentState=copy(state);try{const data=await onlineRequest('/api/state',{method:'PUT',body:JSON.stringify({changes})});const follow=onlineDelta(sentState,state);onlineAdopt(data.view);for(const [k,delta]of Object.entries(follow)){const key=r=>r.id||[r.lessonId,r.classId,r.sbd].join('|');state[k]=state[k].filter(r=>!delta.remove.includes(key(r))&&!delta.upsert.some(n=>key(n)===key(r))).concat(delta.upsert);}if(Object.keys(follow).length)onlinePersist();setBadge(true);if(!TS.hasLiveAttempt())refreshUI();}catch(e){onlineDirty=true;setBadge(Number.isInteger(e.status));toast((Number.isInteger(e.status)?'Máy chủ đã phản hồi nhưng từ chối lưu: ':'Mất kết nối máy chủ: ')+e.message);throw e;}finally{onlineBusy=false;}}
-        async function onlineLogin(role,input){const data=await onlineRequest('/api/login',{method:'POST',body:JSON.stringify({role,...input})});onlineAdopt(data.view);onlineMember=data.member;if(data.member.pendingAdmission){activeAccount=null;cur=null;enter(role,data.member.name);return;}if(role==='teacher'||role==='admin'){activeAccount=state.accounts.find(a=>a.username===input.username);cur=null;enter(role,activeAccount.name||activeAccount.username)}else {activeAccount=null;cur={cid:data.member.cid,sbd:data.member.sbd};const s=find(cur.cid,cur.sbd).s;enter(role,role==='parent'?'PH em '+s.name:s.name)} }
+        async function onlineLogin(role,input){const data=await onlineRequest('/api/login',{method:'POST',body:JSON.stringify({role,...input})});onlineAdopt(data.view);onlineMember=data.member;const actualRole=data.member.role;if(data.member.pendingAdmission){activeAccount=null;cur=null;enter(actualRole,data.member.name);return;}if(actualRole==='teacher'||actualRole==='admin'){activeAccount=state.accounts.find(a=>a.username===input.username);cur=null;enter(actualRole,activeAccount?.name||activeAccount?.username||input.username)}else {activeAccount=null;cur={cid:data.member.cid,sbd:data.member.sbd};const s=find(cur.cid,cur.sbd).s;enter(actualRole,actualRole==='parent'?'PH em '+s.name:s.name)} }
         async function onlineInit(){const data=await onlineRequest('/api/session');onlineAdopt(data.view);onlineMember=data.member;if(data.member){if(data.member.pendingAdmission){activeAccount=null;cur=null;enter(data.member.role,data.member.name);}else if(['admin','teacher'].includes(data.member.role)){activeAccount=state.accounts.find(a=>a.username===data.member.username);enter(data.member.role,activeAccount.name||activeAccount.username)}else {cur={cid:data.member.cid,sbd:data.member.sbd};const s=find(cur.cid,cur.sbd).s;enter(data.member.role,data.member.role==='parent'?'PH em '+s.name:s.name)}}else refreshUI();setBadge(true);PortalFiles.setup=()=>toast('Kho trực tuyến đã kết nối với tài khoản đăng nhập. File được lưu trên máy chủ.');if(!window.__portalActivityTracking){const noteActivity=event=>{const now=Date.now();window.__portalLastInteractionAt=now;if(['scroll','wheel','touchmove'].includes(event.type))window.__portalLastScrollAt=now;};window.__portalActivityTracking=true;['pointerdown','keydown','scroll','wheel','touchstart','touchmove'].forEach(type=>window.addEventListener(type,noteActivity,{passive:true,capture:true}));}const portalReadingActive=()=>window.__portalReadingHold===true||Boolean(document.querySelector('#ts-mark[data-submission-id],.assignment-attempt-statistics[open],details[open]'))||(['admin','teacher'].includes(state.sessionRole)&&(Date.now()-(window.__portalLastInteractionAt||0)<18000||Date.now()-(window.__portalLastScrollAt||0)<45000));const refreshPortalViewSafely=()=>{const x=window.scrollX,y=window.scrollY;refreshUI();requestAnimationFrame(()=>window.scrollTo({left:x,top:y,behavior:'instant'}));};window.__portalPendingRefresh=false;setInterval(async()=>{if(!onlineMember||onlineBusy||onlineDirty||document.visibilityState==='hidden'||document.querySelector('#subject-edit-modal,#roster-import-modal')||window.__portalReadingHold===true||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')||Boolean(document.querySelector('#ts-mark')?.dataset.submissionId))return;try{if(onlineMember.pendingAdmission){const data=await onlineRequest('/api/session');const wasPending=onlineMember.pendingAdmission;onlineMember=data.member;onlineAdopt(data.view);if(wasPending&&data.member&&!data.member.pendingAdmission){cur={cid:data.member.cid,sbd:data.member.sbd};enter(data.member.role,find(cur.cid,cur.sbd).s.name);}return;}const data=await onlineRequest('/api/state');if(JSON.stringify(data.view)!==JSON.stringify(onlineBase)){if(state.sessionRole==='teacher'){TS.capture();TS.captureLesson();}const live=TS.hasLiveAttempt()&&state.sessionRole==='student'?attempt:null;const oldAssignment=live?(onlineBase?.assignments||[]).find(a=>a.id===live.assignmentId):null;const newAssignment=live?(data.view?.assignments||[]).find(a=>a.id===live.assignmentId):null;const changedLive=Boolean(live&&newAssignment&&!live.examSnapshot&&JSON.stringify(oldAssignment?.snapshot||null)!==JSON.stringify(newAssignment.snapshot||null));onlineAdopt(data.view);if(changedLive){const restored=(state.learningAttempts||[]).find(t=>t.id===live.id);if(restored)attempt=restored;toast('Giáo viên vừa cập nhật đề. Bài làm và thời gian của em được giữ nguyên; đề mới đang được tải.');window.location.reload();return;}if(!live){if(portalReadingActive())window.__portalPendingRefresh=true;else{window.__portalPendingRefresh=false;refreshPortalViewSafely();}}}else if(window.__portalPendingRefresh&&!portalReadingActive()&&!TS.hasLiveAttempt()){window.__portalPendingRefresh=false;refreshPortalViewSafely();}}catch(e){setBadge(false)}},8000);}
 
         function persist() {
@@ -1104,7 +1131,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
             if(role==='teacher')TS.resetSelection();
             state.sessionRole = role;
             try { sessionStorage.setItem('edu_session', JSON.stringify({role, cur, username: activeAccount?.username || null})); } catch(e) {}
-            $('auth-gateway-screen').classList.add('hidden');
+            $('auth-gateway-screen').classList.add('hidden'); $('public-home')?.classList.add('hidden'); $('portal-header')?.classList.remove('hidden');
             $('portal-' + role).classList.remove('hidden');
             const h = $('header-user-display'); h.classList.remove('hidden'); h.classList.add('flex');
             $('header-username-text').textContent = portalAccountLabel(name,role);
@@ -1116,7 +1143,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
             const wf=$('teacher-workspace'); if(wf) wf.removeAttribute('srcdoc'); teacherWorkspaceMounted=false;
             manualZaloDrafts=[];state.sessionRole = null; cur = null; activeAccount = null; sessionStorage.removeItem('edu_session');
             ['admin', 'teacher', 'student', 'parent'].forEach(r => $('portal-' + r).classList.add('hidden'));
-            $('auth-gateway-screen').classList.remove('hidden');
+            $('auth-gateway-screen').classList.add('hidden'); $('public-home')?.classList.remove('hidden'); $('portal-header')?.classList.add('hidden');
             $('header-user-display').classList.add('hidden'); $('header-user-display').classList.remove('flex');
             $('header-enrollment-button').classList.toggle('hidden',!['student','parent'].includes(state.sessionRole));
             renderCornerNotifications();toast('Đã đăng xuất.');
@@ -1132,7 +1159,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         function handleTeacherAuth() { loginStaff('teacher'); }
         async function studentLogin(role, pre) {
             if(hosted){try{await onlineLogin(role,{sbd:$(pre+'-login-sbd').value.trim(),password:$(pre+'-login-pass').value});}catch(e){toast(e.message)}return;}
-            const code=$(pre+'-login-sbd').value.trim(),password=$(pre+'-login-pass').value,matches=state.classes.flatMap(c=>c.students.filter(s=>s.sbd===code&&s.password===password).map(s=>({c,s})));
+            const rawCode=$(pre+'-login-sbd').value.trim(),code=role==='parent'&&/^PH/i.test(rawCode)?rawCode.slice(2).trim():rawCode,password=$(pre+'-login-pass').value,matches=state.classes.flatMap(c=>c.students.filter(s=>s.sbd===code&&s.password===password).map(s=>({c,s})));
             if(matches.length>1)return toast('SBD và mật khẩu đang trùng nhiều hồ sơ. Liên hệ quản trị để cấp SBD riêng.');
             if(!matches.length)return toast('Sai SBD hoặc mật khẩu!');
             const {c,s}=matches[0];
@@ -1140,6 +1167,21 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         }
         const handleStudentAuth = () => studentLogin('student', 'student');
         const handleParentAuth = () => studentLogin('parent', 'parent');
+        async function handleUnifiedAuth(){
+            const username=$('unified-login-user')?.value.trim()||'',password=$('unified-login-pass')?.value||'';
+            if(!username||!password)return toast('Vui lòng nhập tài khoản và mật khẩu.');
+            const role=/^PH/i.test(username)?'parent':'auto';
+            if(hosted){try{await onlineLogin(role,{username,sbd:username,password});}catch(e){toast(e.message)}return;}
+            if(role==='auto'){
+                const account=(state.accounts||[]).find(a=>a.username===username&&a.password===password);
+                if(account&&['admin','superadmin','teacher'].includes(account.role)){activeAccount=account;enter(account.role==='superadmin'?'admin':account.role,account.name||account.username);return;}
+            }
+            const actualRole=role==='parent'?'parent':'student',code=actualRole==='parent'?username.replace(/^PH/i,''):username;
+            const matches=state.classes.flatMap(c=>(c.students||[]).filter(st=>st.sbd===code&&st.password===password).map(st=>({c,s:st})));
+            if(matches.length>1)return toast('SBD và mật khẩu đang trùng nhiều hồ sơ. Liên hệ quản trị để cấp SBD riêng.');
+            if(!matches.length)return toast('Sai tài khoản hoặc mật khẩu.');
+            const {c,s}=matches[0];activeAccount=null;cur={cid:c.id,sbd:s.sbd};enter(actualRole,actualRole==='parent'?'PH em '+s.name:s.name);
+        }
         let activeGatewayCenterRole='admin';
         function paintGatewayCenterRole(tab){
             ['admin','teacher','student'].forEach(role=>{
@@ -1154,6 +1196,10 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
             $('gateway-parent-panel')?.classList.toggle('hidden',!isParent);
             if($('gw-portal-center'))$('gw-portal-center').className=isParent?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2';
             if($('gw-portal-parent'))$('gw-portal-parent').className=isParent?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+            const parentRoleButton=$('gw-tab-parent');
+            if(parentRoleButton)parentRoleButton.className=isParent
+                ?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2'
+                :'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
             if(!isParent)paintGatewayCenterRole(activeGatewayCenterRole);
         }
         function switchGatewayTab(tab){
@@ -2192,7 +2238,7 @@ function editGrade(id) {
             }catch(e){}
         }
         window.app = Object.assign(window.app || {}, {openTuitionReminder, openTuitionReminderScope,
-            switchGatewayTab, switchGatewayPortal, handleAdminAuth, handleTeacherAuth, handleStudentAuth, handleParentAuth, logoutCurrentAccount,
+            switchGatewayTab, switchGatewayPortal, handleAdminAuth, handleTeacherAuth, handleStudentAuth, handleParentAuth, handleUnifiedAuth, logoutCurrentAccount,
             switchAdminTab, openModal, closeModal, showNotification, addNewClass, deleteClass, addStudent, deleteStudent, archiveStudent, openStudentArchive, importStudents,
             setAttendance, toggleAttendanceLock, scheduleSubject, updateScheduleSubjects, addSchedule, editSchedule, deleteSchedule, sendSystemNotification, deleteNotification, deleteAllNotifications,
             changeManagedClass, changeFinanceFilter, toggleFeeStudent, toggleFeeClass, selectFeeVisible,selectFeeAll,applyFeeBulkChanges,previewBulkFees,changeTuitionExtra,editFeeRate, saveFeeRate, printFinance, studentFeeDetails, renderAdminStudentsTable, renderAdminFinance, updateStudentFeeStatus, saveTuitionPayment, rememberTuitionNote, saveTuitionNote, updateFeeAmount, openTaxExport, exportFinance,
