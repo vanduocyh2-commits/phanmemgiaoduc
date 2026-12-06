@@ -2,6 +2,39 @@
 <html lang="vi">
 <head>
     <script>
+    /* Keep portal authentication isolated to this browser tab. */
+    (function () {
+        var KEY = 'portal_tab_session_v1';
+        var nativeFetch = window.fetch.bind(window);
+        function getToken() { try { return sessionStorage.getItem(KEY) || ''; } catch (_) { return ''; } }
+        function saveToken(token) { try { sessionStorage.setItem(KEY, token); } catch (_) {} }
+        function clearToken() { try { sessionStorage.removeItem(KEY); } catch (_) {} }
+        window.fetch = function (input, init) {
+            var url = null;
+            try { url = new URL(input instanceof Request ? input.url : String(input), window.location.href); } catch (_) {}
+            var isPortalApi = !!url && url.origin === window.location.origin && url.pathname.indexOf('/api/') === 0;
+            var requestInit = init;
+            if (isPortalApi) {
+                var headers = new Headers(input instanceof Request ? input.headers : undefined);
+                if (init && init.headers) new Headers(init.headers).forEach(function (value, key) { headers.set(key, value); });
+                var token = getToken();
+                headers.set('Authorization', 'Bearer ' + token);
+                requestInit = Object.assign({}, init || {}, { headers: headers });
+            }
+            return nativeFetch(input, requestInit).then(function (response) {
+                if (isPortalApi && response.ok && (url.pathname === '/api/login' || url.pathname === '/api/admissions')) {
+                    return response.clone().json().then(function (payload) {
+                        if (payload && typeof payload.token === 'string' && payload.token) saveToken(payload.token);
+                        return response;
+                    }).catch(function () { return response; });
+                }
+                if (isPortalApi && url.pathname === '/api/logout' && response.ok) clearToken();
+                return response;
+            });
+        };
+    })();
+    </script>
+    <script>
     (function () {
         var centerRoles = ['admin', 'teacher', 'student'];
         var activeCenterRole = 'admin';
