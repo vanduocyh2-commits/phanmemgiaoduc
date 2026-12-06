@@ -11,7 +11,7 @@ test('portal browser sessions are stored per tab and attached to same-origin API
   assert.match(html, /sessionStorage\.setItem\(KEY, token\)/);
   assert.match(html, /url\.origin === window\.location\.origin/);
   assert.match(html, /url\.pathname\.indexOf\('\/api\/'\) === 0/);
-  assert.match(html, /headers\.set\('Authorization', 'Bearer ' \+ token\)/);
+  assert.match(html, /if \(!headers\.has\('Authorization'\)\) headers\.set\('Authorization', 'Bearer ' \+ token\)/);
   assert.match(html, /url\.pathname === '\/api\/logout'.*clearToken\(\)/s);
 });
 
