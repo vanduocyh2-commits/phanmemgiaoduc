@@ -57,6 +57,23 @@ jobs:
             echo "=== SERVICE STATE ==="
             systemctl show "$SERVICE" --no-pager -p LoadState -p ActiveState -p SubState -p Result -p MainPID -p NRestarts -p ExecMainCode -p ExecMainStatus -p ExecMainStartTimestamp -p ExecMainExitTimestamp -p User -p Group -p WorkingDirectory -p FragmentPath -p DropInPaths -p ExecStart -p Restart -p RestartUSec 2>&1
 
+            echo "=== DEPLOY HELPER SOURCE (READ ONLY; SECRETS REDACTED) ==="
+            if [ -r "$HELPER" ]; then
+              echo "HELPER_READABLE_BY_DEPLOY_USER=yes"
+              sed -n '1,320p' "$HELPER" 2>&1 | redact
+            else
+              echo "HELPER_READABLE_BY_DEPLOY_USER=no"
+              ls -l "$HELPER" 2>&1
+            fi
+
+            echo "=== SYSTEMD UNIT SOURCE (READ ONLY; ENV VALUES OMITTED) ==="
+            UNIT=/etc/systemd/system/phanmemgiaoduc.service
+            if [ -r "$UNIT" ]; then
+              sed -n '1,180p' "$UNIT" 2>&1 | redact
+            else
+              echo "SERVICE_UNIT_NOT_READABLE"
+              ls -l "$UNIT" 2>&1
+            fi
             echo "=== SERVICE UNIT WITH PRIVILEGED READ IF ALLOWED ==="
             sudo -n systemctl cat "$SERVICE" 2>&1 | redact
 
