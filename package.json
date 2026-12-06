@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env portal-server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --import ./test/legacy-cookie-compat.mjs --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=22.9"
