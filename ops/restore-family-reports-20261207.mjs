@@ -115,8 +115,13 @@ try {
   const postNeedle = "if(p==='/api/tuition/published-reports/export'&&req.method==='POST')";
   if (!server.includes(getNeedle) || !server.includes(postNeedle)) {
     if (!server.includes('tuitionPublicationStatus')) fail('Máy chủ VPS thiếu tuitionPublicationStatus; không thể thêm API công bố an toàn.');
-    if (!reports.includes('familyFeeAccess') || !reports.includes('publishedMonths')) {
-      fail('buildClassReport trên VPS chưa có kiểm soát quyền tháng học phí đã công bố; dừng để tránh lộ dữ liệu.');
+    const feeGuardStart = reports.indexOf('export function buildClassReport(');
+    const feeGuardEnd = reports.indexOf("if(!['fees','grades'].includes(kind)", feeGuardStart);
+    const feeGuard = feeGuardStart >= 0 && feeGuardEnd > feeGuardStart
+      ? reports.slice(feeGuardStart, feeGuardEnd)
+      : '';
+    if (!feeGuard.includes('familyFeeAccess') || !feeGuard.includes('publishedMonths')) {
+      fail('buildClassReport chưa có đủ điều kiện xác thực tài khoản và tháng học phí đã công bố sau khi vá; dừng an toàn.');
     }
     const pubStart = upstreamServer.indexOf(getNeedle);
     const pubEnd = upstreamServer.indexOf("if(p==='/api/tuition/publications')", pubStart);
