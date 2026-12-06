@@ -35,14 +35,14 @@ test('portal fetch wrapper preserves explicit vault authorization while adding t
   assert.ok(script, 'tab-session bootstrap script should exist');
   const calls = [];
   const window = {
-    location: { href: 'https://portal.test/' },
+    location: { href: 'https://portal.test/', origin: 'https://portal.test' },
     sessionStorage: { getItem: () => 'tab-token', setItem() {}, removeItem() {} },
     fetch: async (_input, init) => {
       calls.push(init);
       return { ok: false };
     }
   };
-  vm.runInNewContext(script, { window, URL, Request, Headers });
+  vm.runInNewContext(script, { window, URL, Request, Headers, sessionStorage: window.sessionStorage });
   await window.fetch('/api/files/answer', { headers: { Authorization: 'Bearer vault-token' } });
   await window.fetch('/api/state');
   assert.equal(calls[0].headers.get('Authorization'), 'Bearer vault-token');
