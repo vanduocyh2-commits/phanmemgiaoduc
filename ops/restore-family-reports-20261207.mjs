@@ -42,13 +42,34 @@ try {
   if (!familyFunction.includes('export function buildFamilyPortalReport') || !familyFunction.endsWith('}')) {
     fail('Đoạn hàm báo cáo gia đình từ GitHub không đầy đủ.');
   }
-  if (!reports.includes('export function buildFamilyPortalReport')) {
-    const importLines = reports.slice(0, 2500);
-    for (const helper of ['collectible', 'received', 'outstanding', 'recalculateTuition', 'monthIndex', 'sessionsInMonth']) {
-      if (!new RegExp('\\b' + helper + '\\b').test(importLines)) {
-        fail('Module VPS thiếu import phụ thuộc ' + helper + '; dừng để tránh tạo module lỗi.');
-      }
+  const detailStart = upstreamReports.indexOf('export function buildTuitionDetailReport(');
+  if (detailStart < 0 || detailStart >= familyStart) fail('Không tìm thấy hàm báo cáo học phí chi tiết trong nguồn main.');
+  const detailFunction = upstreamReports.slice(detailStart, familyStart).trim();
+  const importLines = reports.slice(0, 2500);
+  for (const helper of ['collectible', 'received', 'outstanding', 'recalculateTuition', 'monthIndex', 'sessionsInMonth']) {
+    if (!new RegExp('\\b' + helper + '\\b').test(importLines)) {
+      fail('Module VPS thiếu import phụ thuộc ' + helper + '; dừng để tránh tạo module lỗi.');
     }
+  }
+
+  // Keep the VPS calculation/export body, but restore the authenticated family + published-month guard.
+  const secureStart = upstreamReports.indexOf('export function buildClassReport(');
+  const secureBody = upstreamReports.indexOf("if(!['fees','grades'].includes(kind)", secureStart);
+  const localStart = reports.indexOf('export function buildClassReport(');
+  const localBody = reports.indexOf("if(!['fees','grades'].includes(kind)", localStart);
+  if (secureStart < 0 || secureBody < 0 || localStart < 0 || localBody < 0) {
+    fail('Không xác định được phần kiểm soát quyền trong buildClassReport; dừng an toàn.');
+  }
+  if (!reports.slice(localStart, localBody).includes('familyFeeAccess') ||
+      !reports.slice(localStart, localBody).includes('publishedMonths')) {
+    const securePrefix = upstreamReports.slice(secureStart, secureBody);
+    reports = reports.slice(0, localStart) + securePrefix + reports.slice(localBody);
+  }
+
+  if (!reports.includes('export function buildTuitionDetailReport(')) {
+    reports = reports.trimEnd() + '\n\n' + detailFunction + '\n';
+  }
+  if (!reports.includes('export function buildFamilyPortalReport')) {
     reports = reports.trimEnd() + '\n\n' + familyFunction + '\n';
   }
 
@@ -57,7 +78,8 @@ try {
   if (!importMatch) fail('Không xác định được import class-reports.mjs trong portal-server.mjs.');
   if (!importMatch[1].split(',').map(x => x.trim()).includes('buildFamilyPortalReport')) {
     const names = importMatch[1].split(',').map(x => x.trim()).filter(Boolean);
-    names.push('buildFamilyPortalReport');
+    if (!names.includes('buildTuitionDetailReport')) names.push('buildTuitionDetailReport');
+    if (!names.includes('buildFamilyPortalReport')) names.push('buildFamilyPortalReport');
     const replacement = 'import {' + names.join(',') + "} from './class-reports.mjs';";
     server = server.replace(importMatch[0], replacement);
   }
