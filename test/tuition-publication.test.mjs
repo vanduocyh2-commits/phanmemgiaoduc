@@ -31,3 +31,16 @@ test('tuition publication is admin-only and rejects empty, excessive, or unknown
   assert.throws(()=>publishClassTuition(d,{role:'admin',username:'admin'},{classIds:[],month:'Tháng 11/2026'}),/Chọn từ 1 đến 100 lớp/);
   assert.throws(()=>publishClassTuition(d,{role:'admin',username:'admin'},{classId:'missing',month:'Tháng 11/2026'}),/Không tìm thấy/);
 });
+
+test('legacy monthly publication flags preserve access to historical published tuition months',()=>{
+ const d=emptyState(),month='Tháng 10/2026';
+ const c={id:'legacy',name:'8A',students:[
+  {sbd:'S1',fees:{[month]:{amount:80000,publishedToParents:true,publishedAt:'2026-10-01T08:00:00.000Z'}}},
+  {sbd:'S2',fees:{[month]:{amount:40000,publishedToParents:true,publishedAt:'2026-10-01T08:00:00.000Z'}}}
+ ]};
+ d.classes=[c];
+ assert.equal(tuitionPublicationStatus(d,c,month),true);
+ c.students[1].fees[month].publishedToParents=false;
+ c.students[1].fees[month].publishedAt='';
+ assert.equal(tuitionPublicationStatus(d,c,month),false);
+});
