@@ -210,45 +210,40 @@ test('November startup recovery remains retryable when a historical student rate
 });
 
 
-test('health endpoint reports only aggregated November recovery status',async()=>{
- const d=emptyState('admin-test-123456');
- d._tuitionRecoveryMigrations={november2026ClosedCycleV2:{version:2,
-  restoredAt:'2026-12-02T13:00:00.000Z',
-  classes:[{classId:'private-a',className:'9A3',recalculatedStudents:12,historicalRestoredStudents:5,historicalSessions:45},{classId:'private-b',className:'11A2',recalculatedStudents:8,historicalRestoredStudents:3,historicalSessions:18}]
- }};
- const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}}});
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- try{
-  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
-  assert.equal(response.status,200);
-  const body=await response.json();
-  assert.equal(body.tuitionRecovery.completed,true);
-  assert.equal(body.tuitionRecovery.recalculatedStudents,20);
-  assert.equal(body.tuitionRecovery.historicalSessions,63);
-  assert.deepEqual(body.tuitionRecovery.classes.map(row=>row.className),['9A3','11A2']);
-  assert.equal(JSON.stringify(body).includes('private-a'),false);
- }finally{await new Promise(resolve=>server.close(resolve));}
+test('public health endpoint never exposes aggregated November tuition recovery data',async()=>{
+  const d=emptyState('admin-test-123456');
+  d._tuitionRecoveryMigrations={november2026ClosedCycleV2:{version:2,
+   restoredAt:'2026-12-02T13:00:00.000Z',
+   classes:[{classId:'private-a',className:'9A3',recalculatedStudents:12,historicalRestoredStudents:5,historicalSessions:45},{classId:'private-b',className:'11A2',recalculatedStudents:8,historicalRestoredStudents:3,historicalSessions:18}]
+  }};
+  let reads=0;
+  const store={read:async()=>{reads++;return structuredClone(d)},mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}};
+  const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
+   assert.equal(response.status,200);
+   assert.deepEqual(await response.json(),{ok:true,mode:'hosted',status:'healthy'});
+   assert.equal(reads,0);
+  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
 
-test('health endpoint reports incomplete recovery attempt and missing rates without exposing student identifiers',async()=>{
- const d=emptyState('admin-test-123456');
- d._tuitionRecoveryMigrations={november2026ClosedCycleAttempt:{
-  attemptedAt:'2026-12-02T13:00:00.000Z',needsRate:2,repairedRoles:6,changedRecords:9,
-  classes:[{classId:'private-a',className:'9A3',recalculatedStudents:4,historicalRestoredStudents:2,historicalSessions:18,needsRate:1,changedRecords:5},{classId:'private-b',className:'11A2',recalculatedStudents:3,historicalRestoredStudents:1,historicalSessions:12,needsRate:1,changedRecords:4}]
- }};
- const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store:{read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}}});
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- try{
-  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
-  const body=await response.json();
-  assert.equal(body.tuitionRecovery.completed,false);
-  assert.equal(body.tuitionRecovery.attempted,true);
-  assert.equal(body.tuitionRecovery.needsRate,2);
-  assert.equal(body.tuitionRecovery.recalculatedStudents,7);
-  assert.equal(body.tuitionRecovery.historicalSessions,30);
-  assert.equal(JSON.stringify(body).includes('private-a'),false);
- }finally{await new Promise(resolve=>server.close(resolve));}
+test('public health endpoint does not reveal incomplete recovery attempts or missing tuition rates',async()=>{
+  const d=emptyState('admin-test-123456');
+  d._tuitionRecoveryMigrations={november2026ClosedCycleAttempt:{
+   attemptedAt:'2026-12-02T13:00:00.000Z',needsRate:2,repairedRoles:6,changedRecords:9,
+   classes:[{classId:'private-a',className:'9A3',recalculatedStudents:4,historicalRestoredStudents:2,historicalSessions:18,needsRate:1,changedRecords:5},{classId:'private-b',className:'11A2',recalculatedStudents:3,historicalRestoredStudents:1,historicalSessions:12,needsRate:1,changedRecords:4}]
+  }};
+  let reads=0;
+  const store={read:async()=>{reads++;return structuredClone(d)},mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)}};
+  const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
+   assert.deepEqual(await response.json(),{ok:true,mode:'hosted',status:'healthy'});
+   assert.equal(reads,0);
+  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
 
@@ -265,28 +260,25 @@ test('November recovery records the exact safe reason when the required class na
 });
 
 
-test('health checks report November recovery state without triggering any tuition mutation',async()=>{
- let d=emptyState('admin-test-123456'),mutations=0;
- d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
- const store={
-  ready:()=>true,
-  read:async()=>structuredClone(d),
-  mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}
- };
- const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- try{
-  const url='http://127.0.0.1:'+server.address().port+'/api/health';
-  const first=await (await fetch(url)).json();
-  assert.equal(first.tuitionRecovery.completed,false);
-  assert.equal(first.tuitionRecovery.attempted,false);
-  assert.equal(mutations,0);
-  assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycleV3,undefined);
-  const second=await (await fetch(url)).json();
-  assert.equal(second.tuitionRecovery.completed,false);
-  assert.equal(second.tuitionRecovery.attempted,false);
-  assert.equal(mutations,0);
- }finally{await new Promise(resolve=>server.close(resolve));}
+test('public health checks do not read tuition state or trigger tuition mutations',async()=>{
+  let d=emptyState('admin-test-123456'),mutations=0,reads=0;
+  d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
+  const store={
+   ready:()=>true,
+   read:async()=>{reads++;return structuredClone(d)},
+   mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}
+  };
+  const server=createPortalServer({env:{SESSION_SECRET:'s'.repeat(64)},store});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+   const url='http://127.0.0.1:'+server.address().port+'/api/health';
+   const expected={ok:true,mode:'hosted',status:'healthy'};
+   assert.deepEqual(await (await fetch(url)).json(),expected);
+   assert.deepEqual(await (await fetch(url)).json(),expected);
+   assert.equal(reads,0);
+   assert.equal(mutations,0);
+   assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycleV3,undefined);
+  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
 
