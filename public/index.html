@@ -5519,7 +5519,7 @@ function printExamPreview(){if(!$('ts-preview')?.innerHTML)return;document.body.
    saveMonitorDraft();
   }
   put();
-  if(hosted&&navigator.sendBeacon){
+  if(hosted&&typeof fetch==='function'){
    const body={assignmentId:active.assignmentId,attemptId:active.id,startedAt:active.startedAt,answers:copy(active.answers||{}),files:copy(active.files||{})};
    if(monitored)body.events=monitorEvents();
    try{fetch(monitored?'/api/exam-events':'/api/exam-draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{});}catch(e){}
