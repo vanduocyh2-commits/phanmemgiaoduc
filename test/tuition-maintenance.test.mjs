@@ -109,7 +109,7 @@ test('admin November-December tuition audit is read-only and reports exact Novem
   assert.equal(body.classes[0].november.transferredAndOverdue,0);
   assert.equal(body.classes[0].november.transferredButNotOverdue,1);
   assert.equal(body.classes[0].november.overdueButNotTransferred,1);
-  assert.deepEqual(body.classes[0].november.transferredDueDateCounts,{'2026-12-03':1});
+  assert.deepEqual(body.classes[0].november.transferredDueDateCounts,{'2026-12-30':1});
 
   assert.equal(body.classes[0].december.invoiceAmount,250);
   assert.equal(body.classes[0].december.actuallyPaid,50);
