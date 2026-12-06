@@ -15,7 +15,7 @@ export function moveFamilyCredentials(d,secret,fromClassId,toClassId,sbd,toSbd=s
  for(const role of ['student','parent']){
   const oldId=familyAccountKey(role,fromClassId,sbd),id=familyAccountKey(role,toClassId,toSbd),hash=d._auth[oldId],password=hash?open(d,secret,oldId,hash):null;
   if(hash)d._auth[id]=hash;
-  if(d._familyAccounts?.[oldId])d._familyAccounts[id]={...d._familyAccounts[oldId],username:toSbd,version:randomUUID()};
+  if(d._familyAccounts?.[oldId])d._familyAccounts[id]={...d._familyAccounts[oldId],username:role==='parent'?'PH'+toSbd:toSbd,version:randomUUID()};
   if(password!==null)(d._familyPasswordVault??={})[id]=seal(secret,id,password,hash);
   delete d._auth[oldId];if(d._familyAccounts)delete d._familyAccounts[oldId];if(d._familyPasswordVault)delete d._familyPasswordVault[oldId];
  }
