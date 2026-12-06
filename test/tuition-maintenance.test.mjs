@@ -221,11 +221,9 @@ test('health endpoint reports only aggregated November recovery status',async()=
   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
   assert.equal(response.status,200);
   const body=await response.json();
-  assert.equal(body.tuitionRecovery.completed,true);
-  assert.equal(body.tuitionRecovery.recalculatedStudents,20);
-  assert.equal(body.tuitionRecovery.historicalSessions,63);
-  assert.deepEqual(body.tuitionRecovery.classes.map(row=>row.className),['9A3','11A2']);
-  assert.equal(JSON.stringify(body).includes('private-a'),false);
+   assert.deepEqual(body,{ok:true,mode:'hosted',version:'development'});
+   assert.equal(body.tuitionRecovery,undefined);
+   assert.equal(body.billingAudit,undefined);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -241,12 +239,9 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
  try{
   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
   const body=await response.json();
-  assert.equal(body.tuitionRecovery.completed,false);
-  assert.equal(body.tuitionRecovery.attempted,true);
-  assert.equal(body.tuitionRecovery.needsRate,2);
-  assert.equal(body.tuitionRecovery.recalculatedStudents,7);
-  assert.equal(body.tuitionRecovery.historicalSessions,30);
-  assert.equal(JSON.stringify(body).includes('private-a'),false);
+   assert.deepEqual(body,{ok:true,mode:'hosted',version:'development'});
+   assert.equal(body.tuitionRecovery,undefined);
+   assert.equal(body.billingAudit,undefined);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -277,14 +272,15 @@ test('health checks report November recovery state without triggering any tuitio
  try{
   const url='http://127.0.0.1:'+server.address().port+'/api/health';
   const first=await (await fetch(url)).json();
-  assert.equal(first.tuitionRecovery.completed,false);
-  assert.equal(first.tuitionRecovery.attempted,false);
-  assert.equal(mutations,0);
+   assert.deepEqual(first,{ok:true,mode:'hosted',version:'development'});
+   assert.equal(first.tuitionRecovery,undefined);
+   assert.equal(first.billingAudit,undefined);
+   assert.equal(mutations,0);
   assert.equal(d._tuitionRecoveryMigrations?.november2026ClosedCycleV3,undefined);
   const second=await (await fetch(url)).json();
-  assert.equal(second.tuitionRecovery.completed,false);
-  assert.equal(second.tuitionRecovery.attempted,false);
-  assert.equal(mutations,0);
+   assert.deepEqual(second,{ok:true,mode:'hosted',version:'development'});
+   assert.equal(second.tuitionRecovery,undefined);
+   assert.equal(mutations,0);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
