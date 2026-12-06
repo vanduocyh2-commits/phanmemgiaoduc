@@ -604,98 +604,35 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
 
     <!-- AUTH GATEWAY SCREEN -->
     <div id="auth-gateway-screen" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6 my-4 auth-home-shell">
-        <div class="max-w-6xl w-full bg-white rounded-[2rem] shadow-2xl border border-white/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 auth-home-card">
-            
+        <div class="max-w-4xl w-full bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
             <div class="lg:col-span-5 bg-gradient-to-br from-indigo-700 via-indigo-800 to-violet-900 text-white p-8 flex flex-col justify-between relative overflow-hidden">
                 <div class="relative z-10 space-y-5">
-                    <div class="w-14 h-14 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center text-2xl shadow-inner border border-white/20">
-                        <i class="fa-solid fa-school-circle-check"></i>
-                    </div>
+                    <div class="w-14 h-14 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center text-2xl shadow-inner border border-white/20"><i class="fa-solid fa-school-circle-check"></i></div>
                     <div class="space-y-2">
-                        <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold uppercase tracking-wider">NỀN TẢNG GIÁO DỤC KẾT NỐI</span>
-                        <h2 class="text-3xl sm:text-4xl font-black leading-tight tracking-tight">Kết nối tri thức.<br><span class="text-cyan-200">Chắp cánh tương lai.</span></h2>
-                        <p class="text-sm text-indigo-100 leading-7">Không gian học tập và quản lý giáo dục đồng bộ dành cho nhà trường, giáo viên, học sinh và phụ huynh. Theo dõi học tập, chuyên cần và học phí trên một nền tảng.</p><div class="grid grid-cols-2 gap-3 pt-2"><div class="rounded-2xl border border-white/15 bg-white/10 p-3"><b class="block text-sm">Học tập</b><span class="text-[11px] text-indigo-100">Bài tập · Kiểm tra · Kết quả</span></div><div class="rounded-2xl border border-white/15 bg-white/10 p-3"><b class="block text-sm">Kết nối</b><span class="text-[11px] text-indigo-100">Giáo viên · Gia đình · Học sinh</span></div></div>
+                        <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold uppercase tracking-wider">Hệ thống học tập thống nhất</span>
+                        <h2 class="text-2xl font-extrabold leading-tight">CONNECTING THE FUTURE</h2>
+                        <p class="text-xs text-indigo-200 leading-relaxed">Một tài khoản đăng nhập chung cho quản trị, giáo viên, học sinh và phụ huynh.</p>
                     </div>
                 </div>
                 <div class="relative z-10 pt-8 border-t border-white/15 text-[11px] text-indigo-200 flex items-center justify-between">
-                    <span>GV: <strong class="text-white">Thầy Bùi Văn Được</strong></span>
-                    <span>KNTT &copy; 2026</span>
+                    <span>GV: <strong class="text-white">Thầy Bùi Văn Được</strong></span><span>Kết nối tri thức · 2026</span>
                 </div>
             </div>
-
             <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-5">
-                <div id="gateway-portal-tabs" class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
-                    <button type="button" onclick="window.app.switchGatewayPortal('center')" id="gw-portal-center" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-building-columns"></i> CỔNG TRUNG TÂM
-                        <span class="hidden sm:inline text-[10px] font-semibold opacity-80">· Quản trị, Giáo viên, Học sinh</span>
-                    </button>
-                    <button type="button" onclick="window.app.switchGatewayPortal('parent')" id="gw-portal-parent" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-people-roof"></i> CỔNG PHỤ HUYNH
-                    </button>
+                <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+                    <button type="button" class="text-xs font-bold text-indigo-700 hover:text-indigo-900" onclick="window.app.showLanding()"><i class="fa-solid fa-arrow-left mr-1"></i> Về trang chủ</button>
+                    <button type="button" class="ctf-btn ctf-btn-primary" style="padding:9px 13px;font-size:11px" onclick="window.app.openPublicRegistration()"><i class="fa-solid fa-user-plus"></i> Đăng ký mới</button>
                 </div>
-                <div id="gateway-center-panel" class="space-y-4">
-                    <div id="gateway-role-tabs" class="grid grid-cols-3 gap-1 bg-white p-1.5 rounded-2xl border border-slate-200">
-                        <button type="button" onclick="window.app.switchGatewayTab('admin')" id="gw-tab-admin" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2"><i class="fa-solid fa-user-tie"></i> QUẢN TRỊ</button>
-                        <button type="button" onclick="window.app.switchGatewayTab('teacher')" id="gw-tab-teacher" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-chalkboard-user"></i> GIÁO VIÊN</button>
-                        <button type="button" onclick="window.app.switchGatewayTab('student')" id="gw-tab-student" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-user-graduate"></i> HỌC SINH</button>
-                    </div>
-
-                <!-- FORM 1: QUẢN TRỊ -->
-                <div id="gateway-form-admin" class="space-y-4 animate-fade-in">
-                    <div class="border-b border-slate-100 pb-2">
-                        <h3 class="text-lg font-extrabold text-slate-800">Cổng Quản trị Điều Hành Trung Tâm</h3>
-                        <p class="text-xs text-slate-500">Đăng nhập bằng tài khoản do trung tâm cấp</p>
-                    </div>
-                    <div class="space-y-3 text-left">
-                        <div>
-                            <label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label>
-                            <input type="text" id="admin-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleAdminAuth();}">
-                        </div>
-                        <div>
-                            <label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label>
-                            <input type="password" id="admin-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleAdminAuth();}">
-                        </div>
-                        <button onclick="window.app.handleAdminAuth()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition">
-                            <i class="fa-solid fa-lock-open mr-1.5"></i> Đăng Nhập Cổng Quản trị
-                        </button>
-                    </div>
-                </div>
-
-                <!-- FORM 2: GIÁO VIÊN -->
-                <div id="gateway-form-teacher" class="hidden space-y-4 animate-fade-in">
-                    <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Quản Trị Giáo Viên</h3></div>
-                    <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Tài khoản:</label><input type="text" id="teacher-login-user" value="" class="w-full p-2.5 border rounded-xl text-xs font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleTeacherAuth();}"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="teacher-login-pass" value="" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleTeacherAuth();}"></div>
-                        <button onclick="window.app.handleTeacherAuth()" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition"><i class="fa-solid fa-chalkboard-user mr-1.5"></i> Đăng Nhập GV</button>
-                    </div>
-                </div>
-
-                <!-- FORM 3: HỌC SINH -->
-                <div id="gateway-form-student" class="hidden space-y-4 animate-fade-in">
-                    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                        <h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Học Sinh</h3>
-                    </div>
-                    <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="student-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="student-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập tên đăng nhập phụ huynh, ví dụ PHK9A201" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="student-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
-                        <button onclick="window.app.handleStudentAuth()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Học Sinh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'student')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('student')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
-                    </div>
-                </div>
-
-
-                </div>
-                <div id="gateway-parent-panel" class="hidden space-y-4">                <!-- FORM 4: PHỤ HUYNH -->
-                <div id="gateway-form-parent" class="space-y-4 animate-fade-in">
-                    <div class="border-b border-slate-100 pb-2"><h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Cổng Phụ Huynh</h3></div>
-                    <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="parent-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="parent-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleParentAuth();}"></div>
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="parent-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleParentAuth();}"></div>
-                        <button onclick="window.app.handleParentAuth()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Phụ Huynh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn" style="width:100%" onclick="window.app.openEnrollmentForm(null,'parent')">Đăng ký học mới</button><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('parent')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa được cấp SBD? Đăng ký tại đây, quản trị duyệt và phân lớp sau.</p></div>
-                    </div>
-                </div>
-                </div>
-
+                <div><h3 class="text-lg font-extrabold text-slate-800">Đăng nhập hệ thống</h3><p class="text-xs text-slate-500">Sử dụng tài khoản và mật khẩu trung tâm đã cấp</p></div>
+                <form id="gateway-unified-login" class="space-y-3 text-left" onsubmit="event.preventDefault();window.app.handleUnifiedAuth();">
+                    <div><label class="text-xs font-bold text-slate-700 block mb-1" for="unified-login-user">Tài khoản / SBD</label>
+                        <input id="unified-login-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="Tên tài khoản hoặc SBD (phụ huynh dùng PHK9A201)" class="w-full p-3 border rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-200" required></div>
+                    <div><label class="text-xs font-bold text-slate-700 block mb-1" for="unified-login-pass">Mật khẩu</label>
+                        <input id="unified-login-pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-3 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200" required></div>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Đăng nhập</button>
+                    <p class="text-[11px] text-slate-500 text-center">Hệ thống tự nhận diện loại tài khoản. Phụ huynh đăng nhập bằng tên tài khoản có tiền tố <strong>PH</strong>, ví dụ PHK9A201.</p>
+                    <div class="pt-3 border-t"><button type="button" class="ts-btn ts-secondary w-full" onclick="window.app.openPendingAdmissionLogin('student')">Đăng nhập hồ sơ học sinh chờ duyệt</button></div>
+                </form>
             </div>
         </div>
     </div>
@@ -1166,7 +1103,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         function onlinePersist(){if(!onlineMember||!onlineBase)return;onlineDirty=true;clearTimeout(onlineTimer);onlineTimer=setTimeout(()=>{onlineQueue=onlineQueue.catch(()=>{}).then(onlineFlush)},250);}
         async function onlineFlush(){clearTimeout(onlineTimer);if(onlineFlushPromise){await onlineFlushPromise;return onlineFlush();}if(onlineBusy)throw Error('Đang lưu dữ liệu khác, vui lòng thử lại sau.');const task=onlineFlushNow();onlineFlushPromise=task;try{return await task;}finally{if(onlineFlushPromise===task)onlineFlushPromise=null;}}
         async function onlineFlushNow(){const changes=onlineDelta();if(!Object.keys(changes).length){onlineDirty=false;return;}onlineBusy=true;const sentState=copy(state);try{const data=await onlineRequest('/api/state',{method:'PUT',body:JSON.stringify({changes})});const follow=onlineDelta(sentState,state);onlineAdopt(data.view);for(const [k,delta]of Object.entries(follow)){const key=r=>r.id||[r.lessonId,r.classId,r.sbd].join('|');state[k]=state[k].filter(r=>!delta.remove.includes(key(r))&&!delta.upsert.some(n=>key(n)===key(r))).concat(delta.upsert);}if(Object.keys(follow).length)onlinePersist();setBadge(true);if(!TS.hasLiveAttempt())refreshUI();}catch(e){onlineDirty=true;setBadge(Number.isInteger(e.status));toast((Number.isInteger(e.status)?'Máy chủ đã phản hồi nhưng từ chối lưu: ':'Mất kết nối máy chủ: ')+e.message);throw e;}finally{onlineBusy=false;}}
-        async function onlineLogin(role,input){const data=await onlineRequest('/api/login',{method:'POST',body:JSON.stringify({role,...input})});onlineAdopt(data.view);onlineMember=data.member;if(data.member.pendingAdmission){activeAccount=null;cur=null;enter(role,data.member.name);return;}if(role==='teacher'||role==='admin'){activeAccount=state.accounts.find(a=>a.username===input.username);cur=null;enter(role,activeAccount.name||activeAccount.username)}else {activeAccount=null;cur={cid:data.member.cid,sbd:data.member.sbd};const s=find(cur.cid,cur.sbd).s;enter(role,role==='parent'?'PH em '+s.name:s.name)} }
+        async function onlineLogin(role,input){const data=await onlineRequest('/api/login',{method:'POST',body:JSON.stringify({role,...input})});onlineAdopt(data.view);onlineMember=data.member;const actualRole=data.member.role;if(data.member.pendingAdmission){activeAccount=null;cur=null;enter(actualRole,data.member.name);return;}if(actualRole==='teacher'||actualRole==='admin'){activeAccount=state.accounts.find(a=>a.username===input.username);cur=null;enter(actualRole,activeAccount?.name||activeAccount?.username||input.username)}else {activeAccount=null;cur={cid:data.member.cid,sbd:data.member.sbd};const s=find(cur.cid,cur.sbd).s;enter(actualRole,actualRole==='parent'?'PH em '+s.name:s.name)} }
         async function onlineInit(){const data=await onlineRequest('/api/session');onlineAdopt(data.view);onlineMember=data.member;if(data.member){if(data.member.pendingAdmission){activeAccount=null;cur=null;enter(data.member.role,data.member.name);}else if(['admin','teacher'].includes(data.member.role)){activeAccount=state.accounts.find(a=>a.username===data.member.username);enter(data.member.role,activeAccount.name||activeAccount.username)}else {cur={cid:data.member.cid,sbd:data.member.sbd};const s=find(cur.cid,cur.sbd).s;enter(data.member.role,data.member.role==='parent'?'PH em '+s.name:s.name)}}else refreshUI();setBadge(true);PortalFiles.setup=()=>toast('Kho trực tuyến đã kết nối với tài khoản đăng nhập. File được lưu trên máy chủ.');if(!window.__portalActivityTracking){const noteActivity=event=>{const now=Date.now();window.__portalLastInteractionAt=now;if(['scroll','wheel','touchmove'].includes(event.type))window.__portalLastScrollAt=now;};window.__portalActivityTracking=true;['pointerdown','keydown','scroll','wheel','touchstart','touchmove'].forEach(type=>window.addEventListener(type,noteActivity,{passive:true,capture:true}));}const portalReadingActive=()=>window.__portalReadingHold===true||Boolean(document.querySelector('#ts-mark[data-submission-id],.assignment-attempt-statistics[open],details[open]'))||(['admin','teacher'].includes(state.sessionRole)&&(Date.now()-(window.__portalLastInteractionAt||0)<18000||Date.now()-(window.__portalLastScrollAt||0)<45000));const refreshPortalViewSafely=()=>{const x=window.scrollX,y=window.scrollY;refreshUI();requestAnimationFrame(()=>window.scrollTo({left:x,top:y,behavior:'instant'}));};window.__portalPendingRefresh=false;setInterval(async()=>{if(!onlineMember||onlineBusy||onlineDirty||document.visibilityState==='hidden'||document.querySelector('#subject-edit-modal,#roster-import-modal')||window.__portalReadingHold===true||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')||Boolean(document.querySelector('#ts-mark')?.dataset.submissionId))return;try{if(onlineMember.pendingAdmission){const data=await onlineRequest('/api/session');const wasPending=onlineMember.pendingAdmission;onlineMember=data.member;onlineAdopt(data.view);if(wasPending&&data.member&&!data.member.pendingAdmission){cur={cid:data.member.cid,sbd:data.member.sbd};enter(data.member.role,find(cur.cid,cur.sbd).s.name);}return;}const data=await onlineRequest('/api/state');if(JSON.stringify(data.view)!==JSON.stringify(onlineBase)){if(state.sessionRole==='teacher'){TS.capture();TS.captureLesson();}const live=TS.hasLiveAttempt()&&state.sessionRole==='student'?attempt:null;const oldAssignment=live?(onlineBase?.assignments||[]).find(a=>a.id===live.assignmentId):null;const newAssignment=live?(data.view?.assignments||[]).find(a=>a.id===live.assignmentId):null;const changedLive=Boolean(live&&newAssignment&&!live.examSnapshot&&JSON.stringify(oldAssignment?.snapshot||null)!==JSON.stringify(newAssignment.snapshot||null));onlineAdopt(data.view);if(changedLive){const restored=(state.learningAttempts||[]).find(t=>t.id===live.id);if(restored)attempt=restored;toast('Giáo viên vừa cập nhật đề. Bài làm và thời gian của em được giữ nguyên; đề mới đang được tải.');window.location.reload();return;}if(!live){if(portalReadingActive())window.__portalPendingRefresh=true;else{window.__portalPendingRefresh=false;refreshPortalViewSafely();}}}else if(window.__portalPendingRefresh&&!portalReadingActive()&&!TS.hasLiveAttempt()){window.__portalPendingRefresh=false;refreshPortalViewSafely();}}catch(e){setBadge(false)}},8000);}
 
         function persist() {
@@ -1300,7 +1237,22 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         }
         const handleStudentAuth = () => studentLogin('student', 'student');
         const handleParentAuth = () => studentLogin('parent', 'parent');
-        let activeGatewayCenterRole='admin';
+async function handleUnifiedAuth(){
+            const username=$('unified-login-user')?.value.trim()||'',password=$('unified-login-pass')?.value||'';
+            if(!username||!password)return toast('Vui lòng nhập tài khoản và mật khẩu.');
+            const role=/^PH/i.test(username)?'parent':'auto';
+            if(hosted){try{await onlineLogin(role,{username,sbd:username,password});}catch(e){toast(e.message)}return;}
+            if(role==='auto'){
+                const account=(state.accounts||[]).find(a=>a.username===username&&a.password===password);
+                if(account&&['admin','superadmin','teacher'].includes(account.role)){activeAccount=account;enter(account.role==='superadmin'?'admin':account.role,account.name||account.username);return;}
+            }
+            const actualRole=role==='parent'?'parent':'student',code=actualRole==='parent'?username.replace(/^PH/i,''):username;
+            const matches=state.classes.flatMap(c=>(c.students||[]).filter(st=>st.sbd===code&&st.password===password).map(st=>({c,s:st})));
+            if(matches.length>1)return toast('SBD và mật khẩu đang trùng nhiều hồ sơ. Liên hệ quản trị để cấp SBD riêng.');
+            if(!matches.length)return toast('Sai tài khoản hoặc mật khẩu.');
+            const {c,s}=matches[0];activeAccount=null;cur={cid:c.id,sbd:s.sbd};enter(actualRole,actualRole==='parent'?'PH em '+s.name:s.name);
+        }
+                let activeGatewayCenterRole='admin';
         function paintGatewayCenterRole(tab){
             ['admin','teacher','student'].forEach(role=>{
                 const button=$('gw-tab-'+role),form=$('gateway-form-'+role);
@@ -2492,7 +2444,7 @@ function editGrade(id) {
             }catch(e){}
         }
         window.app = Object.assign(window.app || {}, {openGateway, showLanding, openPublicRegistration, openTuitionReminder, openTuitionReminderScope,
-            switchGatewayTab, switchGatewayPortal, exportMyPortalReport, handleAdminAuth, handleTeacherAuth, handleStudentAuth, handleParentAuth, logoutCurrentAccount,
+            switchGatewayTab, switchGatewayPortal, exportMyPortalReport, handleAdminAuth, handleTeacherAuth, handleStudentAuth, handleParentAuth, handleUnifiedAuth, logoutCurrentAccount,
             switchAdminTab, openModal, closeModal, showNotification, addNewClass, deleteClass, addStudent, deleteStudent, archiveStudent, openStudentArchive, importStudents,
             setAttendance, toggleAttendanceLock, scheduleSubject, updateScheduleSubjects, addSchedule, editSchedule, deleteSchedule, sendSystemNotification, deleteNotification, deleteAllNotifications,
             changeManagedClass, changeFinanceFilter, toggleFeeStudent, toggleFeeClass, selectFeeVisible,selectFeeAll,applyFeeBulkChanges,previewBulkFees,changeTuitionExtra,editFeeRate, saveFeeRate, printFinance, studentFeeDetails, renderAdminStudentsTable, renderAdminFinance, updateStudentFeeStatus, saveTuitionPayment, rememberTuitionNote, saveTuitionNote, updateFeeAmount, openTaxExport, exportFinance, exportFinanceDetail,
@@ -7063,6 +7015,7 @@ if(host&&!document.getElementById('center-academic-year-panel')){
 }
 
 </script>
+<script src="/tuition-published-report-ui.js?v=20261207"></script>
 </body>
 </html>
 
