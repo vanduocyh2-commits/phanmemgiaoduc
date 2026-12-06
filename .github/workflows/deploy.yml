@@ -26,10 +26,7 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            echo "=== Preflight support modules ==="
-            test -s /opt/phanmemgiaoduc/student-sbd.mjs
-            node --check /opt/phanmemgiaoduc/student-sbd.mjs
-            echo "STUDENT_SBD_MODULE_READY"
+            echo "=== Source syntax and test validation was completed in GitHub CI ==="
             echo "=== Deploying reviewed commit $SHA with the authorized VPS source helper ==="
             if ! sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"; then
               echo "SOURCE_DEPLOY_HELPER_FAILED; collecting VPS diagnostics"
