@@ -18,7 +18,7 @@ test('monthly tuition summary follows the visible class filter independently of 
  fields['admin-fee-class'].value='B';
  const state={classes:[classA,classB]};
  const selectedFeeStudents=new Set([Tuition.feeSelectionKey(classA,studentA)]);
- const context=vm.createContext({state,selectedFeeStudents,Tuition,$:id=>fields[id],money:n=>String(n),tuitionMonthPaid:vm.runInNewContext('('+paidLine+')',{Tuition}),
+ const context=vm.createContext({state,selectedFeeStudents,Tuition,$:id=>fields[id],money:n=>String(n),fee:(s,m)=>s.fees?.[m]||{},tuitionMonthPaid:vm.runInNewContext('('+paidLine+')',{Tuition}),
   financeRows:()=>state.classes.filter(c=>fields['admin-fee-class'].value==='ALL'||c.name===fields['admin-fee-class'].value).flatMap(c=>c.students.map(s=>({c,s})))});
  vm.runInContext(line,context);
  vm.runInContext('refreshFinanceTotals()',context);
