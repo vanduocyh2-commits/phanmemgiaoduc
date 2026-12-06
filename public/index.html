@@ -2285,7 +2285,7 @@ function editGrade(id) {
             const visibleAssignmentIds=new Set(visibleAssignments.map(a=>String(a.id)));
             const grades=allGrades.filter(g=>g.classId===c.id&&g.sbd===s.sbd&&(!g.assignmentId||visibleAssignmentIds.has(String(g.assignmentId)))&&g.source!=='learning'&&!String(g.id||'').startsWith('learning_'));
             const submissions=allSubmissions.filter(sub=>sub.classId===c.id&&sub.sbd===s.sbd&&visibleAssignmentIds.has(String(sub.assignmentId)));
-            const dateValues=[...records.map(x=>x.date),...grades.map(x=>x.date),...submissions.map(x=>x.gradedAt||x.submittedAt)].filter(Boolean);
+            const dateValues=[...records.map(x=>x.date),...grades.map(x=>x.date),...submissions.map(x=>x.gradedAt||x.submittedAt),...Object.keys(s.fees||{}).map(v=>{const match=/^(?:Tháng\\s+)?(\\d{1,2})\\/(\\d{4})$/.exec(v);return match?match[2]+'-'+String(Number(match[1])).padStart(2,'0')+'-01':null;})].filter(Boolean);
             const monthKeys=[...new Set(dateValues.map(v=>{const d=portalDashboardDate(v);return d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):null;}).filter(Boolean))].sort().reverse();
             const now=new Date(),schoolYear=now.getMonth()>=8?now.getFullYear():now.getFullYear()-1;
             const schoolYears=[...new Set([...dateValues.map(v=>{const d=portalDashboardDate(v);return d?(d.getMonth()>=8?d.getFullYear():d.getFullYear()-1):null;}),schoolYear].filter(Number.isFinite))].sort((a,b)=>b-a);
