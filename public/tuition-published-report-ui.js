@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let member=null,reportData=null,observer=null;
+let member=null,reportData=null,observer=null,refreshing=false;
 async function json(url,options={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Không thể tải báo cáo học phí.');}return r;}
 async function refresh(){await json('/api/session').then(r=>r.json()).then(d=>member=d.member||null);if(!member||!['admin','parent','student'].includes(member.role)||member.pendingAdmission)return;await json('/api/tuition/published-reports').then(r=>r.json()).then(d=>reportData=d);}
 function monthSort(a,b){const p=x=>{const m=String(x).match(/Tháng\s*(\d+)\/(\d{4})/i);return m?Number(m[2])*12+Number(m[1]):0};return p(a)-p(b);}
@@ -14,6 +14,6 @@ wrap.querySelector('#ptr-download').onclick=async()=>{const month=monthSel.value
 function addButton(){if(!member||!reportData)return;const family=['parent','student'].includes(member.role);if(family){if(document.getElementById('published-tuition-report-button'))return;const b=document.createElement('button');b.id='published-tuition-report-button';b.type='button';b.textContent='Báo cáo học phí';b.style.cssText='position:fixed;left:14px;bottom:16px;z-index:90000;background:#047857;color:#fff;border:0;border-radius:12px;padding:11px 15px;font:700 13px system-ui;box-shadow:0 4px 18px #064e3b44;cursor:pointer';b.onclick=()=>modal();document.body.append(b);return;}
 if(member.role==='admin'){const anchor=document.querySelector('button[onclick="window.app.exportFinance()"]');if(anchor&&!document.getElementById('published-tuition-report-button')){const b=document.createElement('button');b.id='published-tuition-report-button';b.type='button';b.className=anchor.className;b.textContent='Báo cáo chi tiết đã công bố';b.onclick=()=>modal();anchor.insertAdjacentElement('afterend',b);}}
 }
-async function init(){try{await refresh();addButton();if(window.MutationObserver){observer=new MutationObserver(addButton);observer.observe(document.body,{childList:true,subtree:true});}}catch(e){console.warn('[tuition-report-ui]',e.message);}}
+async function tryRefresh(){if(refreshing||member)return;refreshing=true;try{await refresh();addButton();}catch(e){/* Login may not have completed yet; the DOM observer retries after the portal changes. */}finally{refreshing=false;}}\nasync function init(){if(window.MutationObserver){observer=new MutationObserver(()=>{if(member)addButton();else tryRefresh();});observer.observe(document.body,{childList:true,subtree:true});}await tryRefresh();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
