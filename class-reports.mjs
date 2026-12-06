@@ -56,3 +56,50 @@ export function buildTuitionDetailReport(d, actor, input = {}) {
  const period=String(month).replace('/','_');
  return {filename:reportFilename('fees',classes,period).replace('BANG_HOC_PHI_','BAO_CAO_CHI_TIET_HOC_PHI_'),bytes:styledWorkbook(sheets)};
 }
+
+
+// A student/parent can export only the report belonging to the authenticated family account.
+// The caller must pass publicView(d, actor), which has already removed unpublished tuition months
+// and scoped the roster to the signed-in student.
+export function buildFamilyPortalReport(scoped, actor, {period='all'} = {}) {
+ if(!actor||!['student','parent'].includes(actor.role)||!actor.cid||!actor.sbd) throw Error('Chỉ học sinh hoặc phụ huynh đã đăng nhập mới được xuất báo cáo cá nhân.');
+ const c=(scoped.classes||[]).find(row=>row.id===actor.cid);
+ const s=c?.students?.find(row=>row.sbd===actor.sbd);
+ if(!c||!s||(c.students||[]).length!==1) throw Error('Không tìm thấy hồ sơ học sinh thuộc tài khoản đang đăng nhập.');
+ if(typeof period!=='string'||!['all'].includes(period)&&! /^(month:\d{4}-(0[1-9]|1[0-2])|year:\d{4}|hk1:\d{4}|hk2:\d{4})$/.test(period)) throw Error('Khoảng thời gian xuất báo cáo không hợp lệ.');
+ const inPeriod=(date,month)=>{
+  if(period==='all')return true;
+  if(period.startsWith('month:')){const key=period.slice(6);return (month||String(date||'').slice(0,7).replace('-','-'))===key;}
+  const year=Number(period.split(':')[1]),key=month||String(date||'').slice(0,7);
+  const m=/^(\d{4})-(\d{2})$/.exec(key);
+  if(!m)return false;const y=Number(m[1]),n=Number(m[2]);
+  if(period.startsWith('year:'))return y===year&&n>=9||y===year+1&&n<=8;
+  if(period.startsWith('hk1:'))return y===year&&n>=9||y===year+1&&n<=1;
+  return y===year+1&&n>=2&&n<=6;
+ };
+ const attendanceMap=new Map();
+ for(const row of s.attendanceRecords||[]){
+  if(row.recordedRole!=='teacher'||!/^\d{4}-\d{2}-\d{2}$/.test(String(row.date||'')))continue;
+  const session=String(row.session||'1'),key=row.date+'|'+session,old=attendanceMap.get(key);
+  if(!old||String(row.updatedAt||'')>=String(old.updatedAt||''))attendanceMap.set(key,row);
+ }
+ const attendance=[...attendanceMap.values()].filter(row=>{
+  let month='';try{const idx=monthIndex(row.billingMonth||Number(row.date.slice(5,7))+'/'+row.date.slice(0,4));month=String(Math.floor(idx/12))+'-'+String(idx%12+1).padStart(2,'0');}catch{}
+  return inPeriod(row.date,month);
+ }).sort((a,b)=>a.date.localeCompare(b.date)||String(a.session||'1').localeCompare(String(b.session||'1')));
+ const fees=Object.entries(s.fees||{}).filter(([month])=>{try{monthIndex(month);return inPeriod('',(()=>{const idx=monthIndex(month);return String(Math.floor(idx/12))+'-'+String(idx%12+1).padStart(2,'0')})())}catch{return false}}).sort(([a],[b])=>monthIndex(a)-monthIndex(b)).map(([month,record])=>{
+  const copy=JSON.parse(JSON.stringify(s));copy.fees={...(copy.fees||{})};recalculateTuition(copy);const r=copy.fees[month]||record;
+  return [month,sessionsInMonth(copy,month),collectible(r),received(r),outstanding(r),Number(r.creditRemaining)||0,r.status||'Chưa đóng',r.paymentDate||'',r.paymentNote||''];
+ });
+ const attended=attendance.filter(r=>['Có mặt','Muộn'].includes(r.status)||r.status==='Vắng'&&r.makeup===true).length;
+ const summaryRows=fees.map(r=>[r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8]]);
+ const total=(index)=>summaryRows.reduce((n,row)=>n+(Number(row[index])||0),0);
+ const periodLabel=period==='all'?'TOÀN BỘ THỜI GIAN':period.startsWith('month:')?'THÁNG '+period.slice(11,13)+'/'+period.slice(6,10):period.startsWith('year:')?'NĂM HỌC '+period.slice(5)+'–'+(Number(period.slice(5))+1):period.startsWith('hk1:')?'HỌC KỲ I · '+period.slice(4)+'–'+(Number(period.slice(4))+1):'HỌC KỲ II · '+period.slice(4)+'–'+(Number(period.slice(4))+1);
+ const sheets=[
+  {name:'TỔNG HỢP',title:'BÁO CÁO HỌC TẬP & HỌC PHÍ',subtitle:periodLabel+' · '+c.name+' · '+s.name,headers:['Hạng mục','Giá trị','Đơn vị'],rows:[['Học sinh',s.name,''],['SBD',String(s.sbd),''],['Lớp',c.name,''],['Tổng buổi có ghi nhận',attendance.length,'buổi'],['Có mặt / muộn / học bù',attended,'buổi'],['Vắng không học bù',attendance.filter(r=>r.status==='Vắng'&&!r.makeup).length,'buổi'],['Số tháng học phí đã công bố',fees.length,'tháng'],['Tổng phải thu',total(2),'đồng'],['Tổng đã nộp',total(3),'đồng'],['Tổng còn thiếu',total(4),'đồng'],['Dư chuyển kỳ sau',fees.at(-1)?.[5]||0,'đồng']],widths:[36,24,16]},
+  {name:'ĐIỂM DANH',title:'CHI TIẾT ĐIỂM DANH',subtitle:periodLabel+' · '+c.name+' · '+s.name,headers:['STT','Ngày học','Buổi','Trạng thái','Học bù','Tháng tính phí','Ghi chú'],rows:attendance.map((r,i)=>[i+1,r.date,String(r.session||'1'),r.status||'',r.makeup?'Có':'Không',r.billingMonth||'',r.note||'']),widths:[7,18,10,18,12,18,36]},
+  {name:'HỌC PHÍ',title:'CHI TIẾT HỌC PHÍ ĐÃ CÔNG BỐ',subtitle:periodLabel+' · '+c.name+' · '+s.name,headers:['Tháng','Số buổi tính phí','Phải thu','Đã nộp','Còn thiếu','Dư chuyển sau','Trạng thái','Ngày thanh toán','Ghi chú'],rows:summaryRows,money:[2,3,4,5],totals:(()=>{const a=Array(9).fill('');a[0]='TỔNG CỘNG';for(const i of [2,3,4])a[i]=total(i);return a})(),widths:[18,15,18,18,18,18,18,18,34]}
+ ];
+ const safeName=String(s.sbd).replace(/[^A-Za-z0-9_-]/g,'_');
+ return {filename:'BAO_CAO_HOC_TAP_HOC_PHI_'+safeName+'.xlsx',bytes:styledWorkbook(sheets)};
+}
