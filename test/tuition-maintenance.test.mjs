@@ -77,7 +77,7 @@ test('admin November-December tuition audit is read-only and reports exact Novem
  let d=emptyState('admin-test-123456'),mutations=0;
  d.classes=[{id:'a',name:'9A3',students:[
   {sbd:'PRIVATE-1',name:'Không được lộ tên',attendanceRecords:[{date:'2026-11-03',status:'Có mặt',recordedRole:'teacher'},{date:'2026-12-03',status:'Có mặt',recordedRole:'teacher'}],fees:{
-   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026',reminder:{dueDate:'2026-12-03'}},
+   'Tháng 11/2026':{amount:100,status:'Quá hạn',paidAmount:25,transferredTo:'Tháng 12/2026',reminder:{dueDate:'2026-12-30'}},
    'Tháng 12/2026':{amount:200,status:'Chưa đóng',paidAmount:50,calculation:{version:2,sources:[{month:'Tháng 11/2026',amount:75}]}}
   }},
   {sbd:'PRIVATE-2',name:'Tên riêng thứ hai',attendanceRecords:[],fees:{
@@ -174,15 +174,15 @@ test('November restoration does not charge December entrants for a closed previo
 
 test('November recovery runs once during store initialization and records a private marker',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
+ d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
  let mutations=0;
  const fakeStore={
   read:async()=>structuredClone(d),
   mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}
  };
  const summary=await restoreNovemberTuitionOnce(fakeStore);
- assert.equal(summary.classes.length,2);
- assert.deepEqual(summary.classes.map(row=>row.className),['9A3','11A2']);
+ assert.equal(summary.classes.length,3);
+ assert.deepEqual(summary.classes.map(row=>row.className),['9A2','9A3','11A2']);
  assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycle);
  assert.ok(d._tuitionRecoveryMigrations.november2026ClosedCycleAttempt);
  assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleAttempt.needsRate,0);
@@ -195,8 +195,9 @@ test('November recovery runs once during store initialization and records a priv
 test('November startup recovery remains retryable when a historical student rate is missing',async()=>{
  let d=emptyState('admin-test-123456');
  d.classes=[
+  {id:'a2',name:'9A2',tuitionRate:40000,students:[]},
   {id:'a',name:'9A3',tuitionRate:0,students:[{sbd:'A1',name:'An',attendanceRecords:[{date:'2026-11-03',session:'1',status:'Có mặt',recordedRole:'teacher'}],fees:{}}]},
-  {id:'b',name:'11A2',tuitionRate:0,students:[]}
+  {id:'b',name:'11A2',tuitionRate:40000,students:[]}
  ];
  const store={
   read:async()=>structuredClone(d),
@@ -248,7 +249,7 @@ test('health endpoint reports incomplete recovery attempt and missing rates with
 
 test('November recovery records the exact safe reason when the required class name is missing',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a',name:'9A3',students:[]}];
+ d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]}];
  const store={
   read:async()=>structuredClone(d),
   mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d);}
@@ -407,13 +408,13 @@ test('November recovery repairs a derived transfer to an unpaid December invoice
 
 test('V2 recovery runs once even when the earlier V1 completion marker already exists',async()=>{
  let d=emptyState('admin-test-123456');
- d.classes=[{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
+ d.classes=[{id:'a2',name:'9A2',students:[]},{id:'a',name:'9A3',students:[]},{id:'b',name:'11A2',students:[]}];
  d._tuitionRecoveryMigrations={november2026ClosedCycle:{restoredAt:'2026-12-02T13:00:00.000Z',classes:[]}};
  let mutations=0;
  const store={read:async()=>structuredClone(d),mutate:async fn=>{mutations++;d=fn(structuredClone(d));return structuredClone(d);}};
  const summary=await restoreNovemberTuitionOnce(store);
- assert.equal(summary.classes.length,2);
- assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleV2.version,2);
+ assert.equal(summary.classes.length,3);
+ assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleV4.version,4);
  assert.equal(d._tuitionRecoveryMigrations.november2026ClosedCycleV3.version,3);
  assert.equal(mutations,1);
  assert.equal(await restoreNovemberTuitionOnce(store),null);
