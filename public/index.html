@@ -619,6 +619,32 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
         </div>
     </div>
 
+
+<script id="connecting-the-future-public-actions">
+(function(){
+  window.app=window.app||{};
+  window.app.openGateway=function(){
+    var home=document.getElementById('public-home'),gate=document.getElementById('auth-gateway-screen'),header=document.getElementById('portal-header');
+    if(home)home.classList.add('hidden');if(gate)gate.classList.remove('hidden');if(header)header.classList.remove('hidden');window.scrollTo(0,0);
+  };
+  window.app.showLanding=function(){
+    var home=document.getElementById('public-home'),gate=document.getElementById('auth-gateway-screen'),header=document.getElementById('portal-header');
+    if(home)home.classList.remove('hidden');if(gate)gate.classList.add('hidden');if(header)header.classList.add('hidden');window.scrollTo(0,0);
+  };
+  window.app.openPublicRegistration=function(){
+    if(typeof window.app.openEnrollmentForm==='function')window.app.openEnrollmentForm(null,'student');
+    else window.app.openGateway();
+  };
+  function loadImage(el){
+    var path=el.getAttribute('data-ctf-image');if(!path)return;
+    fetch(path,{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('asset');return r.text();})
+      .then(function(b64){el.src='data:image/webp;base64,'+b64.trim();})
+      .catch(function(){el.alt=el.alt+' (ảnh đang cập nhật)';});
+  }
+  document.querySelectorAll('[data-ctf-image]').forEach(loadImage);
+})();
+</script>
+
     <!-- MAIN CONTAINER -->
     <main class="flex-1 max-w-[98%] w-full mx-auto p-2 sm:p-4">
 
