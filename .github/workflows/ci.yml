@@ -37,6 +37,8 @@ jobs:
       - run: npm install --omit=dev
       - run: node --check server.mjs
       - run: node --check portal-server.mjs
+      - run: node --check class-reports.mjs
+      - run: node --check public/tuition-published-report-ui.js
       - run: node --check tuition.mjs
       - run: node --check public/student-visual-math-editor.js
       - run: node --check public/geometry-studio.mjs
