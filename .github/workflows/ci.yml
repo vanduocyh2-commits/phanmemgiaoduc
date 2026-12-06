@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --omit=dev
+      - run: npm ci --omit=dev
       - run: node --check server.mjs
       - run: node --check portal-server.mjs
       - run: node --check tuition.mjs
@@ -96,3 +96,5 @@ jobs:
           PY
           bash -n /tmp/phanmemgiaoduc-deploy-ssh.sh
       - run: npm test
+      - name: Smoke-test hosted server startup and health endpoint
+        run: node ops/portal-startup-smoke.mjs

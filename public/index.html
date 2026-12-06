@@ -18,7 +18,7 @@
                 var headers = new Headers(input instanceof Request ? input.headers : undefined);
                 if (init && init.headers) new Headers(init.headers).forEach(function (value, key) { headers.set(key, value); });
                 var token = getToken();
-                headers.set('Authorization', 'Bearer ' + token);
+                if (!headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + token);
                 requestInit = Object.assign({}, init || {}, { headers: headers });
             }
             return nativeFetch(input, requestInit).then(function (response) {
