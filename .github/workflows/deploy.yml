@@ -58,6 +58,9 @@ jobs:
               sudo -n journalctl -u phanmemgiaoduc.service -n 50 --no-pager || true
               exit 1
             fi
+            echo "=== Verifying public health endpoint contains no private billing data ==="
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /tmp/phanmemgiaoduc-health-check.json
+            node --input-type=module -e "import fs from 'node:fs'; const data=JSON.parse(fs.readFileSync('/tmp/phanmemgiaoduc-health-check.json','utf8')); const keys=Object.keys(data).sort().join(','); if(keys!=='mode,ok,version'||data.ok!==true||data.mode!=='hosted') throw new Error('Unexpected public health payload: '+keys); if('tuitionRecovery' in data||'billingAudit' in data||'classes' in data) throw new Error('Private billing fields exposed'); console.log('PUBLIC_HEALTH_PRIVACY_SUCCESS')"
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/teacher-scope.mjs -o /tmp/teacher-scope-check.mjs
             grep -Fq "export function examsForTeacherScope" /tmp/teacher-scope-check.mjs
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-math-lessons-copy-ui.mjs -o /dev/null
@@ -65,7 +68,7 @@ jobs:
             grep -Fq "/api/tuition/restore-center-november" /tmp/phanmemgiaoduc-index-check.html
             grep -Fq "Tính lại học phí tháng 11 · Toàn trung tâm" /tmp/phanmemgiaoduc-index-check.html
             test "$(grep -o "window.app.fixNovemberCarry()" /tmp/phanmemgiaoduc-index-check.html | wc -l)" -eq 1
-            rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html
+            rm -f /tmp/teacher-scope-check.mjs /tmp/phanmemgiaoduc-index-check.html /tmp/phanmemgiaoduc-health-check.json
             echo "=== Verify live tuition history editor asset ==="
             curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:3000/admin-tuition-history-ui.mjs?v=20261202-enrollment-date-v2" -o /tmp/admin-tuition-history-ui-check.mjs
             grep -Fq "Sửa ngày nhập học" /tmp/admin-tuition-history-ui-check.mjs
