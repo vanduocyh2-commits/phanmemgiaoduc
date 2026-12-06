@@ -68,3 +68,25 @@ test('student practice answer check returns the key only after an active authori
   assert.equal(denied.status,403);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+
+test('public health endpoint does not expose tuition recovery or class billing details',async()=>{
+ const store=memoryStore();
+ await store.mutate(state=>{
+  state.classes=[{id:'private-class',name:'11A2',students:[{sbd:'S1',name:'Private student',fees:{'Tháng 11/2026':{amount:400000,status:'Chưa đóng',calculation:{sessions:10,rate:40000}}}}]}];
+  state._tuitionRecoveryMigrations={november2026ClosedCycleV4:{restoredAt:'2026-12-06T00:00:00.000Z',classes:[{className:'11A2',recalculatedStudents:25}]}};
+  return state;
+ });
+ const server=createPortalServer({store,env:{SESSION_SECRET:'h'.repeat(64),RENDER_GIT_COMMIT:'health-test'}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
+  assert.equal(response.status,200);
+  const health=await response.json();
+  assert.deepEqual(health,{ok:true,mode:'hosted',version:'health-test'});
+  assert(!JSON.stringify(health).includes('11A2'));
+  assert(!JSON.stringify(health).includes('Private student'));
+  assert.equal(health.tuitionRecovery,undefined);
+  assert.equal(health.billingAudit,undefined);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
