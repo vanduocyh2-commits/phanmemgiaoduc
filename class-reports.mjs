@@ -79,7 +79,7 @@ export function buildFamilyPortalReport(scoped, actor, {period='all'} = {}) {
  };
  const attendanceMap=new Map();
  for(const row of s.attendanceRecords||[]){
-  if(row.recordedRole!=='teacher'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(row.date||'')))continue;
+  if(row.recordedRole!=='teacher'||!/^\d{4}-\d{2}-\d{2}$/.test(String(row.date||'')))continue;
   const session=String(row.session||'1'),key=row.date+'|'+session,old=attendanceMap.get(key);
   if(!old||String(row.updatedAt||'')>=String(old.updatedAt||''))attendanceMap.set(key,row);
  }
