@@ -5522,7 +5522,7 @@ function printExamPreview(){if(!$('ts-preview')?.innerHTML)return;document.body.
   if(hosted&&navigator.sendBeacon){
    const body={assignmentId:active.assignmentId,attemptId:active.id,startedAt:active.startedAt,answers:copy(active.answers||{}),files:copy(active.files||{})};
    if(monitored)body.events=monitorEvents();
-   try{const payload=new Blob([JSON.stringify(body)],{type:'application/json'});navigator.sendBeacon(monitored?'/api/exam-events':'/api/exam-draft',payload);}catch(e){}
+   try{fetch(monitored?'/api/exam-events':'/api/exam-draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{});}catch(e){}
   }
  }
  window.addEventListener('pagehide',persistAttemptOnExit);
