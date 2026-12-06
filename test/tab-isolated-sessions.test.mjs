@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
 
 const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 const server = await readFile(new URL('../portal-server.mjs', import.meta.url), 'utf8');
@@ -28,4 +29,23 @@ test('password login and admission registration return signed tokens to the curr
 
 test('logging out clears only legacy cookie clients; tab tokens are cleared locally', () => {
   assert.match(server, /if\(p==='\/api\/logout'&&req\.method==='POST'\)\{res\.setHeader\('Set-Cookie'.*return send\(res,200,\{ok:true\}\)\}/);
+});
+
+test('portal fetch wrapper preserves explicit vault authorization while adding the tab token otherwise', async () => {
+  const script = html.match(/<script>\\s*([\\s\\S]*?)<\\/script>/)?.[1];
+  assert.ok(script, 'tab-session bootstrap script should exist');
+  const calls = [];
+  const window = {
+    location: { href: 'https://portal.test/' },
+    sessionStorage: { getItem: () => 'tab-token', setItem() {}, removeItem() {} },
+    fetch: async (_input, init) => {
+      calls.push(init);
+      return { ok: false };
+    }
+  };
+  vm.runInNewContext(script, { window, URL, Request, Headers });
+  await window.fetch('/api/files/answer', { headers: { Authorization: 'Bearer vault-token' } });
+  await window.fetch('/api/state');
+  assert.equal(calls[0].headers.get('Authorization'), 'Bearer vault-token');
+  assert.equal(calls[1].headers.get('Authorization'), 'Bearer tab-token');
 });
