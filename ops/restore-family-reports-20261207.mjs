@@ -76,12 +76,16 @@ try {
   // Add the server import without removing any VPS-specific imports.
   const importMatch = server.match(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/class-reports\.mjs['"];?/);
   if (!importMatch) fail('Không xác định được import class-reports.mjs trong portal-server.mjs.');
-  if (!importMatch[1].split(',').map(x => x.trim()).includes('buildFamilyPortalReport')) {
+  {
     const names = importMatch[1].split(',').map(x => x.trim()).filter(Boolean);
-    if (!names.includes('buildTuitionDetailReport')) names.push('buildTuitionDetailReport');
-    if (!names.includes('buildFamilyPortalReport')) names.push('buildFamilyPortalReport');
-    const replacement = 'import {' + names.join(',') + "} from './class-reports.mjs';";
-    server = server.replace(importMatch[0], replacement);
+    let changed = false;
+    for (const name of ['buildTuitionDetailReport', 'buildFamilyPortalReport']) {
+      if (!names.includes(name)) { names.push(name); changed = true; }
+    }
+    if (changed) {
+      const replacement = 'import {' + names.join(',') + "} from './class-reports.mjs';";
+      server = server.replace(importMatch[0], replacement);
+    }
   }
 
   // Add the family-only route; publicView(d,m) scopes the data to the authenticated child.
@@ -96,6 +100,14 @@ try {
       "res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Cache-Control':'private, no-store','Content-Disposition':\"attachment; filename*=UTF-8''\"+encodeURIComponent(report.filename)});"+
       "return res.end(report.bytes);}";
     server = server.replace(anchor, familyRoute + anchor);
+  }
+
+  // Preserve the existing generic report route, while restoring its detailed-fee branch.
+  const reportRouteAnchor = "if(p==='/api/reports/export'&&req.method==='POST')";
+  const oldReportCall = "const input=await jsonBody(req),report=buildClassReport(d,m,input);";
+  const newReportCall = "const input=await jsonBody(req),report=input.kind==='fee-detail'?buildTuitionDetailReport(d,m,input):buildClassReport(d,m,input);";
+  if (server.includes(reportRouteAnchor) && server.includes(oldReportCall)) {
+    server = server.replace(oldReportCall, newReportCall);
   }
 
   // Restore published-tuition list/export endpoints only when either is missing.
