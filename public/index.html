@@ -1239,6 +1239,10 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
             $('gateway-parent-panel')?.classList.toggle('hidden',!isParent);
             if($('gw-portal-center'))$('gw-portal-center').className=isParent?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2';
             if($('gw-portal-parent'))$('gw-portal-parent').className=isParent?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2':'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
+            const parentRoleButton=$('gw-tab-parent');
+            if(parentRoleButton)parentRoleButton.className=isParent
+                ?'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-indigo-700 text-white shadow-sm flex items-center justify-center gap-2'
+                :'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2';
             if(!isParent)paintGatewayCenterRole(activeGatewayCenterRole);
         }
         function switchGatewayTab(tab){
