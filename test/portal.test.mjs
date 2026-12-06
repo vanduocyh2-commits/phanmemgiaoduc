@@ -17,6 +17,23 @@ test('teacher browser modules are served with JavaScript MIME type, including ca
   assert.match(await geometry.text(),/__geoStudio/);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+test('public health endpoint returns only non-sensitive liveness fields',async()=>{
+ const store=memoryStore();
+ let reads=0;
+ const originalRead=store.read;
+ store.read=async()=>{reads++;return originalRead();};
+ const server=createPortalServer({store,env:{SESSION_SECRET:'h'.repeat(64)}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/health');
+  assert.equal(response.status,200);
+  const payload=await response.json();
+  assert.deepEqual(payload,{ok:true,mode:'hosted',status:'healthy'});
+  assert.equal(reads,0,'public health check must not read portal/student/billing state');
+  assert(!JSON.stringify(payload).match(/tuition|student|class|billing|recovery|paid|amount/i));
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
 test('unconfigured hosted service exposes a setup page without opening account APIs',async()=>{const {createSetupServer}=await import('../portal-server.mjs');const server=createSetupServer(['SUPABASE_SERVICE_ROLE_KEY']);await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;try{const health=await(await fetch(base+'/api/health')).json();assert.equal(health.mode,'setup_required');assert.match(await(await fetch(base)).text(),/đang hoàn tất kết nối dữ liệu/);assert.equal((await fetch(base+'/api/login',{method:'POST',body:'{}'})).status,503);}finally{await new Promise(r=>server.close(r))}});
 
 test('HTTP port is reachable while database initialization is still pending',async()=>{const {startHostedPortal}=await import('../portal-server.mjs');let release;const gate=new Promise(r=>release=r);const app=await startHostedPortal({env:{SESSION_SECRET:'s'.repeat(64),ADMIN_PASSWORD:'admin-test-123456',SUPABASE_URL:'https://testproject.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'test-only'},port:0,host:'127.0.0.1',initializeStore:async()=>{await gate;return memoryStore()}});const base='http://127.0.0.1:'+app.server.address().port;try{const pending=await fetch(base+'/api/health');assert.equal(pending.status,503);assert.equal((await pending.json()).mode,'initializing');assert.equal((await fetch(base+'/api/session')).status,503);release();await app.ready;const ready=await fetch(base+'/api/health');assert.equal(ready.status,200);assert.equal((await ready.json()).mode,'hosted');assert.equal((await fetch(base+'/api/session')).status,200);}finally{release();await app.close()}});

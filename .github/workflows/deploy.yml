@@ -37,10 +37,14 @@ jobs:
             echo "=== Verifying portal health ==="
             READY=0
             for attempt in {1..45}; do
-              if curl --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/api/health; then
-                echo
-                READY=1
-                break
+              if curl --fail --silent --show-error --max-time 3 http://127.0.0.1:3000/api/health -o /tmp/phanmemgiaoduc-health.json; then
+                if node -e "const h=require('/tmp/phanmemgiaoduc-health.json');process.exit(h.ok===true&&h.mode==='hosted'&&h.status==='healthy'&&Object.keys(h).sort().join(',')==='mode,ok,status'?0:1)"; then
+                  READY=1
+                  break
+                fi
+                echo "ERROR: health endpoint returned an unexpected payload" >&2
+                cat /tmp/phanmemgiaoduc-health.json
+                exit 1
               fi
               sleep 2
             done
@@ -87,6 +91,6 @@ jobs:
             grep -Fq "/api/tuition/update-enrollment-date" /tmp/admin-tuition-history-ui-check.mjs
             ! grep -Fq 'id="restore-class-billing-months"' /tmp/admin-tuition-history-ui-check.mjs
 
-            rm -f /tmp/teacher-scope-check.mjs /tmp/tuition-reminders-live-check.mjs /tmp/phanmemgiaoduc-index-check.html /tmp/admin-tuition-history-ui-check.mjs
+            rm -f /tmp/phanmemgiaoduc-health.json /tmp/teacher-scope-check.mjs /tmp/tuition-reminders-live-check.mjs /tmp/phanmemgiaoduc-index-check.html /tmp/admin-tuition-history-ui-check.mjs
             echo "TUITION_HISTORY_ENROLLMENT_DATE_UI_SUCCESS"
             echo "DEPLOY_AND_LIVE_TUITION_CHECKS_SUCCESS"
