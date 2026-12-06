@@ -26,9 +26,13 @@ try {
   let reports = read('class-reports.mjs');
   let server = read('portal-server.mjs');
   let html = read('public/index.html');
-  let publishedUi = exists('public/tuition-published-report-ui.js')
+  const oldPublishedUi = exists('public/tuition-published-report-ui.js')
     ? read('public/tuition-published-report-ui.js')
-    : await fetchText('public/tuition-published-report-ui.js');
+    : '';
+  const updatePublishedUi = !oldPublishedUi.includes('function activePortalRole()');
+  const publishedUi = updatePublishedUi
+    ? await fetchText('public/tuition-published-report-ui.js')
+    : oldPublishedUi;
 
   // Append only the family report builder; retain all VPS-specific tuition code.
   const familyMarker = '// A student/parent can export only the report belonging to the authenticated family account.';
@@ -144,7 +148,7 @@ try {
     ['portal-server.mjs', server],
     ['public/index.html', html]
   ];
-  if (!exists('public/tuition-published-report-ui.js')) writes.push(['public/tuition-published-report-ui.js', publishedUi]);
+  if (updatePublishedUi) writes.push(['public/tuition-published-report-ui.js', publishedUi]);
 
   try {
     for (const [p, data] of writes) {
