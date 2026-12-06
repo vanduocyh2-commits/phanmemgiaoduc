@@ -22,14 +22,17 @@
                 else headers.delete('Authorization');
                 requestInit = Object.assign({}, init || {}, { headers: headers });
             }
-            return nativeFetch(input, requestInit).then(function (response) {
+            var pending = nativeFetch(input, requestInit);
+            /* Xóa token của tab này ngay sau khi đã gắn nó vào yêu cầu đăng xuất,
+               kể cả khi mạng lỗi; không ảnh hưởng sessionStorage của tab khác. */
+            if (isPortalApi && url.pathname === '/api/logout') clearToken();
+            return pending.then(function (response) {
                 if (isPortalApi && response.ok && (url.pathname === '/api/login' || url.pathname === '/api/admissions')) {
                     return response.clone().json().then(function (payload) {
                         if (payload && typeof payload.token === 'string' && payload.token) saveToken(payload.token);
                         return response;
                     }).catch(function () { return response; });
                 }
-                if (isPortalApi && url.pathname === '/api/logout' && response.ok) clearToken();
                 return response;
             });
         };
