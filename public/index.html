@@ -596,7 +596,7 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
                         <h3 class="text-lg font-extrabold text-slate-800">Đăng Nhập Học Sinh</h3>
                     </div>
                     <div class="space-y-3 text-left">
-                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="student-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="student-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập SBD hoặc tên đăng nhập đã cấp" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
+                        <div><label class="text-xs font-bold text-slate-700 block mb-1" for="student-login-sbd">SBD / Tên đăng nhập:</label><input type="text" id="student-login-sbd" value="" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Nhập tên đăng nhập phụ huynh, ví dụ PHK9A201" class="w-full p-2.5 border rounded-xl text-sm font-bold outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
                         <div><label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu:</label><input type="password" id="student-login-pass" value="" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full p-2.5 border rounded-xl text-xs outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();window.app.handleStudentAuth();}"></div>
                         <button onclick="window.app.handleStudentAuth()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-wider">Đăng Nhập Học Sinh</button><div class="grid grid-cols-1 gap-2 pt-3 border-t"><button type="button" class="ts-btn ts-secondary" style="width:100%" onclick="window.app.openPendingAdmissionLogin('student')">Đăng nhập hồ sơ chờ duyệt</button><p class="text-xs text-slate-500">Chưa có hồ sơ? Chọn nút Đăng ký ở đầu trang để gửi một hồ sơ học tập chung.</p></div>
                     </div>
@@ -1217,7 +1217,7 @@ import {createTeacherScanUI} from "/teacher-scan-ui.mjs";
         function handleTeacherAuth() { loginStaff('teacher'); }
         async function studentLogin(role, pre) {
             if(hosted){try{await onlineLogin(role,{sbd:$(pre+'-login-sbd').value.trim(),password:$(pre+'-login-pass').value});}catch(e){toast(e.message)}return;}
-            const code=$(pre+'-login-sbd').value.trim(),password=$(pre+'-login-pass').value,matches=state.classes.flatMap(c=>c.students.filter(s=>s.sbd===code&&s.password===password).map(s=>({c,s})));
+            const rawCode=$(pre+'-login-sbd').value.trim(),code=role==='parent'&&/^PH/i.test(rawCode)?rawCode.slice(2).trim():rawCode,password=$(pre+'-login-pass').value,matches=state.classes.flatMap(c=>c.students.filter(s=>s.sbd===code&&s.password===password).map(s=>({c,s})));
             if(matches.length>1)return toast('SBD và mật khẩu đang trùng nhiều hồ sơ. Liên hệ quản trị để cấp SBD riêng.');
             if(!matches.length)return toast('Sai SBD hoặc mật khẩu!');
             const {c,s}=matches[0];
