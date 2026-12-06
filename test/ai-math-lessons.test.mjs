@@ -63,7 +63,7 @@ test('production deploy uses the authorized VPS source helper and verifies the l
  assert.doesNotMatch(workflow,/restoreBothAffectedClasses:true/);
  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
  assert.match(html,/\/api\/tuition\/restore-center-november/);
- assert.equal((html.match(/window\.app\.fixNovemberCarry\(\)/g)||[]).length,1);
+ assert.equal((html.match(/\/api\/tuition\/restore-center-november/g)||[]).length,1);
  assert.doesNotMatch(html,/Tính lại học phí T11 · 9A3/);
  const historyUi=await readFile(new URL('../public/admin-tuition-history-ui.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(historyUi,/id="restore-class-billing-months"/);
