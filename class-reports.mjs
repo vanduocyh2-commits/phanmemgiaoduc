@@ -47,7 +47,7 @@ export function buildTuitionDetailReport(d, actor, input = {}) {
   });
   const headers=['STT','SBD','Họ và tên',...dates.map(dateLabel),'Buổi đã học','Số tiền/buổi','Phô tô','Học phí tháng','Nộp dư tháng trước','Nợ thiếu tháng trước','Tổng học phí','Đã nộp','Còn thiếu','Trạng thái nộp','Ghi chú'];
   const base=3+dates.length;
-  const money=[base+1,base+2,base+3,base+4,base+5,base+6,base+7];
+  const money=[base+1,base+2,base+3,base+4,base+5,base+6,base+7,base+8];
   const totals=Array(headers.length).fill('');totals[2]='TỔNG CỘNG';
   for(const i of money)totals[i]=rows.reduce((sum,row)=>sum+(typeof row[i]==='number'?row[i]:0),0);
   const classLabel=String(c.name||'Lớp').replace(/^lớp\s*/i,'');
