@@ -30,7 +30,11 @@ jobs:
             curl --silent --show-error --max-time 8 http://127.0.0.1:3000/api/health | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const x=JSON.parse(s);console.log(JSON.stringify({ok:x.ok,mode:x.mode,version:x.version},null,2))}catch{console.log('HEALTH_RESPONSE_NOT_JSON')}})"
             echo "=== DATABASE CREDENTIAL METADATA (NO PASSWORDS OR HASHES) ==="
             cd "$APP"
-            node --env-file="$APP/.env" --input-type=module <<'NODE'
+            EXEC_START="$(systemctl show phanmemgiaoduc -p ExecStart --value)"
+            ENVFILE="$(printf '%s' "$EXEC_START" | sed -n 's/.*--env-file=\\([^ ]*\\).*/\\1/p')"
+            echo "Environment file: $ENVFILE"
+            test -n "$ENVFILE" && test -r "$ENVFILE"
+            node --env-file="$ENVFILE" --input-type=module <<'NODE'
             import pg from 'pg';
             const {Pool}=pg;
             const u=process.env.DATABASE_URL;
