@@ -1,0 +1,64 @@
+name: Diagnose login on VPS (read only)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/diagnose-login-readonly.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect live login service and credential metadata without exposing secrets
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 3m
+          script: |
+            set -euo pipefail
+            APP=/opt/phanmemgiaoduc
+            echo "=== SERVICE ==="
+            systemctl is-active phanmemgiaoduc || true
+            systemctl show phanmemgiaoduc -p ExecStart --value | sed 's/--env-file=[^ ]*/--env-file=[configured]/g'
+            echo "=== HEALTH ==="
+            curl --silent --show-error --max-time 8 http://127.0.0.1:3000/api/health | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const x=JSON.parse(s);console.log(JSON.stringify({ok:x.ok,mode:x.mode,version:x.version},null,2))}catch{console.log('HEALTH_RESPONSE_NOT_JSON')}})"
+            echo "=== DATABASE CREDENTIAL METADATA (NO PASSWORDS OR HASHES) ==="
+            cd "$APP"
+            node --env-file="$APP/.env" --input-type=module <<'NODE'
+            import pg from 'pg';
+            const {Pool}=pg;
+            const u=process.env.DATABASE_URL;
+            if(!u){console.log(JSON.stringify({databaseUrlPresent:false,supabaseUrlPresent:!!process.env.SUPABASE_URL}));process.exit(0)}
+            const parsed=new URL(u);
+            const pool=new Pool({connectionString:u,max:1,connectionTimeoutMillis:8000});
+            try{
+              const q=await pool.query('SELECT data FROM portal_state WHERE id=1');
+              const d=q.rows[0]?.data||{};
+              const auth=d._auth&&typeof d._auth==='object'?d._auth:{};
+              const validHash=v=>typeof v==='string'&&/^[a-f0-9]{32}:[a-f0-9]{64}$/i.test(v);
+              const accounts=Array.isArray(d.accounts)?d.accounts:[];
+              const staff=accounts.map(a=>({role:['admin','superadmin'].includes(a.role)?'admin':a.role==='teacher'?'teacher':'other',hasCredential:!!auth[a.username],validCredential:validHash(auth[a.username])}));
+              const students=(d.classes||[]).flatMap(c=>(c.students||[]).map(s=>({studentKey:!!auth['student:'+c.id+':'+s.sbd],parentKey:!!auth['parent:'+c.id+':'+s.sbd],activeStudent:!(d._familyAccounts?.['student:'+c.id+':'+s.sbd]?.disabled||d._familyAccounts?.['student:'+c.id+':'+s.sbd]?.deleted),activeParent:!(d._familyAccounts?.['parent:'+c.id+':'+s.sbd]?.disabled||d._familyAccounts?.['parent:'+c.id+':'+s.sbd]?.deleted)})));
+              const counts=(arr,key)=>arr.filter(x=>x[key]).length;
+              console.log(JSON.stringify({
+                databaseUrlPresent:true,databaseHost:parsed.hostname,databaseName:parsed.pathname.replace(/^\\//,''),
+                portalStateFound:true,revision:d._revision||0,classCount:(d.classes||[]).length,studentCount:students.length,
+                staffAccountCount:staff.length,staffCredentialCount:counts(staff,'hasCredential'),staffValidHashCount:counts(staff,'validCredential'),
+                adminAccounts:staff.filter(x=>x.role==='admin').length,teacherAccounts:staff.filter(x=>x.role==='teacher').length,
+                studentCredentialCount:counts(students,'studentKey'),activeStudentCount:counts(students,'activeStudent'),
+                parentCredentialCount:counts(students,'parentKey'),activeParentCount:counts(students,'activeParent'),
+                authKeyCount:Object.keys(auth).length,
+                malformedAuthHashCount:Object.values(auth).filter(v=>!validHash(v)).length
+              },null,2));
+            }catch(e){console.log(JSON.stringify({databaseUrlPresent:true,databaseHost:parsed.hostname,databaseName:parsed.pathname.replace(/^\\//,''),databaseReadError:e.code||e.name||'Error'}));process.exitCode=1}
+            finally{await pool.end()}
+            NODE
+            echo "=== RECENT SERVICE ERROR TYPES (REDACTED) ==="
+            journalctl -u phanmemgiaoduc -n 100 --no-pager 2>/dev/null | grep -Ei 'SyntaxError|ECONN|database|permission denied|restart|uncaught|error' | sed -E 's/(password|token|secret|DATABASE_URL)[=: ]+[^ ]+/\\1=[redacted]/Ig' | tail -n 20 || true
+            echo "LOGIN_READONLY_DIAGNOSTICS_COMPLETE"
