@@ -42,18 +42,18 @@ export function buildTuitionDetailReport(d, actor, input = {}) {
    const photo=calc.discountType==='waiver'?0:Number(calc.photoCharge??calc.photo??0);
    const tuition=calc.discountType==='waiver'?0:Number(calc.netTuition??calc.tuition??Math.max(0,(Number(record.amount)||0)-photo-(Number(calc.arrears)||0)-(Number(calc.otherFee)||0)));
    const due=collectible(record),paid=received(record),balance=outstanding(record);
-   const paymentStatus=due<=0?'Không phát sinh học phí':balance<=0?(paid>0?'Đã nộp đủ':Number(record.creditApplied)>0?'Đã thanh toán bằng tiền dư':'Không phát sinh học phí'):paid>0?'Đã nộp một phần':record.status==='Quá hạn'?'Quá hạn':'Chưa nộp';
-   return [index+1,String(s.sbd||''),String(s.name||''),...attended,sessions,rate,photo,tuition,Number(record.creditApplied)||0,Number(calc.arrears)||0,due,paid,balance,paymentStatus,String(record.paymentNote||'')];
+   const paymentStatus=due<=0?'Không phát sinh học phí':balance<=0?'Đã nộp đủ':paid>0?'Đã nộp một phần':record.status==='Quá hạn'?'Quá hạn':'Chưa nộp';
+   return [index+1,String(s.sbd||''),String(s.name||''),...attended,sessions,rate,photo,tuition,Number(record.creditApplied)||0,Number(calc.arrears)||0,due,paymentStatus,String(record.paymentNote||'')];
   });
-  const headers=['STT','SBD','Họ và tên',...dates.map(dateLabel),'Buổi đã học','Số tiền/buổi','Phô tô','Học phí tháng','Nộp dư tháng trước','Nợ thiếu tháng trước','Tổng học phí','Đã nộp','Còn thiếu','Trạng thái nộp','Ghi chú'];
+  const headers=['STT','SBD','Họ và tên',...dates.map(dateLabel),'Buổi đã học','Số tiền/buổi','Phô tô','Học phí tháng','Nộp dư tháng trước','Nợ thiếu tháng trước','Tổng học phí','Trạng thái nộp','Ghi chú'];
   const base=3+dates.length;
-  const money=[base+1,base+2,base+3,base+4,base+5,base+6,base+7,base+8];
+  const money=[base+2,base+3,base+4,base+5,base+6];
   const totals=Array(headers.length).fill('');totals[2]='TỔNG CỘNG';
   for(const i of money)totals[i]=rows.reduce((sum,row)=>sum+(typeof row[i]==='number'?row[i]:0),0);
   const classLabel=String(c.name||'Lớp').replace(/^lớp\s*/i,'');
   const match=String(month).match(/(\d{1,2})\/(\d{4})$/);const monthNo=Number(match?.[1]||0),year=Number(match?.[2]||0);
   const academicYear=monthNo>=9?year+'-'+(year+1):(year-1)+'-'+year;
-  sheets.push({name:classLabel,title:upper('BẢNG CHI TIẾT HỌC PHÍ - LỚP '+classLabel),subtitle:upper(month)+' · NĂM HỌC '+academicYear+' · ĐƠN VỊ: ĐỒNG',headers,rows,totals,money,widths:[6,15,28,...dates.map(()=>13),12,16,13,17,19,19,17,28]});
+  sheets.push({name:classLabel,title:upper('BẢNG CHI TIẾT HỌC PHÍ - LỚP '+classLabel),subtitle:upper(month)+' · NĂM HỌC '+academicYear+' · ĐƠN VỊ: ĐỒNG',headers,rows,totals,money,widths:[6,15,28,...dates.map(()=>13),12,16,13,17,19,19,17,24,28]});
  }
  const period=String(month).replace('/','_');
  return {filename:reportFilename('fees',classes,period).replace('BANG_HOC_PHI_','BAO_CAO_CHI_TIET_HOC_PHI_'),bytes:styledWorkbook(sheets)};
