@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/deploy-homepage-ui-only.yml'
+      - 'public/index.html'
 
 permissions:
   contents: read
