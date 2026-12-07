@@ -31,7 +31,8 @@ jobs:
             echo "=== DATABASE CREDENTIAL METADATA (NO PASSWORDS OR HASHES) ==="
             cd "$APP"
             EXEC_START="$(systemctl show phanmemgiaoduc -p ExecStart --value)"
-            ENVFILE="$(printf '%s' "$EXEC_START" | sed -n 's/.*--env-file=\\([^ ]*\\).*/\\1/p')"
+            ENVFILE="${EXEC_START#*--env-file=}"
+            ENVFILE="${ENVFILE%% *}"
             echo "Environment file: $ENVFILE"
             test -n "$ENVFILE" && test -r "$ENVFILE"
             node --env-file="$ENVFILE" --input-type=module <<'NODE'
