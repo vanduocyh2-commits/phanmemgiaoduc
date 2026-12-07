@@ -26,6 +26,8 @@ jobs:
             echo "=== SERVICE ==="
             echo "=== ALLOWED PRIVILEGED COMMANDS ==="
             sudo -n -l 2>&1 || true
+            echo "=== FULL DEPLOY SCRIPT PERMISSION CHECK ==="
+            sudo -n -l /usr/bin/bash /opt/phanmemgiaoduc/ops/phanmemgiaoduc-deploy.sh 2>&1 || true
             systemctl is-active phanmemgiaoduc || true
             systemctl show phanmemgiaoduc -p ExecStart --value | sed 's/--env-file=[^ ]*/--env-file=[configured]/g'
             echo "=== HEALTH ==="
