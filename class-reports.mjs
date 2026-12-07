@@ -41,10 +41,13 @@ export function buildTuitionDetailReport(d, actor, input = {}) {
    const rate=Number(calc.rate)||0;
    const photo=calc.discountType==='waiver'?0:Number(calc.photoCharge??calc.photo??0);
    const tuition=calc.discountType==='waiver'?0:Number(calc.netTuition??calc.tuition??Math.max(0,(Number(record.amount)||0)-photo-(Number(calc.arrears)||0)-(Number(calc.otherFee)||0)));
-   return [index+1,String(s.sbd||''),String(s.name||''),...attended,sessions,rate,photo,tuition,Number(record.creditApplied)||0,Number(calc.arrears)||0,collectible(record),String(record.paymentNote||'')];
+   const due=collectible(record),paid=received(record),balance=outstanding(record);
+   const paymentStatus=due<=0?'Không phát sinh học phí':balance<=0?(paid>0?'Đã nộp đủ':Number(record.creditApplied)>0?'Đã thanh toán bằng tiền dư':'Không phát sinh học phí'):paid>0?'Đã nộp một phần':record.status==='Quá hạn'?'Quá hạn':'Chưa nộp';
+   return [index+1,String(s.sbd||''),String(s.name||''),...attended,sessions,rate,photo,tuition,Number(record.creditApplied)||0,Number(calc.arrears)||0,due,paid,balance,paymentStatus,String(record.paymentNote||'')];
   });
-  const headers=['STT','SBD','Họ và tên',...dates.map(dateLabel),'Buổi đã học','Số tiền/buổi','Phô tô','Học phí tháng','Nộp dư tháng trước','Nợ thiếu tháng trước','Tổng học phí','Ghi chú'];
-  const money=[headers.length-6,headers.length-5,headers.length-4,headers.length-3,headers.length-2];
+  const headers=['STT','SBD','Họ và tên',...dates.map(dateLabel),'Buổi đã học','Số tiền/buổi','Phô tô','Học phí tháng','Nộp dư tháng trước','Nợ thiếu tháng trước','Tổng học phí','Đã nộp','Còn thiếu','Trạng thái nộp','Ghi chú'];
+  const base=3+dates.length;
+  const money=[base+1,base+2,base+3,base+4,base+5,base+6,base+7];
   const totals=Array(headers.length).fill('');totals[2]='TỔNG CỘNG';
   for(const i of money)totals[i]=rows.reduce((sum,row)=>sum+(typeof row[i]==='number'?row[i]:0),0);
   const classLabel=String(c.name||'Lớp').replace(/^lớp\s*/i,'');
