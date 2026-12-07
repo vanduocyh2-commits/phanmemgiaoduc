@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {inflateRawSync} from 'node:zlib';
-import {buildClassReport,buildFamilyPortalReport} from '../class-reports.mjs';import {emptyState} from '../portal-server.mjs';import {setTuition} from '../tuition.mjs';
+import {buildClassReport,buildFamilyPortalReport,buildTuitionDetailReport} from '../class-reports.mjs';import {emptyState} from '../portal-server.mjs';import {setTuition} from '../tuition.mjs';
 function unzip(b){const files={};let i=0;while(b.readUInt32LE(i)===0x04034b50){const method=b.readUInt16LE(i+8),len=b.readUInt32LE(i+18),nl=b.readUInt16LE(i+26),el=b.readUInt16LE(i+28),name=b.subarray(i+30,i+30+nl).toString(),start=i+30+nl+el,data=b.subarray(start,start+len);files[name]=(method===8?inflateRawSync(data):data).toString();i=start+len;}return files;}
 function fixture(){const d=emptyState('admin-test-123456');d.classes=[{id:'c1',name:'8A',teacherId:'t1',students:[{sbd:'0001',name:'=An',attendanceRecords:[{date:'2026-10-01',status:'Có mặt',recordedBy:'teacher',recordedRole:'teacher'}],fees:{}}]},{id:'c2',name:'8B',teacherId:'t2',students:[{sbd:'0002',name:'Other',fees:{}}]}];d.assignments=[{id:'a1',classId:'c1',createdBy:'teacher',createdAt:'2026-10-01T01:00:00Z',snapshot:{title:'Bài kiểm tra',questions:[]}}];d.learningSubmissions=[{id:'s1',classId:'c1',sbd:'0001',assignmentId:'a1',score:3,status:'graded',details:[]},{id:'s2',classId:'c1',sbd:'0001',assignmentId:'a1',score:8,status:'graded',details:[]},{id:'s3',classId:'c1',sbd:'0001',assignmentId:'a1',score:10,status:'pending',details:[]}];d.gradeBook=[{id:'g1',classId:'c1',sbd:'0001',title:'Miệng',date:'2026-10-02',score:0}];return d;}
 test('class Excel titles, filenames, numeric highest scores and average including zero; pending excluded',()=>{const d=fixture(),before=structuredClone(d),r=buildClassReport(d,{role:'admin'},{kind:'grades',classIds:['c1']}),f=unzip(r.bytes),x=f['xl/worksheets/sheet1.xml'];assert.equal(r.filename,'BANG_DIEM_LOP_8A.xlsx');assert.match(x,/BẢNG ĐIỂM - LỚP 8A/);assert.match(x,/<c r="B6"[^>]*t="inlineStr"><is><t[^>]*>0001</);assert.match(x,/<c r="D6"[^>]*><v>8<\/v>/);assert.match(x,/<c r="E6"[^>]*><v>0<\/v>/);assert.match(x,/<c r="F6"[^>]*><v>4<\/v>/);assert.match(x,/<mergeCell ref="A1:F1"/);assert.match(x,/orientation="landscape"/);assert.match(x,/topLeftCell="D6"/);assert(!x.includes('Other'));assert.deepEqual(d,before);assert.match(f['xl/workbook.xml'],/BÀI NỘP 8A/);});
@@ -21,4 +21,18 @@ test('family portal Excel export is scoped to the signed-in student and includes
  assert(!Object.values(files).some(x=>x.includes('Secret student')));
  assert.throws(()=>buildFamilyPortalReport(scoped,{role:'parent',cid:'c1',sbd:'0009'},{period:'all'}),/Không tìm thấy hồ sơ/);
  assert.throws(()=>buildFamilyPortalReport(scoped,{role:'teacher',cid:'c1',sbd:'0001'},{period:'all'}),/Chỉ học sinh hoặc phụ huynh/);
+});
+
+test('detailed tuition export preserves actual receipts and displays paid, partial, unpaid and no-fee statuses',()=>{
+ const d=fixture(),students=d.classes[0].students;
+ students[0].fees={'Tháng 10/2026':{amount:300000,paidAmount:100000,status:'Chưa đóng',calculation:{sessions:7,rate:40000,photo:10000,netTuition:280000,photoCharge:10000,arrears:10000}}};
+ students.push({sbd:'0002',name:'Paid student',attendanceRecords:[],fees:{'Tháng 10/2026':{amount:290000,paidAmount:290000,status:'Đã đóng'}}});
+ students.push({sbd:'0003',name:'No fee student',attendanceRecords:[],fees:{'Tháng 10/2026':{amount:0,paidAmount:0,status:'Đã đóng'}}});
+ const report=buildTuitionDetailReport(d,{role:'admin'},{classIds:['c1'],month:'Tháng 10/2026'}),sheet=unzip(report.bytes)['xl/worksheets/sheet1.xml'];
+ assert.match(sheet,/ĐÃ NỘP/);assert.match(sheet,/CÒN THIẾU/);assert.match(sheet,/TRẠNG THÁI NỘP/);
+ assert.ok(sheet.includes('>Đã nộp một phần</t>'));
+ assert.ok(sheet.includes('>Đã nộp đủ</t>'));
+ assert.ok(sheet.includes('>Không phát sinh học phí</t>'));
+ assert.match(sheet,/<c r="L6"[^>]*><v>100000/);assert.match(sheet,/<c r="M6"[^>]*><v>200000/);
+ assert.match(sheet,/<c r="L9"[^>]*><v>390000/);assert.match(sheet,/<c r="M9"[^>]*><v>200000/);
 });
