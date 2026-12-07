@@ -43,3 +43,28 @@ jobs:
             echo "=== RECENT SERVICE ERROR TYPES (REDACTED) ==="
             journalctl -u phanmemgiaoduc -n 100 --no-pager 2>/dev/null | grep -Ei 'SyntaxError|ECONN|database|permission denied|restart|uncaught|error' | sed -E 's/(password|token|secret|DATABASE_URL)[=: ]+[^ ]+/\\1=[redacted]/Ig' | tail -n 20 || true
             echo "LOGIN_READONLY_DIAGNOSTICS_COMPLETE"
+      - name: Read credential metadata as portal service account
+        continue-on-error: true
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: centerapp
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 2m
+          script: |
+            set -euo pipefail
+            cd /opt/phanmemgiaoduc
+            node --env-file=/opt/phanmemgiaoduc/.env --input-type=module <<'NODE'
+            import pg from 'pg';
+            const {Pool}=pg, u=process.env.DATABASE_URL;
+            if(!u){console.log(JSON.stringify({databaseUrlPresent:false,supabaseUrlPresent:!!process.env.SUPABASE_URL}));process.exit(0)}
+            const parsed=new URL(u),pool=new Pool({connectionString:u,max:1,connectionTimeoutMillis:8000});
+            try{
+              const q=await pool.query('SELECT data FROM portal_state WHERE id=1'),d=q.rows[0]?.data||{},auth=d._auth||{};
+              const valid=v=>typeof v==='string'&&/^[a-f0-9]{32}:[a-f0-9]{64}$/i.test(v),accounts=d.accounts||[];
+              const staff=accounts.map(a=>({role:['admin','superadmin'].includes(a.role)?'admin':a.role==='teacher'?'teacher':'other',hasCredential:!!auth[a.username],validCredential:valid(auth[a.username])}));
+              const pupils=(d.classes||[]).flatMap(c=>(c.students||[]).map(p=>({student:!!auth['student:'+c.id+':'+p.sbd],parent:!!auth['parent:'+c.id+':'+p.sbd],active:!(d._familyAccounts?.['student:'+c.id+':'+p.sbd]?.disabled||d._familyAccounts?.['student:'+c.id+':'+p.sbd]?.deleted)})));
+              const count=(a,k)=>a.filter(x=>x[k]).length;
+              console.log(JSON.stringify({databaseHost:parsed.hostname,databaseName:parsed.pathname.slice(1),revision:d._revision||0,classCount:(d.classes||[]).length,studentCount:pupils.length,staffAccounts:staff.length,adminAccounts:count(staff,'role'),staffCredentials:count(staff,'hasCredential'),validStaffHashes:count(staff,'validCredential'),studentCredentials:count(pupils,'student'),parentCredentials:count(pupils,'parent'),activeStudents:count(pupils,'active'),authKeyCount:Object.keys(auth).length,malformedHashes:Object.values(auth).filter(v=>!valid(v)).length},null,2));
+            }catch(e){console.log(JSON.stringify({databaseReadError:e.code||e.name||'Error'}));process.exitCode=1}finally{await pool.end()}
+            NODE
