@@ -502,6 +502,95 @@ body.role-header-compact header #header-account-controls{margin-left:auto}
 @media(max-width:900px){.ctf-links{display:none}.ctf-hero-inner{grid-template-columns:1fr;gap:28px}.ctf-poster-frame{max-width:720px;margin:auto}.ctf-hero{padding-top:36px}.ctf-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf-about{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){#gateway-role-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ctf-nav-inner{padding:10px 14px;gap:8px}.ctf-brand-icon{width:39px;height:39px}.ctf-brand strong{font-size:11px}.ctf-brand span{font-size:9px}.ctf-actions{gap:6px}.ctf-actions .ctf-btn{padding:10px 11px;font-size:11px}.ctf-hero{padding:30px 15px 34px}.ctf-hero h2{font-size:32px}.ctf-hero-copy{font-size:13px}.ctf-hero-cta .ctf-btn{flex:1 1 100%}.ctf-strip-inner{grid-template-columns:repeat(2,1fr);padding:15px 12px;gap:14px}.ctf-strip-item{font-size:10px;justify-content:flex-start}.ctf-section{padding:46px 15px}.ctf-course-grid,.ctf-feature-grid{grid-template-columns:1fr}.ctf-card{padding:17px}.ctf-about{grid-template-columns:1fr;gap:24px}.ctf-teacher-photo{max-width:290px}.ctf-about-points{grid-template-columns:1fr}.ctf-final-cta{margin:0 14px 38px;padding:25px 20px;display:block}.ctf-final-cta .ctf-btn{width:100%;margin-top:18px}.ctf-footer-inner{display:block}.ctf-footer-inner>*{margin:8px 0}}
 </style>
+
+<style id="ctf-visual-refresh-20261207">
+/* Visual-only refresh: keep all existing IDs, forms, event handlers and portal logic intact. */
+:root{--ctf-ink:#102b4e;--ctf-blue:#1557a6;--ctf-blue-deep:#0b2f5b;--ctf-sky:#eaf4ff;--ctf-gold:#f2a23a;--ctf-line:#dce7f3;--ctf-muted:#64748b}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:#f5f8fc;color:var(--ctf-ink);-webkit-font-smoothing:antialiased}
+#public-home{background:#f7faff;color:var(--ctf-ink);overflow:clip}
+#public-home .ctf-nav{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.93);border-bottom:1px solid rgba(203,220,239,.8);box-shadow:0 8px 28px rgba(16,43,78,.055);backdrop-filter:blur(16px)}
+#public-home .ctf-nav-inner{max-width:1280px;min-height:76px;padding:12px 26px}
+#public-home .ctf-brand-icon{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#1764b5,#0b2f5b);box-shadow:0 8px 18px rgba(21,87,166,.22);color:white}
+#public-home .ctf-brand strong{color:#102f57;letter-spacing:.035em}
+#public-home .ctf-brand span span{color:#7b8ca3;letter-spacing:.16em}
+#public-home .ctf-links a{font-weight:700;color:#52677f;transition:color .18s ease}
+#public-home .ctf-links a:hover{color:#1557a6}
+#public-home .ctf-actions{gap:10px}
+#public-home .ctf-btn{min-height:44px;border-radius:13px;padding:12px 19px;font-size:12px;letter-spacing:.01em}
+#public-home .ctf-btn-primary{background:linear-gradient(135deg,#f4ad4f,#e87918);box-shadow:0 9px 22px rgba(232,121,24,.2)}
+#public-home .ctf-btn-outline{border-color:#c8d9ec;background:#fff;color:#1557a6}
+#public-home .ctf-hero{position:relative;padding:72px 26px 68px;background:radial-gradient(ellipse at 82% 18%,rgba(181,220,255,.72),transparent 35%),radial-gradient(ellipse at 12% 92%,rgba(255,228,190,.42),transparent 34%),linear-gradient(135deg,#f9fcff 0%,#eaf4ff 58%,#fffaf3 100%)}
+#public-home .ctf-hero-inner{max-width:1240px;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px)}
+#public-home .ctf-kicker{padding:9px 14px;background:#e4f2ff;border-color:#c8e2fb;color:#1557a6;letter-spacing:.08em}
+#public-home .ctf-hero h2{font-size:clamp(36px,4.5vw,60px);line-height:1.08;letter-spacing:-.045em;color:#102f57;margin:22px 0 18px}
+#public-home .ctf-hero h2 em{color:#e47d1c}
+#public-home .ctf-hero-copy{font-size:16px;line-height:1.9;color:#536a84}
+#public-home .ctf-hero-cta{gap:12px;margin:29px 0 25px}
+#public-home .ctf-trust{gap:12px 20px;color:#4c6682}
+#public-home .ctf-poster-frame{padding:10px;border-radius:28px;border-color:#d8e7f6;box-shadow:0 28px 70px rgba(19,65,112,.16);transform:none}
+#public-home .ctf-poster-frame img{border-radius:20px}
+#public-home .ctf-poster-caption{right:22px;bottom:18px;border:1px solid rgba(215,232,247,.9);box-shadow:0 8px 24px rgba(15,59,105,.13)}
+#public-home .ctf-strip{background:linear-gradient(100deg,#0b376b,#155da8 58%,#174d87)}
+#public-home .ctf-strip-inner{max-width:1240px;padding:20px 24px;gap:18px}
+#public-home .ctf-strip-item{font-size:13px}
+#public-home .ctf-section{max-width:1240px;padding:76px 26px}
+#public-home .ctf-section-head{margin-bottom:38px}
+#public-home .ctf-eyebrow{letter-spacing:.16em}
+#public-home .ctf-section h2{color:#123b6b;letter-spacing:-.025em}
+#public-home .ctf-course-grid,#public-home .ctf-feature-grid{gap:18px}
+#public-home .ctf-card{border:1px solid #e0eaf5;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 8px 26px rgba(24,65,108,.055);padding:24px;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+#public-home .ctf-card:hover{transform:translateY(-4px);border-color:#c5dcf4;box-shadow:0 18px 38px rgba(24,65,108,.11)}
+#public-home .ctf-card-icon{border-radius:15px}
+#public-home .ctf-final-cta{border-radius:24px;margin:12px auto 72px;max-width:1188px;padding:36px;background:linear-gradient(120deg,#0c3565,#155da8);box-shadow:0 22px 48px rgba(13,60,111,.18)}
+#public-home .ctf-footer{background:#092b50}
+#auth-gateway-screen{max-width:1120px;margin:36px auto 52px;padding:18px}
+#auth-gateway-screen>div{max-width:1000px;border:1px solid #dce7f3;border-radius:28px;box-shadow:0 28px 80px rgba(16,43,78,.14);overflow:hidden}
+#auth-gateway-screen>div>div:first-child{background:radial-gradient(circle at 15% 15%,rgba(255,255,255,.16),transparent 30%),linear-gradient(145deg,#164f91,#0b2d56 72%,#142c50);padding:clamp(28px,4vw,48px)}
+#auth-gateway-screen>div>div:last-child{padding:clamp(26px,4vw,48px);gap:22px}
+#auth-gateway-screen h3{font-size:24px;letter-spacing:-.025em;color:#102f57}
+#auth-gateway-screen input{min-height:48px;border-radius:13px;border-color:#d6e2ef;background:#fbfdff}
+#auth-gateway-screen input:focus{border-color:#6aa5e4;box-shadow:0 0 0 4px rgba(69,145,218,.12)}
+#auth-gateway-screen #gateway-unified-login>button[type=submit]{min-height:49px;border-radius:13px;background:linear-gradient(110deg,#123e70,#1764b5);box-shadow:0 9px 22px rgba(21,87,166,.2)}
+#portal-header{background:linear-gradient(100deg,#0b2f5b,#1557a6 65%,#493b91);box-shadow:0 8px 28px rgba(16,43,78,.14)}
+#portal-header>div{max-width:1440px;min-height:76px}
+#portal-header .header-brand>div:first-child{border-radius:15px}
+#portal-admin,#portal-teacher,#portal-student,#portal-parent{color:#243b56}
+#portal-admin .admin-sidebar-btn{border-radius:12px;min-height:42px}
+#portal-admin .admin-sidebar-btn:focus-visible,#portal-header button:focus-visible,#public-home button:focus-visible,#auth-gateway-screen button:focus-visible{outline:3px solid rgba(245,158,11,.65);outline-offset:2px}
+@media(max-width:900px){
+ #public-home .ctf-nav-inner{padding:10px 16px;min-height:68px}
+ #public-home .ctf-hero{padding:48px 18px 44px}
+ #public-home .ctf-hero-inner{grid-template-columns:1fr;gap:30px}
+ #public-home .ctf-poster-frame{max-width:680px;margin:0 auto;width:100%}
+ #public-home .ctf-strip-inner{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #public-home .ctf-section{padding:54px 18px}
+ #public-home .ctf-final-cta{margin:8px 16px 48px}
+}
+@media(max-width:640px){
+ #public-home .ctf-nav-inner{gap:10px}
+ #public-home .ctf-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ #public-home .ctf-actions .ctf-btn{justify-content:center;padding:10px 8px}
+ #public-home .ctf-hero{padding:36px 16px 34px}
+ #public-home .ctf-hero h2{font-size:clamp(34px,10vw,44px)}
+ #public-home .ctf-hero-copy{font-size:14px}
+ #public-home .ctf-hero-cta{display:grid;grid-template-columns:1fr}
+ #public-home .ctf-trust{display:grid;gap:9px}
+ #public-home .ctf-poster-caption{position:static;display:block;margin:10px 2px 2px;text-align:center}
+ #public-home .ctf-strip-inner{padding:16px;gap:13px}
+ #public-home .ctf-strip-item{justify-content:flex-start;font-size:11px}
+ #public-home .ctf-section{padding:46px 16px}
+ #public-home .ctf-card{padding:20px}
+ #public-home .ctf-final-cta{display:grid;gap:20px;padding:25px 20px}
+ #auth-gateway-screen{padding:10px;margin:14px auto 28px}
+ #auth-gateway-screen>div{border-radius:20px}
+ #auth-gateway-screen>div>div:first-child{padding:25px}
+ #auth-gateway-screen>div>div:last-child{padding:24px 20px}
+ #auth-gateway-screen h3{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#public-home .ctf-card,#public-home .ctf-btn{transition:none}}
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased flex flex-col min-h-screen selection:bg-indigo-600 selection:text-white">
 <script>
