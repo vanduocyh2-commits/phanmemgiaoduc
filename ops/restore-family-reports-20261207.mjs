@@ -153,7 +153,7 @@ try {
   const financeFunction = "function exportTuitionDetailReport(){if(state.sessionRole!=='admin')return;const filter=$('admin-fee-class').value,classes=state.classes.filter(c=>filter==='ALL'||c.name===filter);if(!classes.length)return toast('Không có lớp phù hợp để xuất báo cáo.');return downloadClassReport({kind:'fee-detail',classIds:classes.map(c=>c.id),month:$('admin-fee-month').value});}";
   if (!html.includes('function exportTuitionDetailReport()')) {
     if (!html.includes(financeFunctionAnchor)) fail('Không tìm thấy hàm exportFinance để bổ sung báo cáo chi tiết; dừng an toàn.');
-    html = html.replace(financeFunctionAnchor, financeFunctionAnchor + '\\n        ' + financeFunction);
+    html = html.replace(financeFunctionAnchor, financeFunctionAnchor + '\n        ' + financeFunction);
   }
 
   if (!html.includes('exportTuitionDetailReport,')) {
