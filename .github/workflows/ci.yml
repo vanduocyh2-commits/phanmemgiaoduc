@@ -102,3 +102,6 @@ jobs:
       - run: npm test
       - name: Smoke-test hosted server startup and health endpoint
         run: node ops/portal-startup-smoke.mjs
+
+      - name: Check isolated VPS MathBridge repair utility syntax
+        run: node --check ops/repair-mathbridge-vps.mjs
