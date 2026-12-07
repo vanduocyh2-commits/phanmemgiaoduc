@@ -37,6 +37,7 @@ jobs:
             echo "Environment file path: $ENVFILE"
             if test -r "$ENVFILE"; then echo "Environment file readable by deploy user: yes"; else echo "Environment file readable by deploy user: no (restricted permissions)"; fi
             stat -c 'Environment file owner/group/mode: %U:%G %a' "$ENVFILE" 2>/dev/null || true
+            sudo -n -u centerapp /usr/bin/node --version || echo 'SERVICE_USER_SUDO_BLOCKED'
             git rev-parse --short HEAD 2>/dev/null || echo "Git checkout metadata unavailable"
             stat -c 'portal-server.mjs modified: %y' portal-server.mjs
             echo "=== RECENT SERVICE ERROR TYPES (REDACTED) ==="
