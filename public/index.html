@@ -3474,7 +3474,7 @@ function wordPlainMath(value){
  const sub={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','i':'ᵢ','n':'ₙ','o':'ₒ','r':'ᵣ','u':'ᵤ','v':'ᵥ','x':'ₓ'};
  s=s.replace(/\^\s*\{([^{}]+)\}|\^([0-9A-Za-z+-])/g,function(_,a,b){return [...(a||b)].map(ch=>sup[ch]||ch).join('');});
  s=s.replace(/_\s*\{([^{}]+)\}|_([0-9A-Za-z+-])/g,function(_,a,b){return [...(a||b)].map(ch=>sub[ch]||ch).join('');});
- s=s.replace(/\\%/g,'%').replace(/\\_/g,'_').replace(/\\&/g,'&').replace(/\\\\/g,'; ').replace(/[{}]/g,'');
+ s=s.replace(/\\%/g,'%').replace(/\\_/g,'_').replace(/\\&/g,'&').split('\\\\').join('; ').replace(/[{}]/g,'');
  s=s.replace(/\$\$?|\\\(|\\\)|\\\[|\\\]/g,'');
  const ticks=String.fromCharCode(96).repeat(3);s=s.split(ticks+'latex').join('').split(ticks+'tex').join('').split(ticks+'math').join('').split(ticks).join('');
  return s.replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
