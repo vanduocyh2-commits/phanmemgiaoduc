@@ -36,3 +36,4 @@ jobs:
             curl -fsS --max-time 5 http://127.0.0.1:3000/api/health
             echo
             echo "LOGIN_DIAGNOSTIC_DEPLOY_COMPLETE"
+
