@@ -24,6 +24,8 @@ jobs:
             set -euo pipefail
             APP=/opt/phanmemgiaoduc
             echo "=== SERVICE ==="
+            echo "=== ALLOWED PRIVILEGED COMMANDS ==="
+            sudo -n -l 2>&1 || true
             systemctl is-active phanmemgiaoduc || true
             systemctl show phanmemgiaoduc -p ExecStart --value | sed 's/--env-file=[^ ]*/--env-file=[configured]/g'
             echo "=== HEALTH ==="
