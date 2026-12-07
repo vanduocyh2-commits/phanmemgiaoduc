@@ -141,6 +141,27 @@ try {
     server = server.replace(pubAnchor, additions + pubAnchor);
   }
 
+  // Restore the admin detailed tuition report entry point in the monthly ledger.
+  const financeButtonAnchor = '<button onclick="window.app.exportFinance()" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"><i class="fa-solid fa-file-excel mr-1"></i>Xuất Excel</button>';
+  const financeButton = '<button type="button" class="ts-btn" onclick="window.app.exportTuitionDetailReport()" style="background:#0f766e;color:#fff;border-color:#0f766e"><i class="fa-solid fa-file-excel mr-1"></i>Báo cáo chi tiết học phí</button>';
+  if (!html.includes('window.app.exportTuitionDetailReport()')) {
+    if (!html.includes(financeButtonAnchor)) fail('Không tìm thấy nút Xuất Excel trong Sổ Tiền Học Theo Tháng; không thể chèn nút báo cáo an toàn.');
+    html = html.replace(financeButtonAnchor, financeButtonAnchor + financeButton);
+  }
+
+  const financeFunctionAnchor = "function exportFinance(){if(state.sessionRole!=='admin')return;const filter=$('admin-fee-class').value,classes=state.classes.filter(c=>filter==='ALL'||c.name===filter);return downloadClassReport({kind:'fees',classIds:classes.map(c=>c.id),month:$('admin-fee-month').value,status:$('admin-fee-status')?.value||'ALL',query:$('admin-fee-search')?.value||''});}";
+  const financeFunction = "function exportTuitionDetailReport(){if(state.sessionRole!=='admin')return;const filter=$('admin-fee-class').value,classes=state.classes.filter(c=>filter==='ALL'||c.name===filter);if(!classes.length)return toast('Không có lớp phù hợp để xuất báo cáo.');return downloadClassReport({kind:'fee-detail',classIds:classes.map(c=>c.id),month:$('admin-fee-month').value});}";
+  if (!html.includes('function exportTuitionDetailReport()')) {
+    if (!html.includes(financeFunctionAnchor)) fail('Không tìm thấy hàm exportFinance để bổ sung báo cáo chi tiết; dừng an toàn.');
+    html = html.replace(financeFunctionAnchor, financeFunctionAnchor + '\\n        ' + financeFunction);
+  }
+
+  if (!html.includes('exportTuitionDetailReport,')) {
+    const exportAnchor = 'openTaxExport, exportFinance,';
+    if (!html.includes(exportAnchor)) fail('Không tìm thấy danh sách window.app để công khai nút báo cáo chi tiết.');
+    html = html.replace(exportAnchor, 'openTaxExport, exportFinance, exportTuitionDetailReport,');
+  }
+
   // Add family dashboard button and handler without replacing the existing dashboard.
   if (!html.includes('window.app.exportMyPortalReport()')) {
     const oldHeader = '</select></label></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-bottom:15px" class="portal-dashboard-stats">';
