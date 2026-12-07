@@ -1,0 +1,38 @@
+name: Deploy homepage UI only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-homepage-ui-only
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate reviewed homepage
+        uses: actions/checkout@v4
+      - name: Confirm visual refresh is present
+        run: |
+          grep -Fq 'ctf-visual-refresh-20261207' public/index.html
+          test -f ops/phanmemgiaoduc-index-deploy-root.sh
+          node --check ops/repair-mathbridge-vps.mjs
+      - name: Deploy only public/index.html
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            SHA="${{ github.sha }}"
+            sudo -n /usr/local/sbin/phanmemgiaoduc-index-deploy "$SHA"
+            echo "=== Verify live homepage contains visual refresh ==="
+            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-live-index.html
+            grep -Fq 'ctf-visual-refresh-20261207' /tmp/phanmemgiaoduc-live-index.html
+            echo "LIVE_HOMEPAGE_UI_VERIFIED"
