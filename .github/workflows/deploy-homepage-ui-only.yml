@@ -2,6 +2,10 @@ name: Deploy homepage UI only
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-homepage-ui-only.yml'
 
 permissions:
   contents: read
