@@ -30,9 +30,4 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            TMP="$(mktemp /tmp/repair-mathbridge.XXXXXX.mjs)"
-            trap 'rm -f "$TMP"' EXIT
-            curl -fsSL --retry 2 --connect-timeout 10 --max-time 60 \
-              "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/ops/repair-mathbridge-vps.mjs" \
-              -o "$TMP"
-            sudo -n node "$TMP" "$SHA"
+            sudo -n /usr/local/sbin/phanmemgiaoduc-mathbridge-repair "$SHA"
