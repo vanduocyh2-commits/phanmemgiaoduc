@@ -1,0 +1,38 @@
+name: Repair VPS MathBridge only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repair-vps-mathbridge
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate repair utility
+        uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check ops/repair-mathbridge-vps.mjs
+      - name: Repair only the MathBridge block on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            SHA="${{ github.sha }}"
+            TMP="$(mktemp /tmp/repair-mathbridge.XXXXXX.mjs)"
+            trap 'rm -f "$TMP"' EXIT
+            curl -fsSL --retry 2 --connect-timeout 10 --max-time 60 \
+              "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/ops/repair-mathbridge-vps.mjs" \
+              -o "$TMP"
+            sudo -n node "$TMP" "$SHA"
