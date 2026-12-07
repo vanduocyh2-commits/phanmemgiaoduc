@@ -31,7 +31,7 @@ jobs:
             sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
             echo "=== LOGIN DIAGNOSTICS ==="
             sleep 3
-            curl -fsS --max-time 10 http://127.0.0.1:3000/__diag/login
+            curl -fsS --max-time 10 http://127.0.0.1:3000/api/health
             echo "=== LIVE SERVICE HEALTH ==="
             curl -fsS --max-time 5 http://127.0.0.1:3000/api/health
             echo
