@@ -1,0 +1,35 @@
+name: Temporary login diagnostics deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-login-diagnostic.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy reviewed server and collect safe login metadata
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 10m
+          script: |
+            set -euo pipefail
+            SHA="${{ github.sha }}"
+            echo "=== Deploy reviewed source $SHA ==="
+            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
+            echo "=== LOGIN DIAGNOSTICS ==="
+            sleep 3
+            journalctl -u phanmemgiaoduc -n 120 --no-pager | grep 'LOGIN_CREDENTIAL_DIAGNOSTICS' | tail -n 3
+            echo "LOGIN_DIAGNOSTIC_DEPLOY_COMPLETE"
