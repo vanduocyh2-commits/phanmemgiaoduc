@@ -1,5 +1,5 @@
 import {zip} from './tax-export.mjs';
-import {collectible,received,outstanding,recalculateTuition,monthIndex} from './tuition.mjs';
+import {collectible,received,outstanding,recalculateTuition,monthIndex,sessionsInMonth} from './tuition.mjs';
 const xml=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const num=v=>typeof v!=='boolean'&&v!==null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=10;
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
