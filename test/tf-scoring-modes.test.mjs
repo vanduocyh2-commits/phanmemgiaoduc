@@ -10,7 +10,8 @@ function seeded(curve,correctCount){
  const d=emptyState('password123');
  d.classes=[{id:'c',name:'10A',teacherId:'t',students:[{sbd:'S1',name:'An',fees:{}}]}];
  const question={id:'tfq',type:'tf',points:1,text:'Đúng/Sai',statements:['a','b','c','d'],tfAnswers:['Đúng','Đúng','Đúng','Đúng'],answer:'ĐĐĐĐ'};
- const snapshot={id:'e',title:'TF exam',questions:[question],tfScoring:curve,presentation:{code:'101'}};
+ const snapshot={id:'e',owner:'gv',title:'TF exam',grade:'10',questions:[question],tfScoring:curve,presentation:{code:'101'}};
+ d.learningExams=[structuredClone(snapshot)];
  d.assignments=[{id:'a',examId:'e',classId:'c',codePolicy:'automatic',assessmentType:'test',gradingMode:'auto',snapshot,students:['S1']}];
  applyChanges(d,{role:'student',cid:'c',sbd:'S1'},{learningAttempts:{upsert:[{id:'attempt-1',assignmentId:'a',classId:'c',sbd:'S1',examCode:'101',answers:{}}],remove:[]}});
  const answers=['Đúng','Đúng','Đúng','Đúng'].map((v,i)=>i<correctCount?'Đúng':'Sai');
