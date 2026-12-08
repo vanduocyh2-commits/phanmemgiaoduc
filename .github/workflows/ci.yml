@@ -60,6 +60,8 @@ jobs:
         run: bash -n ops/phanmemgiaoduc-bank-qc-guard-deploy.sh
       - name: Check AI module deploy script syntax
         run: bash -n ops/phanmemgiaoduc-ai-modules-deploy.sh
+      - name: Check isolated AI question extraction deploy helper syntax
+        run: bash -n ops/phanmemgiaoduc-ai-question-extraction-deploy.sh
       - name: Check inline scripts in public entry
         run: |
           python3 - <<'PY'
