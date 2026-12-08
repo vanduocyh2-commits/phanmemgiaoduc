@@ -5778,7 +5778,7 @@ function printExamPreview(){if(!$('ts-preview')?.innerHTML)return;document.body.
 
  const defaultTfCurve=[0,.1,.25,.5,1];
  const equalTfCurve=[0,.25,.5,.75,1];
- let tfScoringPanelCollapsed=false;
+ let tfScoringPanelCollapsed=true;
  function toggleTfScoringPanel(){tfScoringPanelCollapsed=!tfScoringPanelCollapsed;const panel=document.querySelector('.tf-scoring-panel');if(!panel)return;const content=panel.querySelector('.tf-scoring-content'),button=panel.querySelector('.tf-scoring-collapse');if(content)content.hidden=tfScoringPanelCollapsed;if(button){button.textContent=tfScoringPanelCollapsed?'Hiện bảng':'Thu gọn';button.setAttribute('aria-expanded',String(!tfScoringPanelCollapsed));}}
  function tfScoringModeFor(ex=draft){if(ex?.tfScoringMode==='equal'||ex?.tfScoringMode==='cumulative')return ex.tfScoringMode;const curve=ex?.tfScoring;return Array.isArray(curve)&&curve.length===5&&curve.every((v,i)=>Number(v)===equalTfCurve[i])?'equal':'cumulative';}
  function setTfScoringMode(mode){if(!['cumulative','equal'].includes(mode))return;capture();draft.tfScoringMode=mode;draft.tfScoring=copy(mode==='equal'?equalTfCurve:defaultTfCurve);try{localStorage.setItem('edu_author_draft',JSON.stringify({draft,questions:questionDraft,editing}));}catch{}if(draft.authorMode==='bank')renderBankExamBuilder();else if(draft.authorMode==='upload')renderSimpleUpload();else author();toast(mode==='cumulative'?'Đã chọn tính điểm lũy kế Đúng/Sai.':'Đã chọn chia đều 0,25 điểm cho mỗi ý Đúng/Sai.');}
