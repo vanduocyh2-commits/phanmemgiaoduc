@@ -45,6 +45,8 @@ jobs:
       - run: node --check public/geometry-studio.mjs
       - run: node --check public/ai-math-lessons-copy-ui.mjs
       - run: node --check public/word-docx-export.mjs
+      - run: node --check ai-question-extraction.mjs
+      - run: node --check public/ai-question-extraction-ui.js
       - run: node --check supabase-store.mjs
       - name: Check root-owned source deploy helper syntax
         run: bash -n ops/phanmemgiaoduc-source-deploy.sh
