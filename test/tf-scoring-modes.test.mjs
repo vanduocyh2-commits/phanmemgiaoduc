@@ -12,7 +12,7 @@ function seeded(curve,correctCount){
  const question={id:'tfq',type:'tf',points:1,text:'Đúng/Sai',statements:['a','b','c','d'],tfAnswers:['Đúng','Đúng','Đúng','Đúng'],answer:'ĐĐĐĐ'};
  const snapshot={id:'e',title:'TF exam',questions:[question],tfScoring:curve,presentation:{code:'101'}};
  d.assignments=[{id:'a',examId:'e',classId:'c',codePolicy:'automatic',assessmentType:'test',gradingMode:'auto',snapshot,students:['S1']}];
- d.learningAttempts=[{id:'attempt-1',assignmentId:'a',classId:'c',sbd:'S1',examCode:'101',answers:{}}];
+ d.learningAttempts=[{id:'attempt-1',assignmentId:'a',classId:'c',sbd:'S1',examCode:'101',startedAt:Date.now(),answers:{},monitorEvents:[]}];
  const answers=['Đúng','Đúng','Đúng','Đúng'].map((v,i)=>i<correctCount?'Đúng':'Sai');
  recordExamEvents(d,{role:'student',cid:'c',sbd:'S1'},{assignmentId:'a',attemptId:'attempt-1',events:[1,2,3,4].map(n=>({id:'event-'+n,reason:'tab_hidden'})),answers:{tfq:answers}});
  return d.learningSubmissions[0]?.score;
