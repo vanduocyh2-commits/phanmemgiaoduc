@@ -135,6 +135,20 @@ jobs:
             echo "=== SUDO COMMAND ALLOWLIST (READ ONLY) ==="
             sudo -n -l 2>&1
 
+            echo "=== LIVE AI API ROUTE AND IMPORT CHECKS (READ ONLY) ==="
+            if [ -f "$APP/portal-server.mjs" ]; then
+              grep -nE 'ai-question-extraction|extractQuestionsWithGemini|/api/ai/extract-questions' "$APP/portal-server.mjs" 2>&1 | head -40 || true
+            fi
+            if [ -f "$APP/.env" ]; then
+              if grep -Eq '^[[:space:]]*GEMINI_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' "$APP/.env"; then
+                echo "GEMINI_API_KEY_CONFIGURED=yes"
+              else
+                echo "GEMINI_API_KEY_CONFIGURED=no"
+              fi
+            else
+              echo "APP_ENV_FILE_MISSING"
+            fi
+
             echo "=== AI QUESTION EXTRACTION FILE CHECKS (READ ONLY) ==="
             for FILE in "$APP/ai-question-extraction.mjs" "$APP/public/ai-question-extraction-ui.js"; do
               if [ -f "$FILE" ]; then
