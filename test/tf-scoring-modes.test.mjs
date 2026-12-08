@@ -32,6 +32,8 @@ test('teacher exam UI exposes both scoring modes in direct, uploaded and questio
  assert.match(html,/Tính điểm lũy kế/);
  assert.match(html,/Không lũy kế · chia đều/);
  assert.match(html,/tfScoringPanel\(\).*?tfScoringPanel\(\)/s);
+ const matrix=html.slice(html.indexOf('function matrixPanel()'),html.indexOf('function readMatrixRatios()'));
+ assert.ok(matrix.indexOf('${tfScoringPanel()}')<matrix.indexOf('<div class="matrix-quick">'),'True/False scoring selector must appear before matrix inputs');
  assert.match(html,/tfScoringPanel\(\)\+'<div class="bank-matrix-toolbar">/);
  assert.match(html,/\$\{tfScoringPanel\(\)\}<label>Chấm bài/);
  assert.match(html,/tfScoringMode==='equal'\)return equalTfCurve/);
