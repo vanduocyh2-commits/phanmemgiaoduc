@@ -14,7 +14,7 @@ function mount(){
  const gradeLabel=node('label',{},'Khối / lớp');const grade=node('select');grade.append(new Option('— Chọn khối —',''));for(let i=1;i<=12;i++)grade.append(new Option('Khối '+i,String(i)));gradeLabel.append(grade);
  const fileLabel=node('label',{},'Tệp đề thi (tối đa 10 MB)');const file=node('input',{type:'file',accept:'.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,application/pdf,image/*'});fileLabel.append(file);
  grid.append(subjectLabel,gradeLabel,fileLabel);root.append(grid);
- const actions=node('div',{class:'aiqe-actions'});const extract=node('button',{type:'button',class:'ts-btn'},'① Phân tích và tách câu hỏi');const save=node('button',{type:'button',class:'ts-btn'},'② Duyệt và lưu câu đã chọn');save.disabled=true;actions.append(extract,save);root.append(actions);
+ const actions=node('div',{class:'aiqe-actions'});const extract=node('button',{type:'button',class:'ts-btn'},'① Phân tích và tách câu hỏi');const save=node('button',{type:'button',class:'ts-btn'},'② Duyệt và lưu các câu hỏi');save.disabled=true;actions.append(extract,save);root.append(actions);
  const resultLabel=node('label',{},'Kết quả AI — giáo viên có thể chỉnh sửa JSON trước khi lưu');const output=node('textarea',{spellcheck:'false',placeholder:'Kết quả phân tích sẽ xuất hiện tại đây. Kiểm tra kỹ câu hỏi, đáp án, hình ảnh và phân loại trước khi lưu.'});resultLabel.append(output);root.append(resultLabel);
  const status=node('div',{class:'aiqe-status'},'Chưa tải tệp. Môn học và khối đã chọn sẽ được giữ cố định cho lần phân tích này.');root.append(status);
  extract.addEventListener('click',async()=>{
