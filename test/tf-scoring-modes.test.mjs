@@ -30,6 +30,7 @@ test('equal True/False curve awards 0, 0.25, 0.5, 0.75 and 1 point',()=>{
 test('teacher exam UI exposes both scoring modes in direct, uploaded and question-bank configuration',async()=>{
  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
  assert.match(html,/Tính điểm lũy kế/);
+ assert.doesNotMatch(html,/\\.tf-scoring-panel\\{display:none!important\\}/,'True/False scoring controls must not be hidden by CSS');
  assert.match(html,/Không lũy kế · chia đều/);
  assert.match(html,/tfScoringPanel\(\).*?tfScoringPanel\(\)/s);
  const matrix=html.slice(html.indexOf('function matrixPanel()'),html.indexOf('function readMatrixRatios()'));
