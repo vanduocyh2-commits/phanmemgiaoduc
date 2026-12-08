@@ -86,7 +86,7 @@ export async function extractQuestionsWithGemini({apiKey, model='gemini-3.8-flas
     },required:['number','type','sourceType','text','options','statements','answer','explanation','chapter','lesson','topic','level','points','rawStructure','visualDescription','needsTeacherReview','uncertainty']}}
   },required:['subject','grade','warnings','questions']};
   const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(apiKey);
-  const response=await fetchImpl(url,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{role:'user',parts:content}],generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0.1,maxOutputTokens:16000}})});
+  const response=await fetchImpl(url,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{role:'user',parts:content}],generationConfig:{responseMimeType:'application/json',responseSchema:schema,maxOutputTokens:16000}})});
   if (!response.ok) throw new Error('Gemini API lỗi ('+response.status+'): '+(await response.text()).slice(0,500));
   const payload=await response.json(), text=payload?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();
   if (!text) throw new Error('Gemini không trả về nội dung. Có thể tài liệu quá dài hoặc hạn mức API đã hết.');
