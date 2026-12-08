@@ -106,6 +106,29 @@ jobs:
             sudo -n -u centerapp node --check "$APP/portal-server.mjs" 2>&1
             echo "centerapp_portal_syntax_exit=$?"
 
+            echo "=== AI QUESTION EXTRACTION FILE CHECKS (READ ONLY) ==="
+            for FILE in "$APP/ai-question-extraction.mjs" "$APP/public/ai-question-extraction-ui.js"; do
+              if [ -f "$FILE" ]; then
+                stat -c 'PRESENT %A %U:%G size=%s %n' "$FILE" 2>&1
+              else
+                echo "MISSING $FILE"
+              fi
+            done
+            if [ -f "$APP/ai-question-extraction.mjs" ]; then
+              node --check "$APP/ai-question-extraction.mjs" 2>&1
+              echo "ai_module_syntax_exit=$?"
+            else
+              echo "ai_module_syntax_exit=missing"
+            fi
+            if [ -f "$APP/public/ai-question-extraction-ui.js" ]; then
+              node --check "$APP/public/ai-question-extraction-ui.js" 2>&1
+              echo "ai_ui_syntax_exit=$?"
+            else
+              echo "ai_ui_syntax_exit=missing"
+            fi
+            grep -nF 'ai-question-extraction-ui.js' "$APP/public/index.html" 2>&1 || true
+            curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "ai_ui_http=%{http_code}\\n" http://127.0.0.1:3000/ai-question-extraction-ui.js 2>&1
+
             echo "=== RECENT SERVICE JOURNAL ==="
             sudo -n journalctl -u "$SERVICE" -n 100 --no-pager -o short-iso 2>&1 | redact
 
