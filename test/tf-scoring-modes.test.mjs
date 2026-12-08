@@ -14,7 +14,7 @@ function seeded(curve,correctCount){
  d.learningExams=[structuredClone(snapshot)];
  d.assignments=[{id:'a',examId:'e',classId:'c',codePolicy:'automatic',assessmentType:'test',gradingMode:'auto',snapshot,students:['S1']}];
  applyChanges(d,{role:'student',cid:'c',sbd:'S1'},{learningAttempts:{upsert:[{id:'attempt-1',assignmentId:'a',classId:'c',sbd:'S1',examCode:'101',answers:{}}],remove:[]}});
- const answers=['Đúng','Đúng','Đúng','Đúng'].map((v,i)=>i<correctCount?'Đúng':'Sai');
+ const answers=Array.from({length:4},(_,i)=>i<correctCount?'Đ':'S').join('');
  recordExamEvents(d,{role:'student',cid:'c',sbd:'S1'},{assignmentId:'a',attemptId:'attempt-1',events:[1,2,3,4].map(n=>({id:'event-'+n,reason:'tab_hidden'})),answers:{tfq:answers}});
  return d.learningSubmissions[0]?.score;
 }
