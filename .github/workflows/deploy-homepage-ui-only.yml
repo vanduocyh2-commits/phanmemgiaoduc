@@ -24,6 +24,8 @@ jobs:
       - name: Confirm visual refresh is present
         run: |
           grep -Fq 'ctf-visual-refresh-20261207' public/index.html
+          grep -Fq 'Tính điểm lũy kế' public/index.html
+          grep -Fq 'Không lũy kế · chia đều' public/index.html
           test -f ops/phanmemgiaoduc-index-deploy-root.sh
           node --check ops/repair-mathbridge-vps.mjs
       - name: Deploy only public/index.html
@@ -40,4 +42,7 @@ jobs:
             echo "=== Verify live homepage contains visual refresh ==="
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/phanmemgiaoduc-live-index.html
             grep -Fq 'ctf-visual-refresh-20261207' /tmp/phanmemgiaoduc-live-index.html
+            grep -Fq 'Tính điểm lũy kế' /tmp/phanmemgiaoduc-live-index.html
+            grep -Fq 'Không lũy kế · chia đều' /tmp/phanmemgiaoduc-live-index.html
             echo "LIVE_HOMEPAGE_UI_VERIFIED"
+            echo "LIVE_TF_SCORING_MODES_VERIFIED"
