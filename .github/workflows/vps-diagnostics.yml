@@ -106,6 +106,23 @@ jobs:
             sudo -n -u centerapp node --check "$APP/portal-server.mjs" 2>&1
             echo "centerapp_portal_syntax_exit=$?"
 
+            echo "=== LIVE SOURCE VS REVIEWED COMMIT (READ ONLY) ==="
+            SHA="${{ github.sha }}"
+            RAW="https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA"
+            for REL in "portal-server.mjs" "public/index.html"; do
+              if curl -fsSL --retry 2 --connect-timeout 10 --max-time 60 "$RAW/$REL" -o "/tmp/ai-deploy-check-$(basename "$REL")"; then
+                if cmp -s "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")"; then
+                  echo "LIVE_SOURCE_MATCHES_COMMIT $REL"
+                else
+                  echo "LIVE_SOURCE_DIFFERS_FROM_COMMIT $REL"
+                  sha256sum "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>&1
+                fi
+              else
+                echo "SOURCE_DOWNLOAD_FAILED $REL"
+              fi
+            done
+            rm -f /tmp/ai-deploy-check-portal-server.mjs /tmp/ai-deploy-check-index.html
+
             echo "=== DEPLOY SCRIPT DIRECTORY ACCESS (READ ONLY) ==="
             for DIR in "$APP" "$APP/ops" "$APP/public"; do
               if [ -d "$DIR" ]; then
