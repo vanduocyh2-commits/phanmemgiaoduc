@@ -1,0 +1,40 @@
+name: Deploy AI question extraction only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Deploy isolated AI question extraction files and verify VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 9m
+          script: |
+            set -euo pipefail
+            SHA="${{ github.sha }}"
+            HELPER=/opt/phanmemgiaoduc/ops/phanmemgiaoduc-ai-question-extraction-deploy.sh
+            test -x "$HELPER"
+            echo "=== Deploying AI question extraction at $SHA ==="
+            sudo -n /usr/bin/bash "$HELPER" "$SHA"
+            echo "=== Verifying live AI question extraction files ==="
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
+            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/aiqe-live-index.html
+            grep -Fq "ai-question-extraction-ui.js" /tmp/aiqe-live-index.html
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-question-extraction-ui.js -o /tmp/aiqe-live-ui.js
+            node --check /tmp/aiqe-live-ui.js
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
+            rm -f /tmp/aiqe-live-index.html /tmp/aiqe-live-ui.js
+            echo "AI_QUESTION_EXTRACTION_LIVE_CHECKS_SUCCESS"
