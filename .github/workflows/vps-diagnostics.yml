@@ -149,6 +149,13 @@ jobs:
               echo "APP_ENV_FILE_MISSING"
             fi
 
+            echo "=== TRUE/FALSE SCORING BACKEND COMPATIBILITY (READ ONLY) ==="
+            if grep -Eq 'snapshot\\.tfScoring|tfScoring.*curve|curve\\[count\\]' "$APP/portal-server.mjs"; then
+              echo "LIVE_SERVER_TF_SCORING_SUPPORTED=yes"
+            else
+              echo "LIVE_SERVER_TF_SCORING_SUPPORTED=no"
+            fi
+
             echo "=== AI QUESTION EXTRACTION FILE CHECKS (READ ONLY) ==="
             for FILE in "$APP/ai-question-extraction.mjs" "$APP/public/ai-question-extraction-ui.js"; do
               if [ -f "$FILE" ]; then
