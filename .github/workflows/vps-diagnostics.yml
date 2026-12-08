@@ -106,6 +106,18 @@ jobs:
             sudo -n -u centerapp node --check "$APP/portal-server.mjs" 2>&1
             echo "centerapp_portal_syntax_exit=$?"
 
+            echo "=== DEPLOY SCRIPT DIRECTORY ACCESS (READ ONLY) ==="
+            for DIR in "$APP" "$APP/ops" "$APP/public"; do
+              if [ -d "$DIR" ]; then
+                stat -c 'DIR %A %U:%G %n' "$DIR" 2>&1
+                if [ -w "$DIR" ]; then echo "DEPLOY_USER_CAN_WRITE $DIR"; else echo "DEPLOY_USER_CANNOT_WRITE $DIR"; fi
+              else
+                echo "MISSING_DIR $DIR"
+              fi
+            done
+            echo "=== SUDO COMMAND ALLOWLIST (READ ONLY) ==="
+            sudo -n -l 2>&1
+
             echo "=== AI QUESTION EXTRACTION FILE CHECKS (READ ONLY) ==="
             for FILE in "$APP/ai-question-extraction.mjs" "$APP/public/ai-question-extraction-ui.js"; do
               if [ -f "$FILE" ]; then
