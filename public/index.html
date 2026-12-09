@@ -7117,8 +7117,8 @@ function createWordDocx(html, options={}) {
         :{after:100,align:display?'center':'left'});
     }
     if(tag==='li'){const omitLessonBullet=lessonPlanFormatting&&local(node.parentElement)==='ul';return wordParagraph((omitLessonBullet?'':wordRun('• '))+inline(node),options.compact
-      ?{indent:omitLessonBullet?0:360,before:0,after:0,line:240,lineRule:'auto'}
-      :{indent:omitLessonBullet?0:360,after:60});}
+      ?{indent:360,before:0,after:0,line:240,lineRule:'auto'}
+      :{indent:360,after:60});}
     if(tag==='hr')return wordParagraph(wordRun(' '),{after:options.compact?0:120});
     if(['body','html','section','article','main','header','footer','aside','div','ul','ol','blockquote','figure','figcaption'].includes(tag)) {
       let out='';
