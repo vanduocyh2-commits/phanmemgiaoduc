@@ -7033,6 +7033,27 @@ function createWordDocx(html, options={}) {
           flushInline();
           return out;
         };
+        // Collapse repeated BR nodes (including whitespace-only text nodes between them)
+        // in lesson-plan cells. Multiple Markdown blank lines were becoming several
+        // Word line breaks directly below each "Bước" heading.
+        const compactLessonBreakRuns=node=>{
+          const nodes=Array.from(node?.childNodes||[]);
+          let previousBreak=false;
+          for(const child of nodes){
+            if(child.nodeType===3&&!String(child.nodeValue||'').trim()){
+              if(previousBreak)child.remove();
+              continue;
+            }
+            if(child.nodeType===1&&local(child)==='br'){
+              if(previousBreak){child.remove();continue;}
+              previousBreak=true;
+              continue;
+            }
+            previousBreak=false;
+            if(child.nodeType===1)compactLessonBreakRuns(child);
+          }
+        };
+        compactLessonBreakRuns(cell);
         cellBody=lessonCellSequence(children(cell));
       } else cellBody=blockChildren(cell);
       if(!cellBody)cellBody=wordParagraph(inline(cell),isLessonPlan?{before:0,after:0,line:240,lineRule:'auto'}:{});
