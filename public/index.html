@@ -6878,6 +6878,7 @@ function createWordDocx(html, options={}) {
   if (typeof DOMParser==='undefined') throw new Error('DOCX export requires a browser DOM parser.');
   const doc=new DOMParser().parseFromString(String(html||''),'text/html');
   const entries=[], imageRels=[], contentTypes=new Set(), warnings=[];
+  const lessonPlanFormatting=options.lessonPlanFormatting===true;
   let imageIndex=0, formulaCount=0, imageCount=0, unsupportedImages=0;
   const pageBreak='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
   function imageDrawing(img) {
@@ -7108,9 +7109,9 @@ function createWordDocx(html, options={}) {
         ?{before:0,after:0,line:240,lineRule:'auto',align:display?'center':'left'}
         :{after:100,align:display?'center':'left'});
     }
-    if(tag==='li')return wordParagraph(wordRun('• ') + inline(node),options.compact
-      ?{indent:360,before:0,after:0,line:240,lineRule:'auto'}
-      :{indent:360,after:60});
+    if(tag==='li'){const omitLessonBullet=lessonPlanFormatting&&local(node.parentElement)==='ul';return wordParagraph((omitLessonBullet?'':wordRun('• '))+inline(node),options.compact
+      ?{indent:omitLessonBullet?0:360,before:0,after:0,line:240,lineRule:'auto'}
+      :{indent:omitLessonBullet?0:360,after:60});}
     if(tag==='hr')return wordParagraph(wordRun(' '),{after:options.compact?0:120});
     if(['body','html','section','article','main','header','footer','aside','div','ul','ol','blockquote','figure','figcaption'].includes(tag)) {
       let out='';
@@ -7132,7 +7133,7 @@ function createWordDocx(html, options={}) {
   const title=escXml(options.title||'Đề thi');
   const docXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<w:document xmlns:w="'+WORD_NS+'" xmlns:r="'+DOC_REL_NS+'" xmlns:m="'+MATH_NS+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+body+'<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="960" w:bottom="1020" w:left="960" w:footer="480"/></w:sectPr></w:body></w:document>';
-  const lessonPlanFormatting=options.lessonPlanFormatting===true; const lessonDefaultSize=lessonPlanFormatting?'<w:sz w:val="24"/><w:szCs w:val="24"/>':''; const lessonHeadingSize=lessonPlanFormatting?'24':'30'; const lessonSubheadingSize=lessonPlanFormatting?'24':'26'; const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="'+WORD_NS+'"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman"/>'+lessonDefaultSize+'</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="'+lessonHeadingSize+'"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="'+lessonSubheadingSize+'"/></w:rPr></w:style></w:styles>';
+  const lessonDefaultSize=lessonPlanFormatting?'<w:sz w:val="24"/><w:szCs w:val="24"/>':''; const lessonHeadingSize=lessonPlanFormatting?'24':'30'; const lessonSubheadingSize=lessonPlanFormatting?'24':'26'; const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="'+WORD_NS+'"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman"/>'+lessonDefaultSize+'</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="'+lessonHeadingSize+'"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="'+lessonSubheadingSize+'"/></w:rPr></w:style></w:styles>';
   const types=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'];
   if(contentTypes.has('png'))types.push('<Default Extension="png" ContentType="image/png"/>');
   if(contentTypes.has('jpg'))types.push('<Default Extension="jpg" ContentType="image/jpeg"/>');
