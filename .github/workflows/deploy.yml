@@ -34,6 +34,11 @@ jobs:
             sudo -n bash "$DEPLOY_SCRIPT" "$SHA"
             rm -f "$DEPLOY_SCRIPT"
             echo "AI_MODULES_AND_SOURCE_DEPLOY_SUCCESS"
+            echo "=== Verifying AI question extraction module was installed ==="
+            sudo -n test -s /opt/phanmemgiaoduc/ai-question-extraction.mjs
+            sudo -n node --check /opt/phanmemgiaoduc/ai-question-extraction.mjs
+            sudo -n test -s /opt/phanmemgiaoduc/public/ai-question-extraction-ui.js
+            echo "AI_QUESTION_EXTRACTION_MODULE_CHECK_SUCCESS"
 
             echo "=== Verifying portal health ==="
             READY=0
