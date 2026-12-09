@@ -7015,6 +7015,13 @@ function createWordDocx(html, options={}) {
             }
             if(node.nodeType!==1)continue;
             const tag=local(node);
+            // Ignore standalone BR nodes between lesson-table paragraphs; they
+            // otherwise become empty Word paragraphs and create large gaps
+            // below the "Bước" headings. BR inside a paragraph remains intact.
+            if(tag==='br'){
+              if(inlineNodes.length)inlineNodes.push(node);
+              continue;
+            }
             if(blockTags.has(tag)){
               flushInline();
               out+=lessonCellBlock(node);
