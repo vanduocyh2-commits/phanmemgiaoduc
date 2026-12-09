@@ -4638,7 +4638,14 @@ function progress(){const selected=qsel('progress-class');const c=teacherClasses
   toast('Đã tạo câu lệnh Markdown có xuống dòng thật và mẫu bảng GV–HS 2 cột. Sao chép sang Gemini rồi dán.');
   return prompt;
  }
- function previewLesson(){if($('lp-preview'))$('lp-preview').innerHTML=MathBridge.format(qsel('lp-content'))+videoLessonHTML(lessonDraft?.videoUrl||'')+lessonMediaHTML(lessonDraft?.mediaFiles||[]);}
+ function normalizeLessonStepBreaks(source){
+  return String(source??'').replace(/\r\n?/g,'\n').split('\n').map(line=>{
+   if(/^\s*\|/.test(line))return line;
+   return line.replace(/\s*\|(?:\s*\|)?\s*(?=(?:\*\*|__)?Bước\s*[1-4]\s*[.:])/gi,'<br><br>')
+    .replace(/([^\n])\s+(?=(?:\*\*|__)?Bước\s*[1-4]\s*[.:])/gi,'$1<br><br>');
+  }).join('\n');
+ }
+ function previewLesson(){if($('lp-preview'))$('lp-preview').innerHTML=MathBridge.format(normalizeLessonStepBreaks(qsel('lp-content')))+videoLessonHTML(lessonDraft?.videoUrl||'')+lessonMediaHTML(lessonDraft?.mediaFiles||[]);}
  async function pasteLesson(){try{const text=await navigator.clipboard.readText();$('lp-content').value=text;captureLesson();previewLesson();}catch(e){$('lp-content').focus();toast('Bấm Ctrl+V để dán vào ô nội dung giáo án.');}}
  async function importLesson(inp){try{const f=inp.files?.[0];if(!f)return;if(f.size>1e6)throw Error('Tệp tối đa 1 MB');$('lp-content').value=await f.text();captureLesson();previewLesson();}catch(e){toast(e.message)}finally{inp.value='';}}
  let pdfConverting=false;
@@ -5420,7 +5427,7 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
  }
  function lessonWordHtml(markdown){
   const withoutLeadingBullets=String(markdown??'').replace(/(^|\n)([ \t]*)[•●▪◦]\s*/g,'$1$2');
-  return MathBridge.format(normalizeLessonMarkdownTables(withoutLeadingBullets)).replace(/<table(?=[\s>])/gi,'<table class="lesson-plan-table"');
+  return MathBridge.format(normalizeLessonStepBreaks(normalizeLessonMarkdownTables(withoutLeadingBullets))).replace(/<table(?=[\s>])/gi,'<table class="lesson-plan-table"');
  }
  async function exportLesson(){
   captureLesson();
