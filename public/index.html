@@ -5408,7 +5408,7 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
      const line=lines[i];
      if(!line.trim()){if(row.length)row.push('');i++;continue;}
      if(isStepStart(line)){flushRow();row.push(line.trim());i++;continue;}
-     if(!row.length&&(/^\s{0,3}#{1,6}\s/.test(line)||/^(?:Hoạt động\s+\d+|[IVX]+\.\s)/i.test(line.trim())))break;
+     if(/^\s{0,3}#{1,6}\s/.test(line)||/^(?:Hoạt động\s+\d+|[IVX]+\.\s)/i.test(line.trim())){flushRow();break;}
      if(row.length)row.push(line.trim());else out.push(line);
      i++;
     }
