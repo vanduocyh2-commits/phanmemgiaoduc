@@ -25,15 +25,11 @@ jobs:
             set -euo pipefail
             SHA="${{ github.sha }}"
 
-            echo "=== Installing all required AI modules, then deploying reviewed source ==="
-            DEPLOY_SCRIPT="/tmp/phanmemgiaoduc-ai-modules-deploy-$SHA.sh"
-            curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 \
-              "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/ops/phanmemgiaoduc-ai-modules-deploy.sh" \
-              -o "$DEPLOY_SCRIPT"
-            test -s "$DEPLOY_SCRIPT"
-            sudo -n bash "$DEPLOY_SCRIPT" "$SHA"
-            rm -f "$DEPLOY_SCRIPT"
-            echo "AI_MODULES_AND_SOURCE_DEPLOY_SUCCESS"
+            echo "=== Deploying reviewed source and required AI extraction module ==="
+            HELPER=/opt/phanmemgiaoduc/ops/phanmemgiaoduc-ai-question-extraction-deploy.sh
+            test -x "$HELPER"
+            sudo -n /usr/bin/bash "$HELPER" "$SHA"
+            echo "AI_QUESTION_EXTRACTION_DEPLOY_SUCCESS"
             echo "=== Verifying AI question extraction module was installed ==="
             sudo -n test -s /opt/phanmemgiaoduc/ai-question-extraction.mjs
             sudo -n node --check /opt/phanmemgiaoduc/ai-question-extraction.mjs
