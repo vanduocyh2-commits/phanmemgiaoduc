@@ -52,10 +52,10 @@ test('AI lesson UI is embedded in the portal and served without a separate file 
 test('production deploy uses the authorized VPS source helper and verifies the live tuition recovery UI',async()=>{
  const workflow=await readFile(new URL('../.github/workflows/deploy.yml',import.meta.url),'utf8');
  const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
-  assert.match(workflow,/\/usr\/local\/sbin\/phanmemgiaoduc-ai-modules-deploy/);
-  assert.match(workflow,/sudo -n \/usr\/local\/sbin\/phanmemgiaoduc-ai-modules-deploy "\$SHA"/);
-  assert.match(workflow,/AI_MODULES_AND_SOURCE_DEPLOY_SUCCESS/);
-  assert.match(workflow,/AI_QUESTION_EXTRACTION_MODULE_CHECK_SUCCESS/);
+  assert.match(workflow,/\/usr\/local\/sbin\/phanmemgiaoduc-index-deploy/);
+  assert.match(workflow,/sudo -n \/usr\/local\/sbin\/phanmemgiaoduc-index-deploy "\$SHA"/);
+  assert.match(workflow,/INDEX_ONLY_DEPLOY_SUCCESS/);
+  assert.match(workflow,/Only public\/index\.html is changed/);
  assert.match(workflow,/PORTAL_HEALTH_CHECK_SUCCESS/);
  assert.match(workflow,/teacher-scope\.mjs/);
  assert.match(workflow,/ai-math-lessons-copy-ui\.mjs/);
