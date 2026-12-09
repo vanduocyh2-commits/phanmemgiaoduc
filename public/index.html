@@ -5419,8 +5419,8 @@ async function saveLessonToLibrary(){if(!staff()||lessonSaving)return false;if(l
   return out.join('\n');
  }
  function lessonWordHtml(markdown){
-  const withoutLeadingBullets=String(markdown??'').replace(/(^|\n)([ \\t]*)[•●▪◦]\\s*/g,'$1$2');
-  return MathBridge.format(normalizeLessonMarkdownTables(withoutLeadingBullets)).replace(/<table(?=[\\s>])/gi,'<table class="lesson-plan-table"');
+  const withoutLeadingBullets=String(markdown??'').replace(/(^|\n)([ \t]*)[•●▪◦]\s*/g,'$1$2');
+  return MathBridge.format(normalizeLessonMarkdownTables(withoutLeadingBullets)).replace(/<table(?=[\s>])/gi,'<table class="lesson-plan-table"');
  }
  async function exportLesson(){
   captureLesson();
