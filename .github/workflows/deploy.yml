@@ -25,15 +25,14 @@ jobs:
             set -euo pipefail
             SHA="${{ github.sha }}"
 
-            echo "=== Deploying reviewed source and required AI extraction module ==="
-            HELPER=/opt/phanmemgiaoduc/ops/phanmemgiaoduc-ai-question-extraction-deploy.sh
-            test -x "$HELPER"
-            sudo -n /usr/bin/bash "$HELPER" "$SHA"
-            echo "AI_QUESTION_EXTRACTION_DEPLOY_SUCCESS"
+            echo "=== Deploying reviewed source and required AI modules through the VPS-authorized helper ==="
+            sudo -n /usr/local/sbin/phanmemgiaoduc-ai-modules-deploy "$SHA"
+            echo "AI_MODULES_AND_SOURCE_DEPLOY_SUCCESS"
             echo "=== Verifying AI question extraction module was installed ==="
-            sudo -n test -s /opt/phanmemgiaoduc/ai-question-extraction.mjs
-            sudo -n node --check /opt/phanmemgiaoduc/ai-question-extraction.mjs
-            sudo -n test -s /opt/phanmemgiaoduc/public/ai-question-extraction-ui.js
+            test -s /opt/phanmemgiaoduc/ai-question-extraction.mjs
+            node --check /opt/phanmemgiaoduc/ai-question-extraction.mjs
+            test -s /opt/phanmemgiaoduc/public/ai-question-extraction-ui.js
+            node --check /opt/phanmemgiaoduc/public/ai-question-extraction-ui.js
             echo "AI_QUESTION_EXTRACTION_MODULE_CHECK_SUCCESS"
 
             echo "=== Verifying portal health ==="
