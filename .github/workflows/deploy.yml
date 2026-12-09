@@ -25,9 +25,15 @@ jobs:
             set -euo pipefail
             SHA="${{ github.sha }}"
 
-            echo "=== Deploying reviewed commit $SHA through root-owned atomic helper ==="
-            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
-            echo "SOURCE_DEPLOY_HELPER_SUCCESS"
+            echo "=== Installing all required AI modules, then deploying reviewed source ==="
+            DEPLOY_SCRIPT="/tmp/phanmemgiaoduc-ai-modules-deploy-$SHA.sh"
+            curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 \
+              "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/ops/phanmemgiaoduc-ai-modules-deploy.sh" \
+              -o "$DEPLOY_SCRIPT"
+            test -s "$DEPLOY_SCRIPT"
+            sudo -n bash "$DEPLOY_SCRIPT" "$SHA"
+            rm -f "$DEPLOY_SCRIPT"
+            echo "AI_MODULES_AND_SOURCE_DEPLOY_SUCCESS"
 
             echo "=== Verifying portal health ==="
             READY=0
