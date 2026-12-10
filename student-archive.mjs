@@ -6,7 +6,7 @@ function effectiveDate(value,label='Ngày hiệu lực'){
  const text=String(value||'').trim();
  if(!/^\d{4}-\d{2}-\d{2}$/.test(text))throw Error(label+' không hợp lệ. Hãy chọn ngày theo định dạng YYYY-MM-DD.');
  const [year,month,day]=text.split('-').map(Number),date=new Date(Date.UTC(year,month-1,day));
- if(date.getUTCFullYear()!==year||date.getUTCMonth()+1!==month||date.getUTCDate()!==day)throw Error(label+' không tồn tại.');
+ if(year<1900||date.getUTCFullYear()!==year||date.getUTCMonth()+1!==month||date.getUTCDate()!==day)throw Error(label+' không tồn tại.');
  return text;
 }
 function todayInVietnam(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});}
