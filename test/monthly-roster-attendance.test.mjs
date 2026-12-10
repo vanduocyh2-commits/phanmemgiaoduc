@@ -55,3 +55,10 @@ test('teacher class selector declaration is not swallowed by a malformed escaped
   assert.doesNotMatch(render, /\\n\s*const gradeClassSelect/);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\);/);
 });
+test('teacher attendance renderer calls the roster helper through the TS module', () => {
+  const renderStart = html.indexOf('function renderTeacher()');
+  const renderEnd = html.indexOf('function addGrade()', renderStart);
+  const render = html.slice(renderStart, renderEnd);
+  assert.match(render, /TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
+  assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
+});
