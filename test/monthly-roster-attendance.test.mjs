@@ -52,7 +52,6 @@ test('teacher class selector declaration is not swallowed by a malformed escaped
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
   const render = html.slice(renderStart, renderEnd);
-  assert.match(render, /\\n            const gradeClassSelect/);
-  assert.doesNotMatch(render, /\\\\n            const gradeClassSelect/);
+  assert.doesNotMatch(render, /\\n\s*const gradeClassSelect/);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\);/);
 });
