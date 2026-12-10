@@ -36,6 +36,14 @@ test('records old essay uploads as expired under the existing seven-day retentio
  assert.equal(result.references.missingRequired.length,0);
 });
 
+test('uses the parent exam attempt timestamp when an essay attachment has no own timestamp',()=>{
+ const d=state();d.learningAttempts=[{startedAt:Date.parse('2026-11-01T00:00:00.000Z'),files:{q1:[{id:'essayfile_parent_date',name:'anh-bai-lam.jpg',type:'image/jpeg'}]}}];
+ const b=make(d,[]);
+ const result=validateFullBackup(b);
+ assert.equal(result.references.expiredByRetention.length,1);
+ assert.equal(result.references.missingRequired.length,0);
+});
+
 test('rejects a missing recent essay upload rather than silently omitting it',()=>{
  const d=state();d.learningAttempts=[{files:{q1:[{id:'essayfile_recent',name:'anh-bai-lam.jpg',type:'image/jpeg',createdAt:'2026-12-09T00:00:00.000Z'}]}}];
  const b=make(d,[]);
