@@ -51,3 +51,14 @@ test('monthly tuition reports retain students who left during that month and exc
  const restoredDecember=unzip(buildTuitionDetailReport(d,{role:'admin'},{classIds:['c1'],month:'Tháng 12/2026'}).bytes)['xl/worksheets/sheet1.xml'];
  assert.match(restoredDecember,/0001/);
 });
+
+test('a restored pupil is excluded from months when the pupil was on leave',()=>{
+ const d=fixture(),student=d.classes[0].students[0];
+ student.fees={'Tháng 11/2026':{amount:0,paidAmount:0,status:'Chưa đóng'}};
+ archiveCenterStudent(d,{role:'admin',username:'admin'},{classId:'c1',sbd:'0001',leaveDate:'2026-10-20'});
+ const archive=d.archivedStudents[0];
+ restoreCenterStudent(d,{role:'admin',username:'admin'},{archiveId:archive.id,restoreDate:'2026-12-03'});
+ const november=unzip(buildClassReport(d,{role:'admin'},{kind:'fees',classIds:['c1'],month:'Tháng 11/2026'}).bytes)['xl/worksheets/sheet1.xml'];
+ const december=unzip(buildClassReport(d,{role:'admin'},{kind:'fees',classIds:['c1'],month:'Tháng 12/2026'}).bytes)['xl/worksheets/sheet1.xml'];
+ assert(!november.includes('0001'));assert.match(december,/0001/);
+});
