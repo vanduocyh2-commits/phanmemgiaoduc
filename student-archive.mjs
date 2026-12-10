@@ -4,7 +4,7 @@ export const activeArchive=(d,cid,sbd)=>(d.archivedStudents||[]).find(a=>!a.rest
 function director(actor){if(actor?.role!=='admin')throw Error('Chỉ quản trị được lưu trữ và khôi phục học sinh.');}
 function effectiveDate(value,label='Ngày hiệu lực'){
  const text=String(value||'').trim();
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(text))throw Error(label+' không hợp lệ. Hãy chọn ngày theo định dạng YYYY-MM-DD.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(text))throw Error(label+' không hợp lệ. Hãy chọn ngày theo định dạng YYYY-MM-DD.');
  const [year,month,day]=text.split('-').map(Number),date=new Date(Date.UTC(year,month-1,day));
  if(date.getUTCFullYear()!==year||date.getUTCMonth()+1!==month||date.getUTCDate()!==day)throw Error(label+' không tồn tại.');
  return text;
@@ -14,7 +14,8 @@ export function archiveCenterStudent(d,actor,{classId,sbd,reason='Bỏ học',le
  const managed=actor?.role==='admin'||actor?.role==='teacher'&&actor.account?.id&&d.classes.some(c=>c.id===classId&&c.teacherId===actor.account.id);if(!managed)throw Error('Chỉ quản trị hoặc giáo viên phụ trách lớp được lưu trữ học sinh.');if(typeof reason!=='string'||reason.length>2000)throw Error('Lý do tối đa 2000 ký tự.');
  const c=d.classes.find(c=>c.id===classId),s=c?.students?.find(s=>s.sbd===sbd);if(!s)throw Error('Học sinh không còn trong danh sách đang học.');
  if(activeArchive(d,classId,sbd))throw Error('Học sinh đã có trong kho bỏ học.');
- const effectiveLeaveDate=effectiveDate(leaveDate,'Ngày nghỉ');if(effectiveLeaveDate>todayInVietnam())throw Error('Ngày nghỉ không được ở tương lai.');\n const classInfo=clone(c);delete classInfo.students;const teacher=d.accounts?.find(a=>a.id===c.teacherId);if(teacher){classInfo.teacher=teacher.name||classInfo.teacher;classInfo.teacherInfo=clone(teacher);}const applicants=(d.admissionAccounts||[]).filter(a=>a.classId===classId&&a.sbd===sbd),appIds=new Set(applicants.map(a=>a.id));
+ const effectiveLeaveDate=effectiveDate(leaveDate,'Ngày nghỉ');if(effectiveLeaveDate>todayInVietnam())throw Error('Ngày nghỉ không được ở tương lai.');
+ const classInfo=clone(c);delete classInfo.students;const teacher=d.accounts?.find(a=>a.id===c.teacherId);if(teacher){classInfo.teacher=teacher.name||classInfo.teacher;classInfo.teacherInfo=clone(teacher);}const applicants=(d.admissionAccounts||[]).filter(a=>a.classId===classId&&a.sbd===sbd),appIds=new Set(applicants.map(a=>a.id));
  const credentials={};for(const key of ['student:'+classId+':'+sbd,...applicants.map(a=>'applicant:'+a.id)])if(d._auth?.[key])credentials[key]=d._auth[key];
  const assignmentSnapshots=clone((d.assignments||[]).filter(a=>a.classId===classId&&(a.students||[]).includes(sbd)).map(a=>({...a,students:[sbd]})));
  const archivedAt=new Date().toISOString();const archive={id:'archived_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)),classId,classInfo,student:clone(s),reason:reason.trim()||'Bỏ học',leaveEffectiveDate:effectiveLeaveDate,archivedAt,archivedBy:actor.username||'admin',statusHistory:[{status:'inactive',effectiveDate:effectiveLeaveDate,recordedAt:archivedAt,by:actor.username||'admin'}],records:{},assignments:assignmentSnapshots,admissionAccounts:clone(applicants),credentials,enrollmentApplications:[]};
