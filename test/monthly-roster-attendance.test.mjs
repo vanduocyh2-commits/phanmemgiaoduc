@@ -31,19 +31,19 @@ test('monthly attendance summary aggregates every session and keeps the latest d
   });
 });
 
-test('historical attendance is read-only and shows the saved status for the selected date and session', () => {
-  assert.match(html, /function teacherAttendanceRecordForSelectedSession\(student\)/);
-  assert.match(html, /record\?\.date === attendanceDate/);
-  assert.match(html, /String\(record\.session \|\| '1'\) === String\(attendanceSession \|\| '1'\)/);
-  assert.match(html, /historical \? esc\(historicalStatus\) : attSel\(c, s\)/);
-  assert.match(html, /Chưa điểm danh buổi này/);
-  assert.match(html, /historical \? esc\(historicalReason\) : absenceSelector\(c, s\)/);
+test('historical attendance loads the selected saved session and remains editable and savable', () => {
+  assert.match(html, /function currentAttendanceRecord\(s\)[\s\S]*?r\.date===attendanceDate&&String\(r\.session\|\|'1'\)===attendanceSession/);
+  assert.match(html, /function attendanceValue\(c,s\)[\s\S]*?currentAttendanceRecord\(s\)\?\.status\|\|'Có mặt'/);
+  assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)[\s\S]*?attSel\(c, s\)[\s\S]*?absenceSelector\(c, s\)/);
+  assert.doesNotMatch(html, /historical \? esc\(historicalStatus\) : attSel\(c, s\)/);
   assert.match(html, /function teacherAttendanceRosterForSelectedPeriod\(c\)[\s\S]*?selectedMonth !== currentMonth[\s\S]*?TS\.teacherRosterRowsForMonth\(c\)[\s\S]*?TS\.teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
   assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
-  assert.match(html, /Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
-  assert.match(html, /Tháng lịch sử chỉ xem, không thể khóa hoặc mở khóa/);
-  assert.match(html, /Tháng lịch sử chỉ xem, không thể xóa điểm danh/);
+  assert.doesNotMatch(html, /function setAttendance\(cid,sbd,status\)\{[^}]*gradeStatsMonthValue\(\)!==localDateKey\(\)\.slice\(0,7\)/);
+  assert.doesNotMatch(html, /async function saveAttendance\(\)\{[^}]*Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
+  assert.match(html, /async function saveAttendance\(\)[\s\S]*?onlineRequest\('\/api\/attendance'/);
+  assert.match(html, /async function updateAttendanceSummary|function updateAttendanceSummary\(c\)/);
+  assert.match(html, /deleteButton\.disabled=historical\|\|attendanceSaving/);
 });
 test('daily attendance roster excludes a withdrawn pupil after the effective leave date and restores them from the effective restore date', () => {
   assert.match(html, /function teacherRosterActiveOnDate\(history,student,date\)/);
