@@ -118,7 +118,7 @@ test('teacher monthly roster reuses the exact admin month-scoped roster source',
   assert.match(helper, /const month=selectedTeacherMonthLabel\(\)/);
   assert.match(helper, /managedRosterRows\(month\)/);
   assert.match(helper, /row\.c\?\.id===c\.id/);
-  assert.match(helper, /map\(\(\{s,historical,_historical\}\)=>\(\{s,historical:!!\(historical\|\|_historical\)\}\)\)/);
+  assert.match(helper, /map\(\(\{s,historical,_historical,_archiveId\}\)=>\(\{s,historical:!!\(historical\|\|_historical\),_archiveId:_archiveId\|\|''\}\)\)/);
   assert.doesNotMatch(helper, /const current=c\.students/);
 });
 
