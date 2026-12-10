@@ -105,6 +105,8 @@ jobs:
           Path('/tmp/phanmemgiaoduc-deploy-ssh.sh').write_text(script + '\n', encoding='utf-8')
           PY
           bash -n /tmp/phanmemgiaoduc-deploy-ssh.sh
+      - name: Test full backup integrity in isolation
+        run: node --test test/backup-integrity.test.mjs
       - run: npm test
       - name: Smoke-test hosted server startup and health endpoint
         run: node ops/portal-startup-smoke.mjs
