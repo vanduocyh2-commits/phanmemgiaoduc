@@ -102,14 +102,15 @@ test('teacher roster panel explicitly renders attendance rows from the selected 
   assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
 });
 
-test('teacher monthly roster independently applies effective enrollment and archive history', () => {
+test('teacher monthly roster uses teacher attendance history and applies October fallback only for missing admission dates', () => {
   const start = html.indexOf('function teacherRosterRowsForMonth(c)');
   const end = html.indexOf('function teacherRosterActiveOnDate', start);
   assert.ok(start >= 0 && end > start);
   const helper = html.slice(start, end);
-  assert.match(helper, /const month=selectedTeacherMonthLabel\(\),historyMap=new Map\(\)/);
-  assert.match(helper, /const current=c\.students\|\|\[\],rows=\[\]/);
-  assert.match(helper, /teacherRosterActiveInMonth\(history,student,month\)/);
-  assert.match(helper, /teacherRosterActiveInMonth\(history,latest\.student,month\)/);
+  assert.match(helper, /const current=c\.students\|\|\[\],rows=\[\],seen=new Set\(\)/);
+  assert.match(helper, /teacherRosterEnrollmentDate\(student,history\)/);
+  assert.match(helper, /gradeStatsMonth<'2026-10'/);
+  assert.match(helper, /enrolledAt:'2026-10-01'/);
+  assert.match(helper, /teacherRosterActiveInMonth\(history,candidate,month\)/);
   assert.doesNotMatch(helper, /managedRosterRows\(month\)/);
 });
