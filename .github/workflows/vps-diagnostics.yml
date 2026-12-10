@@ -122,21 +122,11 @@ jobs:
                   sha256sum "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>&1
                   if [ "$REL" = "portal-server.mjs" ]; then
                     echo "=== FOCUSED LIVE VS REVIEWED SERVER DIFF (ROUTES/IMPORTS/EXPORTS ONLY) ==="
-                    python3 - "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" <<'PY'
-            import difflib, re, sys
-            live = open(sys.argv[1], encoding="utf-8").read().splitlines()
-            reviewed = open(sys.argv[2], encoding="utf-8").read().splitlines()
-            print(f"live_lines={len(live)} reviewed_lines={len(reviewed)}")
-            changed = 0
-            for line in difflib.unified_diff(live, reviewed, fromfile="LIVE_VPS", tofile="GITHUB_MAIN", n=1):
-                if line.startswith(("---", "+++", "@@")):
-                    print(line[:500]); continue
-                if line[:1] in "+-" and any(token in line for token in ("import ", "export ", "function ", "if(req.method", "if(p===", "/api/")):
-                    print(line[:700]); changed += 1
-                    if changed >= 180:
-                        print("DIFF_OUTPUT_TRUNCATED_AFTER_180_RELEVANT_LINES")
-                        break
-            PY
+                    echo "live_lines=$(wc -l < "$APP/$REL") reviewed_lines=$(wc -l < "/tmp/ai-deploy-check-$(basename "$REL")")"
+                    diff -u "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>/dev/null | grep -E '^(---|\\+\\+\\+|@@|[-+].*(import |export |function |if\\(req\\.method|if\\(p===|/api/))' | head -n 180 || true
+                    echo "=== LIVE AND REVIEWED STATIC ROUTE DECLARATIONS ==="
+                    grep -nE "ai-question-extraction-ui.js|tuition-published-report-ui.js|question-matrix-sync.js" "$APP/$REL" 2>&1 || true
+                    grep -nE "ai-question-extraction-ui.js|tuition-published-report-ui.js|question-matrix-sync.js" "/tmp/ai-deploy-check-$(basename "$REL")" 2>&1 || true
                     echo "=== END FOCUSED SERVER DIFF ==="
                   fi
                 fi
