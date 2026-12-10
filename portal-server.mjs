@@ -26,7 +26,7 @@ import {buildTaxWorkbook,taxRows} from './tax-export.mjs';
 import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth,rawSessionsInMonth,quoteTuition,tuitionIsOverdue} from './tuition.mjs';
 import {createEssayFileCleanupRunner} from './essay-file-cleanup.mjs';
 import {buildBackupManifest,validateFullBackup,decodeBackupFile,collectBackupFileReferences,sha256,FULL_BACKUP_FORMAT,FULL_BACKUP_VERSION} from './backup-integrity.mjs';
-import http from 'node:http';import {readFile,writeFile,mkdir,rename,unlink,readdir,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {createHmac,createHash,randomUUID,randomBytes,pbkdf2,pbkdf2Sync,timingSafeEqual} from 'node:crypto';import path from 'node:path';
+import http from 'node:http';import {readFile,writeFile,mkdir,rename,unlink,readdir,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {createHmac,randomUUID,randomBytes,pbkdf2,pbkdf2Sync,timingSafeEqual} from 'node:crypto';import path from 'node:path';
 function updateArchivedStudentLeaveDateCompat(d,actor,{archiveId,leaveDate}={}){
  if(actor?.role!=='admin')throw Error('Chỉ quản trị được lưu trữ và khôi phục học sinh.');
  const a=(d.archivedStudents||[]).find(row=>row.id===archiveId&&!row.restoredAt);
@@ -940,8 +940,9 @@ if(p==='/api/admin/restore'&&req.method==='POST'){
  if(typeof store.putFile!=='function'||typeof store.getFile!=='function')return send(res,503,{error:'Kho dữ liệu chưa hỗ trợ khôi phục tệp toàn diện.'});
  const fileIds=new Set();
  for(const file of backup.files){
-  const data=decodeBackupFile(file);
-  await store.putFile({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner||m.username||'admin',data});
+  const data=decodeBackupFile(file),existing=await store.getFile(file.id);
+  if(existing?.data&&sha256(Buffer.from(existing.data))!==sha256(data))throw Error('Mã tệp '+file.id+' đã tồn tại nhưng nội dung khác bản sao lưu. Dừng khôi phục để không ghi đè tệp hiện tại: '+file.name);
+  if(!existing)await store.putFile({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner||m.username||'admin',data});
   const stored=await store.getFile(file.id);
   if(!stored?.data||sha256(Buffer.from(stored.data))!==sha256(data))throw Error('Không xác minh được tệp sau khi ghi vào kho: '+file.name+'. Dữ liệu trung tâm chưa được thay thế.');
   fileIds.add(file.id);
