@@ -81,6 +81,7 @@ export function validateFullBackup(backup){
  if(JSON.stringify(backup.manifest.state?.keys||[])!==JSON.stringify(manifest.state.keys))throw Error('Danh sách nhóm dữ liệu không khớp bảng kiểm.');
  if(JSON.stringify(backup.manifest.state?.counts||{})!==JSON.stringify(manifest.state.counts))throw Error('Số lượng bản ghi của các nhóm dữ liệu không khớp bảng kiểm.');
  if(backup.manifest.files?.count!==manifest.files.count||backup.manifest.files?.totalBytes!==manifest.files.totalBytes||JSON.stringify(backup.manifest.files?.items||[])!==JSON.stringify(manifest.files.items))throw Error('Checksum hoặc danh sách tệp không khớp bảng kiểm.');
+ if(JSON.stringify(backup.manifest.references||{})!==JSON.stringify(manifest.references))throw Error('Danh sách tệp được tham chiếu hoặc cảnh báo lưu trữ không khớp bảng kiểm.');
  if(manifest.references.missingRequired.length){
   const names=manifest.references.missingRequired.slice(0,12).map(x=>x.name||x.id).join(', ');
   throw Error('Còn '+manifest.references.missingRequired.length+' tệp đang được dữ liệu tham chiếu nhưng chưa được đóng gói: '+names+'. Không cho phép khôi phục bản sao lưu thiếu tệp.');
