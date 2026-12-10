@@ -123,7 +123,7 @@ jobs:
                   if [ "$REL" = "portal-server.mjs" ]; then
                     echo "=== FOCUSED LIVE VS REVIEWED SERVER DIFF (ROUTES/IMPORTS/EXPORTS ONLY) ==="
                     echo "live_lines=$(wc -l < "$APP/$REL") reviewed_lines=$(wc -l < "/tmp/ai-deploy-check-$(basename "$REL")")"
-                    diff -u "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>/dev/null | grep -E '^(---|\\+\\+\\+|@@|[-+].*(import |export |function |if\\(req\\.method|if\\(p===|/api/))' | head -n 180 || true
+                    diff -u "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>/dev/null | grep -E '^(---|[+]{3}|@@|[-+].*(import |export |function |if[(]req[.]method|if[(]p===|/api/))' | head -n 180 || true
                     echo "=== LIVE AND REVIEWED STATIC ROUTE DECLARATIONS ==="
                     grep -nE "ai-question-extraction-ui.js|tuition-published-report-ui.js|question-matrix-sync.js" "$APP/$REL" 2>&1 || true
                     grep -nE "ai-question-extraction-ui.js|tuition-published-report-ui.js|question-matrix-sync.js" "/tmp/ai-deploy-check-$(basename "$REL")" 2>&1 || true
