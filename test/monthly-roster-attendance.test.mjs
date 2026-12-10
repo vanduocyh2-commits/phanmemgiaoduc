@@ -32,7 +32,7 @@ test('monthly attendance summary aggregates every session and keeps the latest d
 });
 
 test('historical attendance is read-only and uses the same monthly roster for totals and saves', () => {
-  assert.match(html, /teacherAttendanceMonthSummary\(s,\s*gradeStatsMonth\)/);
+  assert.match(html, /teacherAttendanceMonthSummary\(s,\s*gradeStatsMonthValue\(\)\)/);
   assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
   assert.match(html, /Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
@@ -40,11 +40,11 @@ test('historical attendance is read-only and uses the same monthly roster for to
   assert.match(html, /Tháng lịch sử chỉ xem, không thể xóa điểm danh/);
 });
 test('daily attendance roster excludes a withdrawn pupil after the effective leave date and restores them from the effective restore date', () => {
-  assert.match(html, /function teacherRosterActiveOnDate\\(history,student,date\\)/);
-  assert.match(html, /function teacherAttendanceRosterRowsForDate\\(c,date\\)/);
-  assert.match(html, /teacherRosterActiveOnDate\\(history,student,day\\)/);
-  assert.match(html, /teacherAttendanceRosterRowsForDate\\(c, attendanceDate\\)/);
-  assert.match(html, /teacherAttendanceRosterRowsForDate\\(c,attendanceDate\\)/);
+  assert.match(html, /function teacherRosterActiveOnDate\(history,student,date\)/);
+  assert.match(html, /function teacherAttendanceRosterRowsForDate\(c,date\)/);
+  assert.match(html, /teacherRosterActiveOnDate\(history,student,day\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\(c,attendanceDate\)/);
   assert.match(html, /teacherRosterActiveOnDate,teacherAttendanceRosterRowsForDate/);
 });
 
@@ -54,7 +54,7 @@ test('attendance table resolves the class selected in the roster before any stal
   assert.ok(renderStart >= 0 && renderEnd > renderStart, 'teacher render function must exist');
   const render = html.slice(renderStart, renderEnd);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\)/);
-  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherAttendanceRosterRowsForDate\(c,\s*attendanceDate\)\.map\(row=>row\.s\)\)/);
 });
 
 test('teacher class selector declaration is not swallowed by a malformed escaped newline', () => {
@@ -65,29 +65,29 @@ test('teacher class selector declaration is not swallowed by a malformed escaped
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\);/);
 });
 test('teacher UI trusts the server-scoped class list instead of filtering legacy assignments by teacherId again', async () => {
-  assert.match(html, /function managedTeacherClasses\\(\\)\\{return state\\.classes;\\}/);
-  assert.doesNotMatch(html, /function managedTeacherClasses\\(\\)\\{if\\(state\\.sessionRole!==['"]teacher['"]\\)return state\\.classes;return state\\.classes\\.filter\\(c=>c\\.teacherId===activeAccount\\?\\.id\\);\\}/);
+  assert.match(html, /function managedTeacherClasses\(\)\{return state\.classes;\}/);
+  assert.doesNotMatch(html, /function managedTeacherClasses\(\)\{if\(state\.sessionRole!==['"]teacher['"]\)return state\.classes;return state\.classes\.filter\(c=>c\.teacherId===activeAccount\?\.id\);\}/);
 });
 
 test('attendance renderer reads selected month through TS export, not IIFE-private lexical state', () => {
   const tsEnd = html.indexOf('window.TS=TS');
   const renderer = html.slice(html.indexOf('function gradeStatsMonthValue'), tsEnd);
-  assert.match(renderer, /function gradeStatsMonthValue\\(\\)\\{return window\\.TS\\?\\.getGradeStatsMonth\\?\\.\\(\\)\\|\\|String\\(attendanceDate\\|\\|localDateKey\\(\\)\\)\\.slice\\(0,7\\);\\}/);
-  assert.match(html, /return \\{getGradeStatsMonth:\\(\\)=>gradeStatsMonth,/);
+  assert.match(renderer, /function gradeStatsMonthValue\(\)\{return window\.TS\?\.getGradeStatsMonth\?\.\(\)\|\|String\(attendanceDate\|\|localDateKey\(\)\)\.slice\(0,7\);\}/);
+  assert.match(html, /return \{getGradeStatsMonth:\(\)=>gradeStatsMonth,/);
   const outside = html.slice(tsEnd);
-  assert.doesNotMatch(outside, /\\bgradeStatsMonth\\b/);
-  assert.match(outside, /gradeStatsMonthValue\\(\\)/);
+  assert.doesNotMatch(outside, /\bgradeStatsMonth\b/);
+  assert.match(outside, /gradeStatsMonthValue\(\)/);
 });
 
 test('teacher attendance renderer calls the roster helper through the TS module', () => {
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
   const render = html.slice(renderStart, renderEnd);
-  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherAttendanceRosterRowsForDate\(c,\s*attendanceDate\)\.map\(row=>row\.s\)\)/);
   assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
 });
 
-test('teacher roster panel explicitly renders attendance rows from the same monthly roster after rebuilding the panel', () => {
+test('teacher roster panel explicitly renders attendance rows from the selected date roster after rebuilding the panel', () => {
   assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)/);
   const helperStart = html.indexOf('function renderTeacherAttendanceRows(c, roster)');
   const helperEnd = html.indexOf('function renderTeacher()', helperStart);
@@ -98,5 +98,5 @@ test('teacher roster panel explicitly renders attendance rows from the same mont
   const studentsStart = html.indexOf('function students(){const chosen=qsel');
   const studentsEnd = html.indexOf('function newClass()', studentsStart);
   const students = html.slice(studentsStart, studentsEnd);
-  assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,rosterRows\.map\(row=>row\.s\)\)/);
+  assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,TS\.teacherAttendanceRosterRowsForDate\(c,attendanceDate\)\.map\(row=>row\.s\)\)/);
 });
