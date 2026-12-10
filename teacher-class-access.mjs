@@ -1,10 +1,12 @@
 /**
  * Resolve a teacher's class assignment for server-side data scoping.
- * Prefer the stable teacherId link. Legacy name/username matching is allowed
- * only when the class has no teacherId and exactly one teacher account matches.
+ * The caller has already established the session role. Internal session
+ * contexts may carry only account.id, so do not require account.role here.
+ * Prefer stable teacherId; legacy name/username matching is allowed only
+ * when the class has no teacherId and exactly one teacher account matches.
  */
 export function teacherOwnsClass(data, classRow, account) {
-  if (!classRow || !account?.id || account.role !== 'teacher') return false;
+  if (!classRow || !account?.id) return false;
   if (classRow.teacherId) return classRow.teacherId === account.id;
 
   const legacyName = String(classRow.teacher || '').trim().toLocaleLowerCase();
