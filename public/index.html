@@ -2612,8 +2612,32 @@ function editGrade(id) {
 
 
         async function exportBackup() {
-            const blob=new Blob([JSON.stringify(await PortalFiles.pack({version:2,exportScope:'TOÀN BỘ TRUNG TÂM',enrollmentApplications:state.enrollmentApplications||[],classes:state.classes,timetable:state.timetable,notifications:state.notifications,gradeBook:state.gradeBook,teacherExams:state.teacherExams||[],teacherSubmissions:state.teacherSubmissions||[], learningExams:state.learningExams||[], assignments:state.assignments||[], learningSubmissions:state.learningSubmissions||[], learningAttempts:state.learningAttempts||[],lessonPlans:state.lessonPlans||[],learningReports:state.learningReports||[],centerLessons:state.centerLessons||[],lessonProgress:state.lessonProgress||[], teacherSubjects:state.teacherSubjects||{},questionBank:state.questionBank||[],accounts:state.accounts}),null,2)],{type:'application/json'});
-            const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SAO_LUU_TOAN_BO_TRUNG_TAM_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được tải bản sao lưu.');
+            let link,url;
+            try {
+                if(!window.PortalFiles||typeof PortalFiles.pack!=='function')throw Error('Kho file chưa sẵn sàng. Hãy tải lại trang rồi thử lại.');
+                toast('Đang tạo bản sao lưu JSON, vui lòng chờ…');
+                const backup={version:2,exportScope:'TOÀN BỘ TRUNG TÂM',enrollmentApplications:state.enrollmentApplications||[],classes:state.classes||[],timetable:state.timetable||[],notifications:state.notifications||[],gradeBook:state.gradeBook||[],teacherExams:state.teacherExams||[],teacherSubmissions:state.teacherSubmissions||[],learningExams:state.learningExams||[],assignments:state.assignments||[],learningSubmissions:state.learningSubmissions||[],learningAttempts:state.learningAttempts||[],lessonPlans:state.lessonPlans||[],learningReports:state.learningReports||[],centerLessons:state.centerLessons||[],lessonProgress:state.lessonProgress||[],teacherSubjects:state.teacherSubjects||{},questionBank:state.questionBank||[],accounts:state.accounts||[]};
+                const packed=await PortalFiles.pack(backup);
+                const json=JSON.stringify(packed,null,2);
+                if(!json||json==='{}')throw Error('Dữ liệu sao lưu trống.');
+                const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+                if(!blob.size)throw Error('Không tạo được tệp sao lưu.');
+                url=URL.createObjectURL(blob);
+                link=document.createElement('a');
+                link.href=url;
+                link.download='SAO_LUU_TOAN_BO_TRUNG_TAM_'+new Date().toISOString().slice(0,10)+'.json';
+                link.style.display='none';
+                document.body.appendChild(link);
+                link.click();
+                toast('Đã tạo bản sao lưu JSON. Kiểm tra thư mục Tải xuống của trình duyệt.');
+            } catch(e) {
+                console.error('Lỗi xuất bản sao lưu JSON:',e);
+                toast('Không tải được bản sao lưu: '+(e?.message||'Lỗi không xác định')+'. Hãy thử tải lại trang.');
+            } finally {
+                link?.remove();
+                if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
+            }
         }
         async function importBackup(inp) {if(state.sessionRole!=='admin')return toast('Danh sách lớp và học sinh do quản trị quản trị.');
             const f=inp.files?.[0];if(!f)return;
