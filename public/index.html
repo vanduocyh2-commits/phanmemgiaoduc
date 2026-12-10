@@ -3470,34 +3470,10 @@ function copyBankGeminiRepairPromptAndOpen(){
  }
  function teacherRosterRowsForMonth(c){
   if(!c)return [];
-  const month=selectedTeacherMonthLabel(),historyMap=new Map();
-  for(const archive of state.archivedStudents||[]){
-   if(archive.classId!==c.id||!archive.student?.sbd)continue;
-   const sbd=String(archive.student.sbd);
-   if(!historyMap.has(sbd))historyMap.set(sbd,[]);
-   historyMap.get(sbd).push(archive);
-  }
-  const current=c.students||[],rows=[],seen=new Set();
-  const activeForTeacherMonth=(student,history)=>{
-   const enrolled=teacherRosterEnrollmentDate(student,history);
-   if(!enrolled&&gradeStatsMonth<'2026-10')return false;
-   const candidate=enrolled?student:{...student,enrolledAt:'2026-10-01'};
-   return teacherRosterActiveInMonth(history,candidate,month);
-  };
-  for(const student of current){
-   const history=historyMap.get(String(student.sbd))||[];
-   if(!activeForTeacherMonth(student,history))continue;
-   seen.add(String(student.sbd));
-   rows.push({s:student,historical:month!==CUR});
-  }
-  for(const [sbd,history] of historyMap){
-   if(seen.has(sbd)||current.some(student=>String(student.sbd)===sbd))continue;
-   const latest=history.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))[0];
-   if(!latest?.student||!activeForTeacherMonth(latest.student,history))continue;
-   seen.add(sbd);
-   rows.push({s:JSON.parse(JSON.stringify(latest.student)),historical:true});
-  }
-  return rows;
+  // Admin and teacher portals must use the exact same month-scoped roster source.
+  // This keeps admission/leave/restore effective dates and archived snapshots consistent.
+  const month=selectedTeacherMonthLabel();
+  return managedRosterRows(month).filter(row=>row.c?.id===c.id).map(({s,historical,_historical})=>({s,historical:!!(historical||_historical)}));
  }
  function teacherRosterActiveOnDate(history,student,date){
   const day=financeDay(date);if(!day)return false;
