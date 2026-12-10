@@ -2663,7 +2663,7 @@ function editGrade(id) {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được khôi phục dữ liệu.');
             const file=inp.files?.[0];if(!file)return;
             try {
-                if(file.size>512*1024*1024)throw Error('Tệp vượt quá giới hạn 512 MB.');
+                if(file.size>256*1024*1024)throw Error('Tệp vượt quá giới hạn 512 MB.');
                 const raw=await file.text();const backup=JSON.parse(raw);
                 if(backup?.format!=='phanmemgiaoduc-full-backup'||backup?.version!==4||backup?.scope!=='FULL_DATABASE_AND_FILES'||!backup.manifest)throw Error('Chỉ khôi phục bản sao lưu toàn diện V4 có bảng kiểm checksum. Các bản V2/V3 cũ không đủ điều kiện.');
                 toast('Đang kiểm tra checksum, nhóm dữ liệu và toàn bộ tệp trước khi khôi phục…');
