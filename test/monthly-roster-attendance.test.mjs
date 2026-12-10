@@ -111,3 +111,19 @@ test('teacher monthly roster reuses the same admin month-filtered roster source'
   assert.match(helper, /row\.c\?\.id===c\.id/);
   assert.match(helper, /map\(\(\{s,_historical\}\)=>\(\{s,historical:!!_historical\}\)\)/);
 });
+
+test('teacher-only legacy roster assumes October 2026 when admission date is missing without changing admin roster logic', () => {
+  const start = html.indexOf('function teacherRosterRowsForMonth(c)');
+  const end = html.indexOf('function teacherRosterActiveOnDate', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = html.slice(start, end);
+  assert.match(helper, /managedRosterRows\(month\)/);
+  assert.match(helper, /if\(monthKey<'2026-10'\)return rows/);
+  assert.match(helper, /enrolledAt:'2026-10-01'/);
+  assert.match(helper, /teacherRosterActiveInMonth\(history,assumed,month\)/);
+  assert.match(helper, /teacherRosterEnrollmentDate\(student,history\)/);
+  const adminStart = html.indexOf('function managedRosterRows(');
+  const adminEnd = html.indexOf('function refreshManagedRosterPeriodControls', adminStart);
+  const adminHelper = html.slice(adminStart, adminEnd);
+  assert.doesNotMatch(adminHelper, /2026-10-01/);
+});
