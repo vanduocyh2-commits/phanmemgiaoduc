@@ -3457,8 +3457,11 @@ function copyBankGeminiRepairPromptAndOpen(){
  }
  function teacherRosterActiveInMonth(history,student,month){
   const enrolled=teacherRosterEnrollmentDate(student,history);
-  if(!enrolled&&month!==CUR)return false;
-  return financeActiveInMonth(history,{...student,enrolledAt:enrolled||'0001-01-01'},month);
+  const monthIndex=calendarMonthIndex(month),octoberStart=calendarMonthIndex('Tháng 10/2026');
+  // Match the teacher roster rule: legacy student profiles without an admission date
+  // are considered active from the start of the 2026-2027 school year (01/10/2026).
+  if(!enrolled&&monthIndex!==null&&monthIndex<octoberStart)return false;
+  return financeActiveInMonth(history,{...student,enrolledAt:enrolled||'2026-10-01'},month);
  }
  function teacherRosterRowsForMonth(c){
   if(!c)return [];
