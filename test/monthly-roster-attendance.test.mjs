@@ -32,7 +32,7 @@ test('monthly attendance summary aggregates every session and keeps the latest d
 });
 
 test('historical attendance is read-only and uses the same monthly roster for totals and saves', () => {
-  assert.match(html, /teacherAttendanceMonthSummary\(s,gradeStatsMonth\)/);
+  assert.match(html, /teacherAttendanceMonthSummary\(s,\s*gradeStatsMonth\)/);
   assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
   assert.match(html, /Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
@@ -59,7 +59,7 @@ test('teacher attendance renderer calls the roster helper through the TS module'
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
   const render = html.slice(renderStart, renderEnd);
-  assert.match(render, /TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)\)/);
   assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
 });
 
