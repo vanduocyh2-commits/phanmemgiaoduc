@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - .github/workflows/vps-diagnostics.yml
+      - portal-server.mjs
+      - public/ai-question-extraction-ui.js
+      - public/tuition-published-report-ui.js
+      - ops/portal-startup-smoke.mjs
 
 permissions:
   contents: read
