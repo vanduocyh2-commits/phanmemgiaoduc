@@ -3464,16 +3464,24 @@ function copyBankGeminiRepairPromptAndOpen(){
    if(!historyMap.has(sbd))historyMap.set(sbd,[]);
    historyMap.get(sbd).push(archive);
   }
-  const current=c.students||[],rows=[];
+  const current=c.students||[],rows=[],seen=new Set();
+  const activeForTeacherMonth=(student,history)=>{
+   const enrolled=teacherRosterEnrollmentDate(student,history);
+   if(!enrolled&&gradeStatsMonth<'2026-10')return false;
+   const candidate=enrolled?student:{...student,enrolledAt:'2026-10-01'};
+   return teacherRosterActiveInMonth(history,candidate,month);
+  };
   for(const student of current){
    const history=historyMap.get(String(student.sbd))||[];
-   if(!teacherRosterActiveInMonth(history,student,month))continue;
+   if(!activeForTeacherMonth(student,history))continue;
+   seen.add(String(student.sbd));
    rows.push({s:student,historical:month!==CUR});
   }
   for(const [sbd,history] of historyMap){
-   if(current.some(student=>String(student.sbd)===sbd))continue;
+   if(seen.has(sbd)||current.some(student=>String(student.sbd)===sbd))continue;
    const latest=history.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))[0];
-   if(!latest?.student||!teacherRosterActiveInMonth(history,latest.student,month))continue;
+   if(!latest?.student||!activeForTeacherMonth(latest.student,history))continue;
+   seen.add(sbd);
    rows.push({s:JSON.parse(JSON.stringify(latest.student)),historical:true});
   }
   return rows;
