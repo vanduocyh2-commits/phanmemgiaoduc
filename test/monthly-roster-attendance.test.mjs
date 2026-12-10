@@ -36,9 +36,9 @@ test('historical attendance loads the selected saved session and remains editabl
   assert.match(html, /function attendanceValue\(c,s\)[\s\S]*?currentAttendanceRecord\(s\)\?\.status\|\|'Có mặt'/);
   assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)[\s\S]*?attSel\(c, s\)[\s\S]*?absenceSelector\(c, s\)/);
   assert.doesNotMatch(html, /historical \? esc\(historicalStatus\) : attSel\(c, s\)/);
-  assert.match(html, /function teacherAttendanceRosterForSelectedPeriod\\(c\\)[\\s\\S]*?TS\\.teacherAttendanceRosterRowsForDate\\(c, attendanceDate\\)/);
-  assert.doesNotMatch(html, /function teacherAttendanceRosterForSelectedPeriod\\(c\\)[\\s\\S]*?TS\\.teacherRosterRowsForMonth\\(c\\)/);
-  assert.match(html, /const roster=teacherAttendanceRosterForSelectedPeriod\\(c\\)/);
+  assert.match(html, /function teacherAttendanceRosterForSelectedPeriod\(c\)[\s\S]*?TS\.teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
+  assert.doesNotMatch(html, /function teacherAttendanceRosterForSelectedPeriod\(c\)[\s\S]*?TS\.teacherRosterRowsForMonth\(c\)/);
+  assert.match(html, /renderTeacherAttendanceRows\(c, teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
   assert.doesNotMatch(html, /function setAttendance\(cid,sbd,status\)\{[^}]*gradeStatsMonthValue\(\)!==localDateKey\(\)\.slice\(0,7\)/);
   assert.doesNotMatch(html, /async function saveAttendance\(\)\{[^}]*Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
