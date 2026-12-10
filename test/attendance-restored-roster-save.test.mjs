@@ -35,3 +35,14 @@ test('attendance accepts restored archived pupil from effective restore date',()
  saveClassAttendance(d,admin,{classId:'c1',date:'2026-12-10',session:'1',marks:[{sbd:'K9A442',status:'Có mặt'}]});
  assert.equal(d.archivedStudents[0].student.attendanceRecords[0].date,'2026-12-10');
 });
+
+test('attendance can be re-saved after an administrator changes enrollment date later than an already-attended date',()=>{
+ const d=emptyState('admin-test-123456');
+ const pupil={sbd:'K9A442',name:'Bùi Hoàng Long',enrolledAt:'2026-12-12',fees:{},attendanceRecords:[{date:'2026-12-07',session:'1',status:'Có mặt',recordedBy:'teacher1',recordedRole:'teacher',updatedAt:'2026-12-07T10:00:00.000Z'}]};
+ d.classes=[{id:'c1',name:'9A4',students:[pupil]}];
+ saveClassAttendance(d,admin,{classId:'c1',date:'2026-12-07',session:'1',marks:[{sbd:'K9A442',status:'Vắng',absenceType:'excused'}]});
+ assert.equal(pupil.attendanceRecords.length,1);
+ assert.equal(pupil.attendanceRecords[0].date,'2026-12-07');
+ assert.equal(pupil.attendanceRecords[0].status,'Vắng');
+ assert.equal(pupil.attendanceRecords[0].absenceType,'excused');
+});
