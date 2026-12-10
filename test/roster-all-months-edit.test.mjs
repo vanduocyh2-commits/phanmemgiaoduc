@@ -29,5 +29,5 @@ test('archived profile editor only updates profile fields and keeps financial an
  assert.match(helper,/const allowed=\['name','dob','address','parentName','parentPhone','school','schoolClass','gender','studentPhone','email'\]/);
  assert.match(helper,/Object\.assign\(a\.student,changes\)/);
  assert.doesNotMatch(helper,/attendanceRecords|fees|attendance\s*=/);
- assert.match(server,/p==='/api\/students\/archive\/profile'/);
+ assert.ok(server.includes("p==='/api/students/archive/profile'"));
 });
