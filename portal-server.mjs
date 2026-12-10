@@ -926,6 +926,9 @@ if(p==='/api/admin/backup/validate'&&req.method==='POST'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được kiểm tra bản sao lưu.'});
  const backup=await jsonBody(req,256*1024*1024);
  try{
+  // The browser adds files recovered from its local IndexedDB vault after the initial server inventory.
+  // Rebuild the manifest from the final candidate rather than trusting the earlier server-only manifest.
+  backup.manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt);
   const manifest=validateFullBackup(backup);
   return send(res,200,{ok:true,manifest});
  }catch(error){
