@@ -39,6 +39,15 @@ test('historical attendance is read-only and uses the same monthly roster for to
   assert.match(html, /Tháng lịch sử chỉ xem, không thể khóa hoặc mở khóa/);
   assert.match(html, /Tháng lịch sử chỉ xem, không thể xóa điểm danh/);
 });
+test('daily attendance roster excludes a withdrawn pupil after the effective leave date and restores them from the effective restore date', () => {
+  assert.match(html, /function teacherRosterActiveOnDate\\(history,student,date\\)/);
+  assert.match(html, /function teacherAttendanceRosterRowsForDate\\(c,date\\)/);
+  assert.match(html, /teacherRosterActiveOnDate\\(history,student,day\\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\\(c, attendanceDate\\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\\(c,attendanceDate\\)/);
+  assert.match(html, /teacherRosterActiveOnDate,teacherAttendanceRosterRowsForDate/);
+});
+
 test('attendance table resolves the class selected in the roster before any stale grading class', () => {
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
