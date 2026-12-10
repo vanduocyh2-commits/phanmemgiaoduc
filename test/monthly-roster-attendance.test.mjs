@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+
+const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+test('admin roster calls the roster helper exported by TS', () => {
+  const managed = html.slice(html.indexOf('function managedRosterRows'), html.indexOf('function refreshManagedRosterPeriodControls'));
+  assert.match(managed, /TS\.teacherRosterActiveInMonth\(history,row\.s,month\)/);
+  assert.match(managed, /TS\.teacherRosterActiveInMonth\(history,latest\.student,month\)/);
+  const exports = html.slice(html.lastIndexOf('return {', html.indexOf('window.TS=TS')), html.indexOf('window.TS=TS'));
+  assert.match(exports, /teacherRosterActiveInMonth,teacherRosterRowsForMonth/);
+});
+
+test('monthly attendance summary aggregates every session and keeps the latest duplicate', () => {
+  const match = html.match(/function teacherAttendanceMonthSummary\(student,month\)\{[\s\S]*?\n        \}\n        function currentAttendanceRecord/);
+  assert.ok(match, 'monthly summary helper must exist');
+  const source = match[0].replace(/\n        function currentAttendanceRecord[\s\S]*$/, '');
+  const summary = vm.runInNewContext('(' + source.replace(/^function teacherAttendanceMonthSummary/, 'function') + ')');
+  const result = summary({ attendanceRecords: [
+    { date: '2026-11-02', session: '1', status: 'Có mặt', updatedAt: '2026-11-02T10:00:00Z' },
+    { date: '2026-11-02', session: '1', status: 'Vắng', updatedAt: '2026-11-02T11:00:00Z' },
+    { date: '2026-11-05', session: '2', status: 'Muộn' },
+    { date: '2026-11-08', session: '1', status: 'Vắng', makeup: true },
+    { date: '2026-12-01', session: '1', status: 'Có mặt' }
+  ] }, '2026-11');
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    total: 3, present: 0, late: 1, makeup: 1, absent: 1, attended: 2,
+    label: '2 đã học · 1 vắng · 1 muộn · 1 học bù'
+  });
+});
+
+test('historical attendance is read-only and uses the same monthly roster for totals and saves', () => {
+  assert.match(html, /teacherAttendanceMonthSummary\(s,gradeStatsMonth\)/);
+  assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
+  assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
+  assert.match(html, /Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
+  assert.match(html, /Tháng lịch sử chỉ xem, không thể khóa hoặc mở khóa/);
+  assert.match(html, /Tháng lịch sử chỉ xem, không thể xóa điểm danh/);
+});
