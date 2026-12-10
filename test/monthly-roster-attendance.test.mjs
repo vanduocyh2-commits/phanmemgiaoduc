@@ -55,6 +55,11 @@ test('teacher class selector declaration is not swallowed by a malformed escaped
   assert.doesNotMatch(render, /\\n\s*const gradeClassSelect/);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\);/);
 });
+test('teacher UI trusts the server-scoped class list instead of filtering legacy assignments by teacherId again', async () => {
+  assert.match(html, /function managedTeacherClasses\\(\\)\\{return state\\.classes;\\}/);
+  assert.doesNotMatch(html, /function managedTeacherClasses\\(\\)\\{if\\(state\\.sessionRole!==['"]teacher['"]\\)return state\\.classes;return state\\.classes\\.filter\\(c=>c\\.teacherId===activeAccount\\?\\.id\\);\\}/);
+});
+
 test('teacher attendance renderer calls the roster helper through the TS module', () => {
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
