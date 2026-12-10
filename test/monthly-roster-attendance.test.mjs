@@ -39,3 +39,11 @@ test('historical attendance is read-only and uses the same monthly roster for to
   assert.match(html, /Tháng lịch sử chỉ xem, không thể khóa hoặc mở khóa/);
   assert.match(html, /Tháng lịch sử chỉ xem, không thể xóa điểm danh/);
 });
+test('attendance table resolves the class selected in the roster before any stale grading class', () => {
+  const renderStart = html.indexOf('function renderTeacher()');
+  const renderEnd = html.indexOf('function addGrade()', renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart, 'teacher render function must exist');
+  const render = html.slice(renderStart, renderEnd);
+  assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\)/);
+  assert.match(render, /const attendanceRoster=teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
+});
