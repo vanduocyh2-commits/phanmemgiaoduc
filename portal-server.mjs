@@ -1,4 +1,5 @@
 import {gradeEssayWithGemini} from './ai-essay-grading.mjs';
+import {teacherOwnsClass} from './teacher-class-access.mjs';
 import {decodeQuestionSource,extractQuestionsWithGemini} from './ai-question-extraction.mjs';
 import {attendanceHistory,recordAttendanceSession,setAttendanceLock} from './attendance-history.mjs';
 import {DEFAULT_TEACHER_UTILITIES,normalizeTeacherUtilities} from './teacher-utilities.mjs';
@@ -217,7 +218,7 @@ export function resolvePortalPupil(d,{role,sbd,password,className}={}){
  return {who:{role,cid:c.id,sbd:s.sbd,portalVersion:familyAccountMeta(d,role,c.id,s.sbd).version||null},key:familyCredentialKey(d,role,c.id,s.sbd)};
 }
 function member(d,s){if(s.applicantId){const account=(d.admissionAccounts||[]).find(a=>a.id===s.applicantId);if(!account)return null;const enrolled=account.classId&&student(d,account.classId,account.sbd);if(enrolled&&(!familyAccountActive(d,s.role,account.classId,account.sbd)||familyAccountMeta(d,s.role,account.classId,account.sbd).version&&s.portalVersion!==familyAccountMeta(d,s.role,account.classId,account.sbd).version))return null;return {...s,cid:enrolled?account.classId:null,sbd:enrolled?account.sbd:null,pendingAdmission:!enrolled,name:enrolled?.name||account.name,applicantUsername:account.username};}if(['student','parent'].includes(s.role)){const meta=familyAccountMeta(d,s.role,s.cid,s.sbd);return student(d,s.cid,s.sbd)&&familyAccountActive(d,s.role,s.cid,s.sbd)&&(!meta.version||s.portalVersion===meta.version)?s:null;}const a=(Array.isArray(d?.accounts)?d.accounts:[]).find(a=>a.username===s.username);return a&&(['admin','superadmin'].includes(a.role)?{...s,role:'admin',account:a}:a.role==='teacher'?{...s,role:'teacher',account:a}:null)}
-function classesFor(d,m){const classes=Array.isArray(d?.classes)?d.classes:[];if(m.pendingAdmission)return [];return m.role==='admin'?classes:m.role==='teacher'?classes.filter(c=>m.account?.id&&c.teacherId===m.account.id):classes.filter(c=>c.id===m.cid)}
+function classesFor(d,m){const classes=Array.isArray(d?.classes)?d.classes:[];if(m.pendingAdmission)return [];return m.role==='admin'?classes:m.role==='teacher'?classes.filter(c=>teacherOwnsClass(d,c,m.account)):classes.filter(c=>c.id===m.cid)}
 const access=(a,sbd)=>a.audience!=='selected'&&!a.external||a.students?.includes(sbd);
 export function classRanking(d,c){
  const rows=(c.students||[]).map(s=>{const scores=(d.gradeBook||[]).filter(g=>g.classId===c.id&&g.sbd===s.sbd&&g.score!==null&&g.score!==''&&Number.isFinite(Number(g.score))&&Number(g.score)>=0&&Number(g.score)<=10).map(g=>Number(g.score));return {sbd:s.sbd,name:s.name,count:scores.length,average:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*100)/100:null,rank:null};});
