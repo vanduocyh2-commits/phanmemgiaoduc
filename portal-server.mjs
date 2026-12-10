@@ -915,7 +915,7 @@ if(p==='/api/admin/restore'&&req.method==='POST'){
  if(!Array.isArray(backup.files))return send(res,400,{error:'Bản sao lưu thiếu danh sách tệp đính kèm.'});
  if(backup.files.length>10000)return send(res,400,{error:'Số lượng tệp trong bản sao lưu vượt giới hạn an toàn.'});
  for(const file of backup.files){
-  if(!file||typeof file.id!=='string'||!/^[-\\w]{1,160}$/.test(file.id)||typeof file.name!=='string'||typeof file.type!=='string'||typeof file.kind!=='string'||typeof file.owner!=='string'||typeof file.data!=='string'||file.data.length>180*1024*1024) return send(res,400,{error:'Thông tin một tệp đính kèm trong bản sao lưu không hợp lệ.'});
+  if(!file||typeof file.id!=='string'||!/^[-\w]{1,160}$/.test(file.id)||typeof file.name!=='string'||typeof file.type!=='string'||typeof file.kind!=='string'||typeof file.owner!=='string'||typeof file.data!=='string'||file.data.length>180*1024*1024) return send(res,400,{error:'Thông tin một tệp đính kèm trong bản sao lưu không hợp lệ.'});
  }
  // Restore file objects first. Existing file IDs are immutable; this step only adds missing files.
  for(const file of backup.files)await store.putFile({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner,data:Buffer.from(file.data,'base64')});
