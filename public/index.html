@@ -1930,7 +1930,8 @@ const attSel = (c,s) => attendanceSelector(c,s);
         // ---------- Giáo viên ----------
         function renderTeacher() {
             const classesForTeacher=teacherClasses();
-            // Ưu tiên lớp đang chọn trong màn hình Danh sách - Điểm danh; tch-class có thể còn giá trị cũ từ tab Chấm điểm.\n            const gradeClassSelect=$('ts-class')||$('tch-class');
+            // Ưu tiên lớp đang chọn trong màn hình Danh sách - Điểm danh; tch-class có thể còn giá trị cũ từ tab Chấm điểm.
+            const gradeClassSelect=$('ts-class')||$('tch-class');
             const selectedClassValue=String(gradeClassSelect?.value||'').trim();
             const c=classesForTeacher.find(x=>x.id===selectedClassValue)||classesForTeacher.find(x=>x.name===selectedClassValue)||classesForTeacher[0]||null;
             const name = sbd => c?.students.find(s => s.sbd === sbd)?.name || sbd;
