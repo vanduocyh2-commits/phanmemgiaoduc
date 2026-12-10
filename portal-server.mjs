@@ -307,15 +307,15 @@ function archivedAttendanceStudentForDate(d,c,sbd,date){
  for(const archive of candidates){
   const student=archive.student;if(!student)continue;
   const enrolled=String(student.enrolledAt||student.admissionDate||student.admittedAt||student.joinedAt||'').slice(0,10);
-  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(enrolled)&&enrolled>date)continue;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(enrolled)&&enrolled>date)continue;
   const events=[];
   if(Array.isArray(archive.statusHistory)&&archive.statusHistory.length){
-   for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
+   for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\d{4}-\d{2}-\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
   }else{
    const leave=String(archive.leaveEffectiveDate||archive.archivedAt||'').slice(0,10);
-   if(/^\\d{4}-\\d{2}-\\d{2}$/.test(leave))events.push({status:'inactive',date:leave,at:archive.archivedAt||''});
+   if(/^\d{4}-\d{2}-\d{2}$/.test(leave))events.push({status:'inactive',date:leave,at:archive.archivedAt||''});
    const restored=String(archive.restoreEffectiveDate||archive.restoredAt||'').slice(0,10);
-   if(archive.restoredAt&&/^\\d{4}-\\d{2}-\\d{2}$/.test(restored))events.push({status:'active',date:restored,at:archive.restoredAt||''});
+   if(archive.restoredAt&&/^\d{4}-\d{2}-\d{2}$/.test(restored))events.push({status:'active',date:restored,at:archive.restoredAt||''});
   }
   events.sort((x,y)=>x.date.localeCompare(y.date)||String(x.at).localeCompare(String(y.at)));
   let active=true;for(const event of events)if(event.date<=date)active=event.status==='active';
