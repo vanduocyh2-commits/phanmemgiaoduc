@@ -132,3 +132,9 @@ test('admin and teacher monthly rosters use the same October 2026 fallback for l
   assert.match(html, /function teacherRosterRowsForMonth\(c\)[\s\S]*?teacherRosterActiveInMonth\(history,candidate,month\)/);
   assert.match(helper, /if\(!enrolled&&monthIndex!==null&&monthIndex<octoberStart\)return false/);
 });
+
+
+test('teacher students tab badge uses the same month-aware roster count as attendance', () => {
+  assert.match(html, /function teacherMonthlyRosterCount\(\)[\s\S]*?teacherRosterRowsForMonth\(c\)\.length/);
+  assert.match(html, /k==='students'\?teacherMonthlyRosterCount\(\):\(teacherMonthlyTabCounts\(\)\[k\]\?\?0\)/);
+});
