@@ -2615,38 +2615,46 @@ function editGrade(id) {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được tải bản sao lưu.');
             let link,url;
             try {
-                if(!window.PortalFiles||typeof PortalFiles.pack!=='function')throw Error('Kho file chưa sẵn sàng. Hãy tải lại trang rồi thử lại.');
-                toast('Đang tạo bản sao lưu JSON, vui lòng chờ…');
-                const backup={version:2,exportScope:'TOÀN BỘ TRUNG TÂM',enrollmentApplications:state.enrollmentApplications||[],classes:state.classes||[],timetable:state.timetable||[],notifications:state.notifications||[],gradeBook:state.gradeBook||[],teacherExams:state.teacherExams||[],teacherSubmissions:state.teacherSubmissions||[],learningExams:state.learningExams||[],assignments:state.assignments||[],learningSubmissions:state.learningSubmissions||[],learningAttempts:state.learningAttempts||[],lessonPlans:state.lessonPlans||[],learningReports:state.learningReports||[],centerLessons:state.centerLessons||[],lessonProgress:state.lessonProgress||[],teacherSubjects:state.teacherSubjects||{},questionBank:state.questionBank||[],accounts:state.accounts||[]};
-                const packed=await PortalFiles.pack(backup);
-                const json=JSON.stringify(packed,null,2);
-                if(!json||json==='{}')throw Error('Dữ liệu sao lưu trống.');
-                const blob=new Blob([json],{type:'application/json;charset=utf-8'});
-                if(!blob.size)throw Error('Không tạo được tệp sao lưu.');
-                url=URL.createObjectURL(blob);
-                link=document.createElement('a');
-                link.href=url;
-                link.download='SAO_LUU_TOAN_BO_TRUNG_TAM_'+new Date().toISOString().slice(0,10)+'.json';
-                link.style.display='none';
-                document.body.appendChild(link);
-                link.click();
-                toast('Đã tạo bản sao lưu JSON. Kiểm tra thư mục Tải xuống của trình duyệt.');
+                toast('Đang sao lưu toàn bộ cơ sở dữ liệu và tệp đính kèm…');
+                const response=await fetch('/api/admin/backup',{method:'GET',credentials:'same-origin',cache:'no-store'});
+                if(!response.ok){let message='Máy chủ không tạo được bản sao lưu.';try{message=(await response.json()).error||message}catch{}throw Error(message);}
+                const blob=await response.blob();
+                if(!blob.size)throw Error('Máy chủ trả về tệp sao lưu rỗng.');
+                const text=await blob.slice(0,256).text();
+                if(!text.includes('phanmemgiaoduc-full-backup'))throw Error('Dữ liệu máy chủ trả về không đúng định dạng bản sao lưu toàn diện.');
+                url=URL.createObjectURL(blob);link=document.createElement('a');link.href=url;
+                link.download='SAO_LUU_TOAN_DIEN_TRUNG_TAM_'+new Date().toISOString().slice(0,10)+'.json';
+                link.style.display='none';document.body.appendChild(link);link.click();
+                toast('Đã tải bản sao lưu toàn diện. Hãy giữ tệp này ở nơi an toàn.');
             } catch(e) {
-                console.error('Lỗi xuất bản sao lưu JSON:',e);
-                toast('Không tải được bản sao lưu: '+(e?.message||'Lỗi không xác định')+'. Hãy thử tải lại trang.');
+                console.error('Lỗi sao lưu toàn diện:',e);
+                toast('Không tạo được bản sao lưu: '+(e?.message||'Lỗi không xác định'));
             } finally {
-                link?.remove();
-                if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
+                link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
             }
         }
-        async function importBackup(inp) {if(state.sessionRole!=='admin')return toast('Danh sách lớp và học sinh do quản trị quản trị.');
-            const f=inp.files?.[0];if(!f)return;
-            try {const d=await PortalFiles.migrateValue(JSON.parse(await f.text()));if(!Array.isArray(d.classes)||!Array.isArray(d.timetable)||!Array.isArray(d.notifications)||!Array.isArray(d.gradeBook)||!Array.isArray(d.accounts))throw Error('invalid');
-                if(!confirm('Khôi phục sẽ thay thế dữ liệu hiện tại. Tiếp tục?'))return;
-                state.learningExams=d.learningExams||[];state.assignments=d.assignments||[];state.learningSubmissions=d.learningSubmissions||[];state.learningAttempts=d.learningAttempts||[];state.centerLessons=d.centerLessons||[];state.lessonProgress=d.lessonProgress||[];state.lessonPlans=d.lessonPlans||[];state.learningReports=d.learningReports||[];state.teacherSubjects=d.teacherSubjects||{};state.teacherExams=d.teacherExams||[];state.teacherSubmissions=d.teacherSubmissions||[];const oldIds=state.classes.map(c=>c.id);['classes','timetable','notifications','gradeBook','accounts'].forEach(k=>state[k]=d[k]);
-                oldIds.filter(id=>!state.classes.some(c=>c.id===id)).forEach(id=>{if(db&&currentUser)deleteDoc(doc(db,...base(),'classes',String(id))).catch(console.error)});
-                save(...state.classes);refreshUI();toast('Khôi phục thành công');
-            }catch(e){toast('Tệp JSON không hợp lệ')}finally{inp.value=''}
+        async function importBackup(inp) {
+            if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được khôi phục dữ liệu.');
+            const file=inp.files?.[0];if(!file)return;
+            try {
+                if(file.size>256*1024*1024)throw Error('Tệp vượt quá giới hạn 256 MB.');
+                const raw=await file.text();const backup=JSON.parse(raw);
+                if(backup?.format!=='phanmemgiaoduc-full-backup'||backup?.version!==3||backup?.scope!=='FULL_DATABASE_AND_FILES')throw Error('Đây là bản sao lưu phiên bản cũ hoặc không đầy đủ. Phần mềm không cho khôi phục đè dữ liệu bằng tệp này để tránh mất dữ liệu.');
+                const required=['classes','accounts','timetable','notifications','gradeBook','learningExams','questionBank','assignments','learningSubmissions','learningAttempts','lessonPlans','learningReports','centerLessons','lessonProgress','teacherExams','teacherSubmissions','enrollmentApplications','classTransferRequests'];
+                const missing=required.filter(key=>!Array.isArray(backup.state?.[key]));
+                if(missing.length)throw Error('Bản sao lưu thiếu dữ liệu bắt buộc: '+missing.join(', '));
+                if(!Array.isArray(backup.files))throw Error('Bản sao lưu thiếu danh sách tệp đính kèm.');
+                const classes=backup.state.classes.length,students=backup.state.classes.reduce((n,c)=>n+(c.students||[]).length,0),files=backup.files.length;
+                if(!confirm('KHÔI PHỤC TOÀN BỘ TRUNG TÂM?\\n\\nBản sao lưu: '+(backup.createdAt||'Không rõ thời điểm')+'\\n'+classes+' lớp · '+students+' học sinh · '+files+' tệp đính kèm.\\n\\nThao tác sẽ thay thế dữ liệu hiện tại, bao gồm học phí, trạng thái thanh toán, điểm danh, tài khoản, đề thi và lịch sử. Hãy chắc chắn bạn đã chọn đúng tệp. Tiếp tục?'))return;
+                toast('Đang khôi phục cơ sở dữ liệu và tệp đính kèm. Vui lòng không đóng trang…');
+                const response=await fetch('/api/admin/restore',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:raw});
+                const result=await response.json();if(!response.ok)throw Error(result.error||'Máy chủ từ chối khôi phục.');
+                toast('Khôi phục thành công: '+(result.classes||0)+' lớp, '+(result.students||0)+' học sinh, '+(result.files||0)+' tệp. Đang tải lại phần mềm…');
+                setTimeout(()=>window.location.reload(),900);
+            } catch(e) {
+                console.error('Lỗi khôi phục toàn diện:',e);
+                toast('Không thể khôi phục: '+(e?.message||'Tệp không hợp lệ'));
+            } finally {inp.value='';}
         }
         function restoreSession() {
             try {const d=JSON.parse(sessionStorage.getItem('edu_session')||'null');if(!d)return;
