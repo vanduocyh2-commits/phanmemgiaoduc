@@ -3425,8 +3425,23 @@ function copyBankGeminiRepairPromptAndOpen(){
  function renderSelectedTab(){const root=$('teacher-suite');if(!root||!root.querySelector('.ts-nav')){shell();return;}const keys=['students','author','assign','grade','progress','reports','lessons','practice','mixing'];root.querySelectorAll('.ts-nav>button').forEach((button,index)=>button.classList.toggle('active',keys[index]===tab));applyTop();const renderTab={students,author,assign,grade,progress,reports,lessons,practice:practiceWorkspace,mixing}[tab];if(renderTab)renderTab();else{const panel=$('ts-panel');if(panel)panel.innerHTML='<p class="ts-help">Chọn chức năng phía trên để bắt đầu.</p>';}}
  function openAzotaComposer(){if(tab==='lessons')captureLesson();if(tab==='author')capture();teacherTop='learning';tab='author';draft=draft||blank();draft.authorMode=draft.authorMode||'direct';renderSelectedTab();}
  function open(t){teacherTop='learning';if(tab==='lessons')captureLesson();if(tab==='practice')capturePractice();if(tab==='author'||tab==='matrix')capture();tab=t;renderSelectedTab();}
+ function teacherRosterAttendanceRecords(student,history=[]){
+  const bySession=new Map();
+  const snapshots=[student,...(history||[]).map(item=>item?.student)].filter(Boolean);
+  for(const snapshot of snapshots)for(const record of snapshot.attendanceRecords||[]){
+   const date=financeDay(record?.date);
+   if(!date)continue;
+   const key=date+'|'+String(record.session||'1'),previous=bySession.get(key);
+   if(!previous||String(record.updatedAt||'')>=String(previous.updatedAt||''))bySession.set(key,{...record,date});
+  }
+  return [...bySession.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.session||'1').localeCompare(String(b.session||'1')));
+ }
  function teacherRosterEnrollmentDate(student,history=[]){
-  const dates=[student?.enrolledAt,student?.admissionDate,student?.admittedAt,student?.joinedAt,...(history||[]).flatMap(a=>[a.student?.enrolledAt,a.student?.admissionDate,a.student?.admittedAt,a.student?.joinedAt])].map(financeDay).filter(Boolean).sort();
+  const snapshots=[student,...(history||[]).map(item=>item?.student)].filter(Boolean);
+  const dates=snapshots.flatMap(snapshot=>[
+   snapshot.enrolledAt,snapshot.admissionDate,snapshot.admittedAt,snapshot.joinedAt,
+   ...(snapshot.attendanceRecords||[]).map(record=>record?.date)
+  ]).map(financeDay).filter(Boolean).sort();
   return dates[0]||'';
  }
  function teacherRosterActiveInMonth(history,student,month){
@@ -3447,13 +3462,13 @@ function copyBankGeminiRepairPromptAndOpen(){
   for(const student of current){
    const history=historyMap.get(String(student.sbd))||[];
    if(!teacherRosterActiveInMonth(history,student,month))continue;
-   rows.push({s:student,historical:month!==CUR});
+   rows.push({s:{...student,attendanceRecords:teacherRosterAttendanceRecords(student,history)},historical:month!==CUR});
   }
   for(const [sbd,history] of historyMap){
    if(current.some(student=>String(student.sbd)===sbd))continue;
    const latest=history.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))[0];
    if(!latest?.student||!teacherRosterActiveInMonth(history,latest.student,month))continue;
-   rows.push({s:JSON.parse(JSON.stringify(latest.student)),historical:true});
+   rows.push({s:{...JSON.parse(JSON.stringify(latest.student)),attendanceRecords:teacherRosterAttendanceRecords(latest.student,history)},historical:true});
   }
   return rows;
  }
