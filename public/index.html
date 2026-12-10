@@ -3411,10 +3411,7 @@ function copyBankGeminiRepairPromptAndOpen(){
  function openAzotaComposer(){if(tab==='lessons')captureLesson();if(tab==='author')capture();teacherTop='learning';tab='author';draft=draft||blank();draft.authorMode=draft.authorMode||'direct';renderSelectedTab();}
  function open(t){teacherTop='learning';if(tab==='lessons')captureLesson();if(tab==='practice')capturePractice();if(tab==='author'||tab==='matrix')capture();tab=t;renderSelectedTab();}
  function teacherRosterEnrollmentDate(student){
-  const direct=financeDay(student?.enrolledAt||student?.admissionDate||student?.admittedAt||student?.joinedAt||student?.createdAt||student?.created_at);
-  if(direct)return direct;
-  const attendance=(student?.attendanceRecords||[]).map(r=>financeDay(r?.date)).filter(Boolean).sort();
-  return attendance[0]||'';
+  return financeDay(student?.enrolledAt||student?.admissionDate||student?.admittedAt||student?.joinedAt);
  }
  function teacherRosterRowsForMonth(c){
   if(!c)return [];
