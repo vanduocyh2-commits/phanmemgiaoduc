@@ -13,6 +13,7 @@ on:
       - 'public/tuition-published-report-ui.js'
       - 'ai-question-extraction.mjs'
       - 'ai-math-lessons.mjs'
+      - '.github/workflows/vps-diagnostics.yml'
 
 permissions:
   contents: read
