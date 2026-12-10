@@ -3457,35 +3457,24 @@ function copyBankGeminiRepairPromptAndOpen(){
  }
  function teacherRosterRowsForMonth(c){
   if(!c)return [];
-  const month=selectedTeacherMonthLabel(),monthKey=gradeStatsMonth;
-  // Start with the exact admin month roster; do not alter admin filtering or data.
-  const rows=managedRosterRows(month)
-   .filter(row=>row.c?.id===c.id)
-   .map(({s,_historical})=>({s,historical:!!_historical}));
-  if(monthKey<'2026-10')return rows;
-  const seen=new Set(rows.map(row=>String(row.s?.sbd)));
-  const historyMap=new Map();
+  const month=selectedTeacherMonthLabel(),historyMap=new Map();
   for(const archive of state.archivedStudents||[]){
    if(archive.classId!==c.id||!archive.student?.sbd)continue;
-   const key=String(archive.student.sbd);
-   if(!historyMap.has(key))historyMap.set(key,[]);
-   historyMap.get(key).push(archive);
+   const sbd=String(archive.student.sbd);
+   if(!historyMap.has(sbd))historyMap.set(sbd,[]);
+   historyMap.get(sbd).push(archive);
   }
-  const addLegacyStudent=(student,history=[],historical=false)=>{
-   const key=String(student?.sbd||'');
-   if(!key||seen.has(key)||teacherRosterEnrollmentDate(student,history))return;
-   // Missing admission date: for teacher's October/November 2026 roster,
-   // treat the student as enrolled from 1 October, while still applying
-   // the existing effective leave/restore history.
-   const assumed={...student,enrolledAt:'2026-10-01'};
-   if(!teacherRosterActiveInMonth(history,assumed,month))return;
-   seen.add(key);rows.push({s:historical?JSON.parse(JSON.stringify(student)):student,historical:historical||month!==CUR});
-  };
-  for(const student of c.students||[])addLegacyStudent(student,historyMap.get(String(student.sbd))||[],false);
+  const current=c.students||[],rows=[];
+  for(const student of current){
+   const history=historyMap.get(String(student.sbd))||[];
+   if(!teacherRosterActiveInMonth(history,student,month))continue;
+   rows.push({s:student,historical:month!==CUR});
+  }
   for(const [sbd,history] of historyMap){
-   if((c.students||[]).some(student=>String(student.sbd)===sbd))continue;
+   if(current.some(student=>String(student.sbd)===sbd))continue;
    const latest=history.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))[0];
-   if(latest?.student)addLegacyStudent(latest.student,history,true);
+   if(!latest?.student||!teacherRosterActiveInMonth(history,latest.student,month))continue;
+   rows.push({s:JSON.parse(JSON.stringify(latest.student)),historical:true});
   }
   return rows;
  }
