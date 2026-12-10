@@ -45,7 +45,7 @@ test('attendance table resolves the class selected in the roster before any stal
   assert.ok(renderStart >= 0 && renderEnd > renderStart, 'teacher render function must exist');
   const render = html.slice(renderStart, renderEnd);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\)/);
-  assert.match(render, /const attendanceRoster=teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
+  assert.match(render, /const attendanceRoster=TS.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
 });
 
 test('teacher class selector declaration is not swallowed by a malformed escaped newline', () => {
