@@ -3457,26 +3457,11 @@ function copyBankGeminiRepairPromptAndOpen(){
  }
  function teacherRosterRowsForMonth(c){
   if(!c)return [];
-  const month=selectedTeacherMonthLabel(),historyMap=new Map();
-  for(const archive of state.archivedStudents||[]){
-   if(archive.classId!==c.id||!archive.student?.sbd)continue;
-   const sbd=String(archive.student.sbd);
-   if(!historyMap.has(sbd))historyMap.set(sbd,[]);
-   historyMap.get(sbd).push(archive);
-  }
-  const current=c.students||[],rows=[];
-  for(const student of current){
-   const history=historyMap.get(String(student.sbd))||[];
-   if(!teacherRosterActiveInMonth(history,student,month))continue;
-   rows.push({s:student,historical:month!==CUR});
-  }
-  for(const [sbd,history] of historyMap){
-   if(current.some(student=>String(student.sbd)===sbd))continue;
-   const latest=history.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))[0];
-   if(!latest?.student||!teacherRosterActiveInMonth(history,latest.student,month))continue;
-   rows.push({s:JSON.parse(JSON.stringify(latest.student)),historical:true});
-  }
-  return rows;
+  // Use the same month-filtered roster source as the admin portal so teacher
+  // and admin cannot disagree about who belonged to this class in the selected month.
+  return managedRosterRows(selectedTeacherMonthLabel())
+   .filter(row=>row.c?.id===c.id)
+   .map(({s,_historical})=>({s,historical:!!_historical}));
  }
  function teacherRosterActiveOnDate(history,student,date){
   const day=financeDay(date);if(!day)return false;
