@@ -138,3 +138,14 @@ test('teacher students tab badge uses the same month-aware roster count as atten
   assert.match(html, /function teacherMonthlyRosterCount\(\)[\s\S]*?teacherRosterRowsForMonth\(c\)\.length/);
   assert.match(html, /k==='students'\?teacherMonthlyRosterCount\(\):\(teacherMonthlyTabCounts\(\)\[k\]\?\?0\)/);
 });
+
+test('admin overview student KPI uses the exact same month-aware roster as admin student lists', () => {
+  const start = html.indexOf('function overviewData()');
+  const end = html.indexOf('function overviewMoney', start);
+  assert.ok(start >= 0 && end > start, 'overviewData helper must exist');
+  const overview = html.slice(start, end);
+  assert.match(overview, /students=managedRosterRows\(overviewMonth\)\.filter\(\(\{c\}\)=>classes\.some\(item=>item\.id===c\.id\)\)/);
+  assert.doesNotMatch(overview, /students=classes\.flatMap\(c=>\(c\.students\|\|\[\]\)\.map\(s=>\(\{c,s\}\)\)\)/);
+  assert.match(html, /function changeOverviewFilters\(\)[\s\S]*?renderOverviewDashboard\(\)/);
+  assert.match(html, /function managedRosterRows\(month=managedRosterMonth\)[\s\S]*?TS\.teacherRosterActiveInMonth\(history,row\.s,month\)[\s\S]*?TS\.teacherRosterActiveInMonth\(history,latest\.student,month\)/);
+});
