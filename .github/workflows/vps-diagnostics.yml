@@ -120,6 +120,15 @@ jobs:
                 else
                   echo "LIVE_SOURCE_DIFFERS_FROM_COMMIT $REL"
                   sha256sum "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>&1
+                  if [ "$REL" = "portal-server.mjs" ]; then
+                    echo "=== FOCUSED LIVE VS REVIEWED SERVER DIFF (ROUTES/IMPORTS/EXPORTS ONLY) ==="
+                    echo "live_lines=$(wc -l < "$APP/$REL") reviewed_lines=$(wc -l < "/tmp/ai-deploy-check-$(basename "$REL")")"
+                    diff -u "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" 2>/dev/null | grep -E '^(---|[+]{3}|@@|[-+].*(import |export |function |if[(]req[.]method|if[(]p===|/api/))' | head -n 180 || true
+                    echo "=== LIVE AND REVIEWED STATIC ROUTE DECLARATIONS ==="
+                    grep -nE "ai-question-extraction-ui.js|tuition-published-report-ui.js|question-matrix-sync.js" "$APP/$REL" 2>&1 || true
+                    grep -nE "ai-question-extraction-ui.js|tuition-published-report-ui.js|question-matrix-sync.js" "/tmp/ai-deploy-check-$(basename "$REL")" 2>&1 || true
+                    echo "=== END FOCUSED SERVER DIFF ==="
+                  fi
                 fi
               else
                 echo "SOURCE_DOWNLOAD_FAILED $REL"
@@ -182,6 +191,14 @@ jobs:
             fi
             grep -nF 'ai-question-extraction-ui.js' "$APP/public/index.html" 2>&1 || true
             curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "ai_ui_http=%{http_code}\\n" http://127.0.0.1:3000/ai-question-extraction-ui.js 2>&1
+            echo "=== PUBLISHED TUITION REPORT UI FILE CHECKS (READ ONLY) ==="
+            if [ -f "$APP/public/tuition-published-report-ui.js" ]; then
+              stat -c 'PRESENT %A %U:%G size=%s %n' "$APP/public/tuition-published-report-ui.js" 2>&1
+              node --check "$APP/public/tuition-published-report-ui.js" 2>&1
+            else
+              echo "MISSING $APP/public/tuition-published-report-ui.js"
+            fi
+            curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "published_tuition_ui_http=%{http_code}\\n" http://127.0.0.1:3000/tuition-published-report-ui.js 2>&1
 
             echo "=== RECENT SERVICE JOURNAL ==="
             sudo -n journalctl -u "$SERVICE" -n 100 --no-pager -o short-iso 2>&1 | redact
