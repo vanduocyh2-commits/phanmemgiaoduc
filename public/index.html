@@ -1930,13 +1930,24 @@ const attSel = (c,s) => attendanceSelector(c,s);
         // Render the attendance tbody from the exact monthly roster already used by the teacher roster panel.
         // This avoids leaving a blank tbody when the panel is rebuilt after the class/month state has loaded.
         function gradeStatsMonthValue(){return window.TS?.getGradeStatsMonth?.()||String(attendanceDate||localDateKey()).slice(0,7);}
+        function teacherAttendanceRecordForSelectedSession(student) {
+            return (student?.attendanceRecords || [])
+                .filter(record => record?.date === attendanceDate && String(record.session || '1') === String(attendanceSession || '1'))
+                .sort((a,b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0] || null;
+        }
         function renderTeacherAttendanceRows(c, roster) {
             const tbody = $('tch-tbody');
             if (!tbody) return;
             const historical = gradeStatsMonthValue() !== localDateKey().slice(0, 7);
             tbody.innerHTML = c ? (roster || []).map(s => {
-                const monthly = historical ? teacherAttendanceMonthSummary(s, gradeStatsMonthValue()) : null;
-                return `<tr class="border-b"><td class="p-3 font-mono font-bold">${esc(s.sbd)}</td><td class="p-3 font-bold">${esc(s.name)}</td><td class="p-3">${historical ? esc(monthly.label) : attSel(c, s)}</td><td class="p-3">${historical ? '—' : `<input type="checkbox" aria-label="Học bù ${esc(s.name)}" data-makeup-sbd="${esc(s.sbd)}" ${makeupValue(c, s) ? 'checked' : ''} ${attendanceSaving || attendanceLocked(c) ? 'disabled' : ''} onchange="window.app.setMakeup('${c.id}','${esc(s.sbd)}',this.checked)">`}</td><td class="p-3">${historical ? '—' : absenceSelector(c, s)}</td></tr>`;
+                const saved = historical ? teacherAttendanceRecordForSelectedSession(s) : null;
+                const historicalStatus = saved
+                    ? (saved.status === 'Vắng' && saved.makeup === true ? 'Học bù' : saved.status || 'Chưa có dữ liệu')
+                    : 'Chưa điểm danh buổi này';
+                const historicalReason = saved?.status === 'Vắng' && saved.makeup !== true
+                    ? (saved.absenceReason === 'excused' ? 'Có phép' : saved.absenceReason === 'unexcused' ? 'Không phép' : 'Chưa xác định')
+                    : '—';
+                return `<tr class="border-b"><td class="p-3 font-mono font-bold">${esc(s.sbd)}</td><td class="p-3 font-bold">${esc(s.name)}</td><td class="p-3">${historical ? esc(historicalStatus) : attSel(c, s)}</td><td class="p-3">${historical ? (saved?.makeup === true ? 'Có' : '—') : `<input type="checkbox" aria-label="Học bù ${esc(s.name)}" data-makeup-sbd="${esc(s.sbd)}" ${makeupValue(c, s) ? 'checked' : ''} ${attendanceSaving || attendanceLocked(c) ? 'disabled' : ''} onchange="window.app.setMakeup('${c.id}','${esc(s.sbd)}',this.checked)">`}</td><td class="p-3">${historical ? esc(historicalReason) : absenceSelector(c, s)}</td></tr>`;
             }).join('') || empty(4) : empty(4);
             updateAttendanceSummary(c);
         }
