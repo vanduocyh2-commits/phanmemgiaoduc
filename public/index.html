@@ -4649,8 +4649,8 @@ function progress(){const selected=qsel('progress-class');const c=teacherClasses
  function normalizeLessonStepBreaks(source){
   return String(source??'').replace(/\r\n?/g,'\n').split('\n').map(line=>{
    if(/^\s*\|/.test(line))return line;
-   return line.replace(/\s*\|(?:\s*\|)?\s*(?=(?:\*\*|__)?Bước\s*[1-4]\s*[.:])/gi,'<br><br>')
-    .replace(/([^\n])\s+(?=(?:\*\*|__)?Bước\s*[1-4]\s*[.:])/gi,'$1<br><br>');
+   return line.replace(/\s*\|(?:\s*\|)?\s*(?=(?:\*\*|__)?Bước\s*[1-4]\s*[.:])/gi,'<br>')
+    .replace(/([^\n])\s+(?=(?:\*\*|__)?Bước\s*[1-4]\s*[.:])/gi,'$1<br>');
   }).join('\n');
  }
  function previewLesson(){if($('lp-preview'))$('lp-preview').innerHTML=MathBridge.format(normalizeLessonStepBreaks(qsel('lp-content')))+videoLessonHTML(lessonDraft?.videoUrl||'')+lessonMediaHTML(lessonDraft?.mediaFiles||[]);}
