@@ -12,6 +12,7 @@ on:
       - 'public/ai-question-extraction-ui.js'
       - 'public/tuition-published-report-ui.js'
       - 'ai-question-extraction.mjs'
+      - 'ai-math-lessons.mjs'
 
 permissions:
   contents: read
@@ -35,10 +36,8 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            echo "=== Deploying AI question extraction files with the guarded helper ==="
-            sudo -n /usr/bin/bash /opt/phanmemgiaoduc/ops/phanmemgiaoduc-ai-question-extraction-deploy.sh "$SHA"
-            echo "=== Deploying matching portal server and class report source ==="
-            sudo -n /usr/local/sbin/phanmemgiaoduc-source-deploy "$SHA"
+            echo "=== Deploying reviewed AI modules and matching portal source ==="
+            sudo -n /usr/local/sbin/phanmemgiaoduc-ai-modules-deploy "$SHA"
             echo "=== Verifying live portal assets and API health ==="
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/portal-live-index.html
