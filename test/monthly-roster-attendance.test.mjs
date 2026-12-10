@@ -147,7 +147,7 @@ test('admin overview student KPI uses the exact same month-aware roster as admin
   assert.match(overview, /roster=managedRosterRows\(overviewMonth\),classes=state\.classes\.filter\(c=>overviewClass==='ALL'\|\|c\.id===overviewClass\)\.map\(c=>\(\{\.\.\.c,students:roster\.filter\(row=>row\.c\.id===c\.id\)\.map\(row=>row\.s\)\}\)\),students=classes\.flatMap\(c=>c\.students\.map\(s=>\(\{c,s\}\)\)\)/);
   assert.match(overview, /classes=state\.classes[\\s\\S]*?students:roster\.filter\(row=>row\.c\.id===c\.id\)/);
   assert.match(html, /const classes=\[\.\.\.d\.classes\]\.sort\(\(a,b\)=>\(b\.students\|\|\[\]\)\.length-\(a\.students\|\|\[\]\)\.length\)/);
-  assert.match(html, /<h3>Học sinh theo lớp<\\/h3><p>Sĩ số tháng \\$\{esc\(overviewMonth\)\}/);
+  assert.ok(html.includes('<h3>Học sinh theo lớp</h3><p>Sĩ số tháng ${esc(overviewMonth)}'));
   assert.doesNotMatch(overview, /students=classes\.flatMap\(c=>\(c\.students\|\|\[\]\)\.map\(s=>\(\{c,s\}\)\)\)/);
   assert.match(html, /function changeOverviewFilters\(\)[\s\S]*?renderOverviewDashboard\(\)/);
   assert.match(html, /function managedRosterRows\(month=managedRosterMonth\)[\s\S]*?TS\.teacherRosterActiveInMonth\(history,row\.s,month\)[\s\S]*?TS\.teacherRosterActiveInMonth\(history,latest\.student,month\)/);
