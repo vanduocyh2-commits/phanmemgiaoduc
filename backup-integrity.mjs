@@ -41,7 +41,7 @@ export function collectBackupFileReferences(state){
  return [...found.values()].sort((a,b)=>a.id.localeCompare(b.id));
 }
 export function decodeBackupFile(file){
- if(!file||typeof file.id!=='string'||!/^[-\\w]{1,160}$/.test(file.id)||typeof file.name!=='string'||typeof file.type!=='string'||typeof file.kind!=='string'||typeof file.owner!=='string'||typeof file.data!=='string')throw Error('Thông tin tệp sao lưu không hợp lệ.');
+ if(!file||typeof file.id!=='string'||!/^[-\w]{1,160}$/.test(file.id)||typeof file.name!=='string'||typeof file.type!=='string'||typeof file.kind!=='string'||typeof file.owner!=='string'||typeof file.data!=='string')throw Error('Thông tin tệp sao lưu không hợp lệ.');
  if(file.data.length>240*1024*1024||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(file.data))throw Error('Nội dung tệp '+file.name+' không phải Base64 hợp lệ.');
  const data=Buffer.from(file.data,'base64');
  if(!data.length||data.toString('base64')!==file.data)throw Error('Tệp '+file.name+' bị rỗng hoặc hỏng dữ liệu.');
@@ -79,6 +79,7 @@ export function validateFullBackup(backup){
  const manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt);
  if(backup.manifest.schemaVersion!==manifest.schemaVersion||backup.manifest.state?.sha256!==manifest.state.sha256)throw Error('Checksum cơ sở dữ liệu không khớp. Tệp sao lưu có thể đã bị thay đổi hoặc hỏng.');
  if(JSON.stringify(backup.manifest.state?.keys||[])!==JSON.stringify(manifest.state.keys))throw Error('Danh sách nhóm dữ liệu không khớp bảng kiểm.');
+ if(JSON.stringify(backup.manifest.state?.counts||{})!==JSON.stringify(manifest.state.counts))throw Error('Số lượng bản ghi của các nhóm dữ liệu không khớp bảng kiểm.');
  if(backup.manifest.files?.count!==manifest.files.count||backup.manifest.files?.totalBytes!==manifest.files.totalBytes||JSON.stringify(backup.manifest.files?.items||[])!==JSON.stringify(manifest.files.items))throw Error('Checksum hoặc danh sách tệp không khớp bảng kiểm.');
  if(manifest.references.missingRequired.length){
   const names=manifest.references.missingRequired.slice(0,12).map(x=>x.name||x.id).join(', ');
