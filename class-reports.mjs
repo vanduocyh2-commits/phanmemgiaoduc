@@ -42,11 +42,10 @@ function archivedStudentActiveInMonth(archives,student,month){
 }
 function studentsActiveInMonth(d,c,month){
  const archives=(d.archivedStudents||[]).filter(a=>a.classId===c.id&&a.student?.sbd).reduce((map,a)=>{const key=String(a.student.sbd);if(!map.has(key))map.set(key,[]);map.get(key).push(a);return map;},new Map());
- const current=new Map((c.students||[]).map(student=>[String(student.sbd),student])),rows=[...(c.students||[])];
+ const current=new Map((c.students||[]).map(student=>[String(student.sbd),student])),rows=(c.students||[]).filter(student=>{const history=archives.get(String(student.sbd));return !history||archivedStudentActiveInMonth(history,student,month)});
  for(const [sbd,history] of archives){
   const activeStudent=current.get(sbd),latest=history.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')))[0],snapshot=activeStudent||latest.student;
-  if(!archivedStudentActiveInMonth(history,snapshot,month))continue;
-  if(!activeStudent)rows.push(snapshot);
+  if(!activeStudent&&archivedStudentActiveInMonth(history,snapshot,month))rows.push(snapshot);
  }
  return rows;
 }
