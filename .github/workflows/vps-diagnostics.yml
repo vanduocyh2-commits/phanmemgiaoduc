@@ -131,7 +131,7 @@ jobs:
             for line in difflib.unified_diff(live, reviewed, fromfile="LIVE_VPS", tofile="GITHUB_MAIN", n=1):
                 if line.startswith(("---", "+++", "@@")):
                     print(line[:500]); continue
-                if line[:1] in "+-" and re.search(r"(import |export |function |const [A-Za-z_$][\\w$]*\\s*=|if\\s*\\(req\\.method|if\\s*\\(p===|if\\s*\\(p\\s*===|/api/)", line):
+                if line[:1] in "+-" and any(token in line for token in ("import ", "export ", "function ", "if(req.method", "if(p===", "/api/")):
                     print(line[:700]); changed += 1
                     if changed >= 180:
                         print("DIFF_OUTPUT_TRUNCATED_AFTER_180_RELEVANT_LINES")
