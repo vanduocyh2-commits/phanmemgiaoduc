@@ -119,3 +119,16 @@ test('teacher monthly roster uses teacher attendance history and applies October
   assert.match(helper, /teacherRosterActiveInMonth\(history,candidate,month\)/);
   assert.doesNotMatch(helper, /managedRosterRows\(month\)/);
 });
+
+test('admin and teacher monthly rosters use the same October 2026 fallback for legacy profiles without admission dates', () => {
+  const start = html.indexOf('function teacherRosterActiveInMonth(history,student,month)');
+  const end = html.indexOf('function teacherRosterRowsForMonth(c)', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = html.slice(start, end);
+  assert.match(helper, /calendarMonthIndex\(month\)/);
+  assert.match(helper, /calendarMonthIndex\('Tháng 10\/2026'\)/);
+  assert.match(helper, /enrolledAt:enrolled\|\|'2026-10-01'/);
+  assert.match(html, /function managedRosterRows\(month=managedRosterMonth\)[\s\S]*?TS\.teacherRosterActiveInMonth\(history,row\.s,month\)/);
+  assert.match(html, /function teacherRosterRowsForMonth\(c\)[\s\S]*?teacherRosterActiveInMonth\(history,candidate,month\)/);
+  assert.match(helper, /if\(!enrolled&&monthIndex!==null&&monthIndex<octoberStart\)return false/);
+});
