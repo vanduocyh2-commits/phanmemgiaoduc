@@ -45,7 +45,7 @@ test('daily attendance roster excludes a withdrawn pupil after the effective lea
   assert.match(html, /function teacherAttendanceRosterRowsForDate\(c,date\)/);
   assert.match(html, /teacherRosterActiveOnDate\(history,student,day\)/);
   assert.match(html, /teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
-  assert.match(html, /teacherAttendanceRosterRowsForDate\(c,attendanceDate\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\(c,\s*attendanceDate\)/);
   assert.match(html, /teacherRosterActiveOnDate,teacherAttendanceRosterRowsForDate/);
 });
 
