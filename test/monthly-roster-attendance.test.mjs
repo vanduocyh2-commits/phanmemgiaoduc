@@ -62,3 +62,61 @@ test('teacher attendance renderer calls the roster helper through the TS module'
   assert.match(render, /TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
   assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
 });
+test('historical roster infers enrollment from saved attendance when enrollment date is absent', () => {
+  const financeStart = html.indexOf('function financeDay(');
+  const financeEnd = html.indexOf('function financeRows()', financeStart);
+  const rosterStart = html.indexOf('function teacherRosterAttendanceRecords(');
+  const rosterEnd = html.indexOf('function students(){', rosterStart);
+  assert.ok(financeStart >= 0 && financeEnd > financeStart && rosterStart >= 0 && rosterEnd > rosterStart);
+  const helpers = html.slice(financeStart, financeEnd) + html.slice(rosterStart, rosterEnd);
+  const result = vm.runInNewContext(helpers + `
+    const current = { sbd: 'A01', name: 'Current', attendanceRecords: [
+      { date: '2026-10-06', session: '1', status: 'Có mặt' },
+      { date: '2026-11-03', session: '1', status: 'Muộn' }
+    ] };
+    const archived = { classId: 'class-1', archivedAt: '2026-11-20', student: {
+      sbd: 'A02', name: 'Archived', attendanceRecords: [
+        { date: '2026-10-08', session: '1', status: 'Có mặt' }
+      ]
+    }};
+    const history = [archived];
+    JSON.stringify({
+      inferred: teacherRosterEnrollmentDate(current, []),
+      activeOctober: teacherRosterActiveInMonth([], current, 'Tháng 10/2026'),
+      activeNovember: teacherRosterActiveInMonth([], current, 'Tháng 11/2026'),
+      rows: (() => {
+        globalThis.state = { archivedStudents: history };
+        globalThis.selectedTeacherMonthLabel = () => 'Tháng 11/2026';
+        globalThis.CUR = 'Tháng 12/2026';
+        return teacherRosterRowsForMonth({ id: 'class-1', students: [current] }).map(row => ({
+          sbd: row.s.sbd,
+          dates: row.s.attendanceRecords.map(record => record.date)
+        }));
+      })()
+    })
+  `, { Date });
+  const parsed = JSON.parse(result);
+  assert.equal(parsed.inferred, '2026-10-06');
+  assert.equal(parsed.activeOctober, true);
+  assert.equal(parsed.activeNovember, true);
+  assert.deepEqual(parsed.rows, [
+    { sbd: 'A01', dates: ['2026-10-06', '2026-11-03'] },
+    { sbd: 'A02', dates: ['2026-10-08'] }
+  ]);
+});
+
+test('monthly roster merges archived attendance snapshots and keeps the latest saved session', () => {
+  const start = html.indexOf('function teacherRosterAttendanceRecords(');
+  const end = html.indexOf('function teacherRosterEnrollmentDate', start);
+  const source = html.slice(start, end);
+  const merge = vm.runInNewContext(source + '; teacherRosterAttendanceRecords;', { Date });
+  const records = merge(
+    { attendanceRecords: [{ date: '2026-11-04', session: '1', status: 'Có mặt', updatedAt: '2026-11-04T08:00:00Z' }] },
+    [{ student: { attendanceRecords: [
+      { date: '2026-11-04', session: '1', status: 'Vắng', updatedAt: '2026-11-04T09:00:00Z' },
+      { date: '2026-11-05', session: '2', status: 'Muộn' }
+    ] } }]
+  );
+  assert.equal(records.length, 2);
+  assert.equal(records.find(record => record.date === '2026-11-04').status, 'Vắng');
+});
