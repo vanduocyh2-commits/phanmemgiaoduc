@@ -1,7 +1,17 @@
-name: Deploy AI question extraction only
+name: Deploy reviewed portal source and AI modules
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-ai-question-extraction.yml'
+      - 'portal-server.mjs'
+      - 'class-reports.mjs'
+      - 'public/index.html'
+      - 'public/ai-question-extraction-ui.js'
+      - 'public/tuition-published-report-ui.js'
+      - 'ai-question-extraction.mjs'
 
 permissions:
   contents: read
@@ -15,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Deploy isolated AI question extraction files and verify VPS
+      - name: Deploy reviewed portal source, AI modules, and verify live assets
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -25,16 +35,19 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            HELPER=/opt/phanmemgiaoduc/ops/phanmemgiaoduc-ai-question-extraction-deploy.sh
-            test -x "$HELPER"
-            echo "=== Deploying AI question extraction at $SHA ==="
-            sudo -n /usr/bin/bash "$HELPER" "$SHA"
+            echo "=== Deploying reviewed portal source and AI modules at $SHA ==="
+            sudo -n /usr/local/sbin/phanmemgiaoduc-ai-modules-deploy "$SHA"
             echo "=== Verifying live AI question extraction files ==="
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
-            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/aiqe-live-index.html
-            grep -Fq "ai-question-extraction-ui.js" /tmp/aiqe-live-index.html
-            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-question-extraction-ui.js -o /tmp/aiqe-live-ui.js
-            node --check /tmp/aiqe-live-ui.js
+            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/portal-live-index.html
+            grep -Fq "ai-question-extraction-ui.js" /tmp/portal-live-index.html
+            grep -Fq "tuition-published-report-ui.js" /tmp/portal-live-index.html
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ai-question-extraction-ui.js -o /tmp/portal-live-ai-ui.js
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/tuition-published-report-ui.js -o /tmp/portal-live-tuition-ui.js
+            node --check /tmp/portal-live-ai-ui.js
+            node --check /tmp/portal-live-tuition-ui.js
+            test -s /tmp/portal-live-ai-ui.js
+            test -s /tmp/portal-live-tuition-ui.js
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
-            rm -f /tmp/aiqe-live-index.html /tmp/aiqe-live-ui.js
-            echo "AI_QUESTION_EXTRACTION_LIVE_CHECKS_SUCCESS"
+            rm -f /tmp/portal-live-index.html /tmp/portal-live-ai-ui.js /tmp/portal-live-tuition-ui.js
+            echo "PORTAL_SOURCE_AND_STATIC_ASSETS_LIVE_CHECKS_SUCCESS"
