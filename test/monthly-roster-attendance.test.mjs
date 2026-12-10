@@ -109,7 +109,7 @@ test('monthly roster merges archived attendance snapshots and keeps the latest s
   const start = html.indexOf('function teacherRosterAttendanceRecords(');
   const end = html.indexOf('function teacherRosterEnrollmentDate', start);
   const source = html.slice(start, end);
-  const merge = vm.runInNewContext(source + '; teacherRosterAttendanceRecords;', { Date });
+  const financeDay = value => { const raw = String(value || '').trim(); if (/^\\d{4}-\\d{2}-\\d{2}/.test(raw)) return raw.slice(0, 10); const match = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/); return match ? match[3] + '-' + String(match[2]).padStart(2, '0') + '-' + String(match[1]).padStart(2, '0') : ''; };\n  const merge = vm.runInNewContext(source + '; teacherRosterAttendanceRecords;', { Date, financeDay });
   const records = merge(
     { attendanceRecords: [{ date: '2026-11-04', session: '1', status: 'Có mặt', updatedAt: '2026-11-04T08:00:00Z' }] },
     [{ student: { attendanceRecords: [
