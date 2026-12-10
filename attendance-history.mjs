@@ -25,14 +25,31 @@ export function setAttendanceLock(d,actor,allowedClassIds,{classId,date,session,
  else{saved.unlockedAt=now;saved.unlockedBy=actor.username||'';}
  d._revision=(d._revision||0)+1;return {classId,date,session:sessionKey,locked,savedAt:saved.savedAt||'',lockedAt:saved.lockedAt||'',lockedBy:saved.lockedBy||'',unlockedAt:saved.unlockedAt||'',unlockedBy:saved.unlockedBy||'',lockHistory:saved.lockHistory};
 }
+function archivedAttendanceActiveOnDate(archive,student,date){
+ const enrolled=String(student?.enrolledAt||student?.admissionDate||student?.admittedAt||student?.joinedAt||'').slice(0,10);
+ if(/^\\d{4}-\\d{2}-\\d{2}$/.test(enrolled)&&enrolled>date)return false;
+ const events=[];
+ if(Array.isArray(archive.statusHistory)&&archive.statusHistory.length){
+  for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
+ }else{
+  const leave=String(archive.leaveEffectiveDate||archive.archivedAt||'').slice(0,10);
+  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(leave))events.push({status:'inactive',date:leave,at:archive.archivedAt||''});
+  const restored=String(archive.restoreEffectiveDate||archive.restoredAt||'').slice(0,10);
+  if(archive.restoredAt&&/^\\d{4}-\\d{2}-\\d{2}$/.test(restored))events.push({status:'active',date:restored,at:archive.restoredAt||''});
+ }
+ if(!events.length)return false;
+ events.sort((x,y)=>x.date.localeCompare(y.date)||String(x.at).localeCompare(String(y.at)));
+ let active=true;for(const event of events)if(event.date<=date)active=event.status==='active';
+ return active;
+}
 export function attendanceHistory(d,actor,allowedClassIds,{classId,className}={}){
  if(!actor||!['admin','teacher'].includes(actor.role))throw Error('Chỉ giáo viên hoặc quản trị được xem lịch sử điểm danh.');
  const classes=(d.classes||[]).filter(c=>allowedClassIds.includes(c.id)&&(classId?c.id===classId:typeof className==='string'&&c.name===className));
  if(classes.length!==1)throw Error('Chọn đúng lớp được phân công để xem lịch sử điểm danh.');
  const c=classes[0],days=new Map(),pupils=new Map();
- for(const saved of Object.values(d._attendanceSessions||{}))if(saved.classId===c.id&&validDate(saved.date)){const id=String(saved.date)+'|'+String(saved.session||'1');days.set(id,{classId:c.id,date:saved.date,session:String(saved.session||'1'),savedAt:saved.savedAt||'',savedBy:saved.savedBy||'',locked:saved.locked===true,lockedAt:saved.lockedAt||'',lockedBy:saved.lockedBy||'',unlockedAt:saved.unlockedAt||'',unlockedBy:saved.unlockedBy||'',lockHistory:Array.isArray(saved.lockHistory)?saved.lockHistory.map(event=>({action:event.action,by:event.by||'',role:event.role||'',at:event.at||''})):[]});}
+ for(const saved of Object.values(d._attendanceSessions||{}))if(saved.classId===c.id&&validDate(saved.date)){const id=String(saved.date)+'|'+String(saved.session||'1');days.set(id,{classId:c.id,date:saved.date,session:String(saved.session||'1'),total:Number.isInteger(saved.total)?saved.total:undefined,savedAt:saved.savedAt||'',savedBy:saved.savedBy||'',locked:saved.locked===true,lockedAt:saved.lockedAt||'',lockedBy:saved.lockedBy||'',unlockedAt:saved.unlockedAt||'',unlockedBy:saved.unlockedBy||'',lockHistory:Array.isArray(saved.lockHistory)?saved.lockHistory.map(event=>({action:event.action,by:event.by||'',role:event.role||'',at:event.at||''})):[]});}
  for(const student of c.students)for(const row of student.attendanceRecords||[]){if(!validDate(row.date))continue;const id=attendanceKey(row);if(!pupils.has(id))pupils.set(id,new Map());const records=pupils.get(id),old=records.get(student.sbd);if(!old||String(row.updatedAt||'')>=String(old.updatedAt||''))records.set(student.sbd,row);if(!days.has(id))days.set(id,{classId:c.id,date:row.date,session:String(row.session||'1'),savedAt:row.updatedAt||''});}
- for(const archived of (d.archivedStudents||[]).filter(a=>a.classId===c.id&&!a.restoredAt))for(const row of archived.student?.attendanceRecords||[])if(validDate(row.date)){const id=attendanceKey(row),sbd=String(archived.student?.sbd||'');if(sbd){if(!pupils.has(id))pupils.set(id,new Map());const records=pupils.get(id),old=records.get(sbd);if(!old||String(row.updatedAt||'')>=String(old.updatedAt||''))records.set(sbd,row);}if(!days.has(id))days.set(id,{classId:c.id,date:row.date,session:String(row.session||'1'),savedAt:row.updatedAt||''});}
+ for(const archived of (d.archivedStudents||[]).filter(a=>a.classId===c.id&&!a.restoredAt))for(const row of archived.student?.attendanceRecords||[])if(validDate(row.date)){const id=attendanceKey(row),sbd=String(archived.student?.sbd||'');if(sbd&&archivedAttendanceActiveOnDate(archived,archived.student,row.date)){if(!pupils.has(id))pupils.set(id,new Map());const records=pupils.get(id),old=records.get(sbd);if(!old||String(row.updatedAt||'')>=String(old.updatedAt||''))records.set(sbd,row);}if(!days.has(id))days.set(id,{classId:c.id,date:row.date,session:String(row.session||'1'),savedAt:row.updatedAt||''});}
  const ordered=[...days.values()];
  for(const day of ordered){const id=String(day.date)+'|'+String(day.session||'1'),records=[...(pupils.get(id)?.values()||[])];Object.assign(day,{marked:records.length,total:Number.isInteger(day.total)?day.total:c.students.length,present:records.filter(r=>r.status==='Có mặt').length,absent:records.filter(r=>r.status==='Vắng'&&r.makeup!==true).length,excused:records.filter(r=>r.status==='Vắng'&&r.makeup!==true&&attendanceReason(r)==='excused').length,unexcused:records.filter(r=>r.status==='Vắng'&&r.makeup!==true&&attendanceReason(r)==='unexcused').length,unclassified:records.filter(r=>r.status==='Vắng'&&r.makeup!==true&&attendanceReason(r)==='unclassified').length,late:records.filter(r=>r.status==='Muộn').length,makeup:records.filter(r=>r.status==='Vắng'&&r.makeup===true).length});const times=records.map(r=>r.updatedAt||'').filter(Boolean).sort();if(times.at(-1)>String(day.savedAt||''))day.savedAt=times.at(-1);}
  ordered.sort((a,b)=>a.date.localeCompare(b.date)||Number(a.session)-Number(b.session)||String(a.session).localeCompare(String(b.session)));const lessonCountsByMonth=new Map();for(const row of ordered){const month=String(row.date).slice(0,7),next=(lessonCountsByMonth.get(month)||0)+1;lessonCountsByMonth.set(month,next);row.lessonNo=next;}
