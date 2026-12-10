@@ -2,11 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyState,saveClassAttendance} from '../portal-server.mjs';
 
-const teacher={role:'teacher',username:'teacher1'};
+const teacher={role:'teacher',username:'teacher1',account:{id:'t1'}};
 function state(enrolledAt){
  const d=emptyState('teacher-test-123456');
- d.accounts=[{username:'teacher1',role:'teacher'}];
- d.classes=[{id:'c1',name:'9A4',teacher:'teacher1',students:[
+ d.accounts=[{id:'t1',username:'teacher1',role:'teacher'}];
+ d.classes=[{id:'c1',name:'9A4',teacher:'teacher1',teacherId:'t1',students:[
   {sbd:'K9A442',name:'Bùi Hoàng Long',enrolledAt,fees:{},attendanceRecords:[]}
  ]}];
  return d;
