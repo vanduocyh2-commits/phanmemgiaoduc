@@ -123,20 +123,20 @@ jobs:
                   if [ "$REL" = "portal-server.mjs" ]; then
                     echo "=== FOCUSED LIVE VS REVIEWED SERVER DIFF (ROUTES/IMPORTS/EXPORTS ONLY) ==="
                     python3 - "$APP/$REL" "/tmp/ai-deploy-check-$(basename "$REL")" <<'PY'
-          import difflib, re, sys
-          live = open(sys.argv[1], encoding="utf-8").read().splitlines()
-          reviewed = open(sys.argv[2], encoding="utf-8").read().splitlines()
-          print(f"live_lines={len(live)} reviewed_lines={len(reviewed)}")
-          changed = 0
-          for line in difflib.unified_diff(live, reviewed, fromfile="LIVE_VPS", tofile="GITHUB_MAIN", n=1):
-              if line.startswith(("---", "+++", "@@")):
-                  print(line[:500]); continue
-              if line[:1] in "+-" and re.search(r"(import |export |function |const [A-Za-z_$][\\w$]*\\s*=|if\\s*\\(req\\.method|if\\s*\\(p===|if\\s*\\(p\\s*===|/api/)", line):
-                  print(line[:700]); changed += 1
-                  if changed >= 180:
-                      print("DIFF_OUTPUT_TRUNCATED_AFTER_180_RELEVANT_LINES")
-                      break
-          PY
+            import difflib, re, sys
+            live = open(sys.argv[1], encoding="utf-8").read().splitlines()
+            reviewed = open(sys.argv[2], encoding="utf-8").read().splitlines()
+            print(f"live_lines={len(live)} reviewed_lines={len(reviewed)}")
+            changed = 0
+            for line in difflib.unified_diff(live, reviewed, fromfile="LIVE_VPS", tofile="GITHUB_MAIN", n=1):
+                if line.startswith(("---", "+++", "@@")):
+                    print(line[:500]); continue
+                if line[:1] in "+-" and re.search(r"(import |export |function |const [A-Za-z_$][\\w$]*\\s*=|if\\s*\\(req\\.method|if\\s*\\(p===|if\\s*\\(p\\s*===|/api/)", line):
+                    print(line[:700]); changed += 1
+                    if changed >= 180:
+                        print("DIFF_OUTPUT_TRUNCATED_AFTER_180_RELEVANT_LINES")
+                        break
+            PY
                     echo "=== END FOCUSED SERVER DIFF ==="
                   fi
                 fi
