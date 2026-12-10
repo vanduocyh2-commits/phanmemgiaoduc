@@ -33,6 +33,7 @@ test('monthly attendance summary aggregates every session and keeps the latest d
 
 test('historical attendance is read-only and uses the same monthly roster for totals and saves', () => {
   assert.match(html, /teacherAttendanceMonthSummary\(s,\s*gradeStatsMonthValue\(\)\)/);
+  assert.match(html, /function teacherAttendanceRosterForSelectedPeriod\(c\)[\s\S]*?selectedMonth !== currentMonth[\s\S]*?TS\.teacherRosterRowsForMonth\(c\)[\s\S]*?TS\.teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
   assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
   assert.match(html, /Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
@@ -44,7 +45,7 @@ test('daily attendance roster excludes a withdrawn pupil after the effective lea
   assert.match(html, /function teacherAttendanceRosterRowsForDate\(c,date\)/);
   assert.match(html, /teacherRosterActiveOnDate\(history,student,day\)/);
   assert.match(html, /teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
-  assert.match(html, /teacherAttendanceRosterRowsForDate\(c,attendanceDate\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\(c,\s*attendanceDate\)/);
   assert.match(html, /teacherRosterActiveOnDate,teacherAttendanceRosterRowsForDate/);
 });
 
@@ -54,7 +55,7 @@ test('attendance table resolves the class selected in the roster before any stal
   assert.ok(renderStart >= 0 && renderEnd > renderStart, 'teacher render function must exist');
   const render = html.slice(renderStart, renderEnd);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\)/);
-  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherAttendanceRosterRowsForDate\(c,\s*attendanceDate\)\.map\(row=>row\.s\)\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
 });
 
 test('teacher class selector declaration is not swallowed by a malformed escaped newline', () => {
@@ -83,11 +84,11 @@ test('teacher attendance renderer calls the roster helper through the TS module'
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
   const render = html.slice(renderStart, renderEnd);
-  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherAttendanceRosterRowsForDate\(c,\s*attendanceDate\)\.map\(row=>row\.s\)\)/);
-  assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
+  assert.doesNotMatch(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherAttendanceRosterRowsForDate/);
 });
 
-test('teacher roster panel explicitly renders attendance rows from the selected date roster after rebuilding the panel', () => {
+test('teacher roster panel explicitly renders attendance rows from the selected period roster after rebuilding the panel', () => {
   assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)/);
   const helperStart = html.indexOf('function renderTeacherAttendanceRows(c, roster)');
   const helperEnd = html.indexOf('function renderTeacher()', helperStart);
@@ -98,5 +99,5 @@ test('teacher roster panel explicitly renders attendance rows from the selected 
   const studentsStart = html.indexOf('function students(){const chosen=qsel');
   const studentsEnd = html.indexOf('function newClass()', studentsStart);
   const students = html.slice(studentsStart, studentsEnd);
-  assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,TS\.teacherAttendanceRosterRowsForDate\(c,attendanceDate\)\.map\(row=>row\.s\)\)/);
+  assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
 });
