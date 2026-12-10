@@ -3501,7 +3501,9 @@ function copyBankGeminiRepairPromptAndOpen(){
  }
  function teacherRosterActiveOnDate(history,student,date){
   const day=financeDay(date);if(!day)return false;
-  const enrolled=teacherRosterEnrollmentDate(student,history);if(enrolled&&enrolled>day)return false;
+  // If this pupil already has an attendance record for the selected date, preserve that historical roster membership even if an administrator later corrected the admission date.
+  const recordedOnDate=(student?.attendanceRecords||[]).some(record=>financeDay(record?.date)===day);
+  const enrolled=teacherRosterEnrollmentDate(student,history);if(enrolled&&enrolled>day&&!recordedOnDate)return false;
   const events=[];
   for(const a of history||[]){
    if(Array.isArray(a.statusHistory)&&a.statusHistory.length){
