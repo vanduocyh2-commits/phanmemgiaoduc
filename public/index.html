@@ -2645,7 +2645,7 @@ function editGrade(id) {
                 if(missing.length)throw Error('Bản sao lưu thiếu dữ liệu bắt buộc: '+missing.join(', '));
                 if(!Array.isArray(backup.files))throw Error('Bản sao lưu thiếu danh sách tệp đính kèm.');
                 const classes=backup.state.classes.length,students=backup.state.classes.reduce((n,c)=>n+(c.students||[]).length,0),files=backup.files.length;
-                if(!confirm('KHÔI PHỤC TOÀN BỘ TRUNG TÂM?\\n\\nBản sao lưu: '+(backup.createdAt||'Không rõ thời điểm')+'\\n'+classes+' lớp · '+students+' học sinh · '+files+' tệp đính kèm.\\n\\nThao tác sẽ thay thế dữ liệu hiện tại, bao gồm học phí, trạng thái thanh toán, điểm danh, tài khoản, đề thi và lịch sử. Hãy chắc chắn bạn đã chọn đúng tệp. Tiếp tục?'))return;
+                if(!confirm('KHÔI PHỤC TOÀN BỘ TRUNG TÂM?\n\nBản sao lưu: '+(backup.createdAt||'Không rõ thời điểm')+'\n'+classes+' lớp · '+students+' học sinh · '+files+' tệp đính kèm.\n\nThao tác sẽ thay thế dữ liệu hiện tại, bao gồm học phí, trạng thái thanh toán, điểm danh, tài khoản, đề thi và lịch sử. Hãy chắc chắn bạn đã chọn đúng tệp. Tiếp tục?'))return;
                 toast('Đang khôi phục cơ sở dữ liệu và tệp đính kèm. Vui lòng không đóng trang…');
                 const response=await fetch('/api/admin/restore',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:raw});
                 const result=await response.json();if(!response.ok)throw Error(result.error||'Máy chủ từ chối khôi phục.');
