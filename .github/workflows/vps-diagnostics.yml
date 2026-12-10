@@ -2,14 +2,10 @@ name: Read-only VPS deployment diagnostics
 
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ["Deploy reviewed portal source and AI question extraction"]
+    types: [completed]
     branches: [main]
-    paths:
-      - .github/workflows/vps-diagnostics.yml
-      - portal-server.mjs
-      - public/ai-question-extraction-ui.js
-      - public/tuition-published-report-ui.js
-      - ops/portal-startup-smoke.mjs
 
 permissions:
   contents: read
@@ -111,7 +107,7 @@ jobs:
             echo "centerapp_portal_syntax_exit=$?"
 
             echo "=== LIVE SOURCE VS REVIEWED COMMIT (READ ONLY) ==="
-            SHA="${{ github.sha }}"
+            SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
             RAW="https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA"
             for REL in "portal-server.mjs" "public/index.html"; do
               if curl -fsSL --retry 2 --connect-timeout 10 --max-time 60 "$RAW/$REL" -o "/tmp/ai-deploy-check-$(basename "$REL")"; then
@@ -169,28 +165,21 @@ jobs:
               echo "LIVE_SERVER_TF_SCORING_SUPPORTED=no"
             fi
 
-            echo "=== AI QUESTION EXTRACTION FILE CHECKS (READ ONLY) ==="
-            for FILE in "$APP/ai-question-extraction.mjs" "$APP/public/ai-question-extraction-ui.js"; do
-              if [ -f "$FILE" ]; then
-                stat -c 'PRESENT %A %U:%G size=%s %n' "$FILE" 2>&1
-              else
-                echo "MISSING $FILE"
-              fi
-            done
-            if [ -f "$APP/ai-question-extraction.mjs" ]; then
-              node --check "$APP/ai-question-extraction.mjs" 2>&1
-              echo "ai_module_syntax_exit=$?"
+            echo "=== AI QUESTION EXTRACTION DEPLOYMENT CHECKS (READ ONLY) ==="
+            if [ -f "$APP/ai-math-lessons.mjs" ]; then
+              stat -c 'PRESENT %A %U:%G size=%s %n' "$APP/ai-math-lessons.mjs" 2>&1
+              node --check "$APP/ai-math-lessons.mjs" 2>&1
+              echo "ai_backend_module_syntax_exit=$?"
             else
-              echo "ai_module_syntax_exit=missing"
-            fi
-            if [ -f "$APP/public/ai-question-extraction-ui.js" ]; then
-              node --check "$APP/public/ai-question-extraction-ui.js" 2>&1
-              echo "ai_ui_syntax_exit=$?"
-            else
-              echo "ai_ui_syntax_exit=missing"
+              echo "MISSING $APP/ai-math-lessons.mjs"
             fi
             grep -nF 'ai-question-extraction-ui.js' "$APP/public/index.html" 2>&1 || true
+            grep -nF 'embeddedAIQuestionExtractionUI' "$APP/portal-server.mjs" 2>&1 | head -2 || true
             curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w "ai_ui_http=%{http_code}\\n" http://127.0.0.1:3000/ai-question-extraction-ui.js 2>&1
+            STATE_CODE="$(curl -sS --connect-timeout 2 --max-time 10 -o /tmp/portal-state-no-session.json -w '%{http_code}' http://127.0.0.1:3000/api/state || true)"
+            echo "api_state_without_session_http=$STATE_CODE"
+            if [ "$STATE_CODE" = "000" ] || [ -z "$STATE_CODE" ]; then echo "API_STATE_CONNECTION_FAILED"; else echo "API_STATE_ROUTE_REACHABLE"; fi
+            rm -f /tmp/portal-state-no-session.json
             echo "=== PUBLISHED TUITION REPORT UI FILE CHECKS (READ ONLY) ==="
             if [ -f "$APP/public/tuition-published-report-ui.js" ]; then
               stat -c 'PRESENT %A %U:%G size=%s %n' "$APP/public/tuition-published-report-ui.js" 2>&1
