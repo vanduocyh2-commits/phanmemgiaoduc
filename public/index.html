@@ -6443,7 +6443,7 @@ window.app.logoutCurrentAccount=logoutCurrentAccount;
           if(activeAccount){const current=(state.accounts||[]).find(a=>a.username===activeAccount.username);if(!current||(state.sessionRole==='teacher'&&current.role!=='teacher')||(state.sessionRole==='admin'&&!['admin','superadmin'].includes(current.role))){logoutCurrentAccount();return changed;}activeAccount=current;if(state.sessionRole&&$('header-username-text'))$('header-username-text').textContent=portalAccountLabel(current.name||current.username,state.sessionRole);}return changed;
         }
         let teacherScopeClassId='';
-        function managedTeacherClasses(){if(state.sessionRole!=='teacher')return state.classes;return state.classes.filter(c=>c.teacherId===activeAccount?.id);}
+        function managedTeacherClasses(){return state.classes;}
         function teacherClasses(){const classes=managedTeacherClasses();return state.sessionRole==='teacher'&&teacherScopeClassId?classes.filter(c=>c.id===teacherScopeClassId):classes;}
         function canManageClass(id){return state.sessionRole==='admin'||(state.sessionRole==='teacher'&&managedTeacherClasses().some(c=>c.id===id));}
         function assignmentTargetClasses(){const classes=state.assignmentClasses?.length?state.assignmentClasses:state.classes;if(state.sessionRole!=='teacher')return classes;const managedIds=new Set(managedTeacherClasses().map(c=>c.id));return classes.filter(c=>managedIds.has(c.id));}
