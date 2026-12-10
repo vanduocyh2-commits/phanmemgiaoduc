@@ -37,6 +37,7 @@ jobs:
       - run: npm ci --omit=dev
       - run: node --check server.mjs
       - run: node --check portal-server.mjs
+      - run: node --check backup-integrity.mjs
       - run: node --check class-reports.mjs
       - run: node --check public/tuition-published-report-ui.js
       - run: node --check tuition.mjs
