@@ -159,7 +159,7 @@ test('lesson numbering is independent for each class within the same month',()=>
 
 test('administrator can correct enrollment date and recalculate monthly tuition while preserving payments and attendance history',()=>{
  const d=fixture(),c=d.classes[0],s=c.students[0];c.tuitionRate=40000;c.tuitionPhoto=10000;s.enrolledAt='2026-11-02';
- save(d,'2026-11-01','1','Có mặt');save(d,'2026-11-06','1','Có mặt');
+ save(d,'2026-11-02','1','Có mặt');save(d,'2026-11-06','1','Có mặt');
  setTuition(s,'Tháng 11/2026',{rate:40000,photo:10000,carry:false});
  s.fees['Tháng 11/2026'].paidAmount=20000;s.fees['Tháng 11/2026'].paymentDate='2026-11-10';s.fees['Tháng 11/2026'].paymentNote='Đã thu một phần';s.fees['Tháng 11/2026'].status='Chưa đóng';
  const beforeAttendance=structuredClone(s.attendanceRecords),revision=d._revision;
