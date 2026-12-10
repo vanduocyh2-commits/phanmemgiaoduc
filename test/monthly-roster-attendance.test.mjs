@@ -88,7 +88,7 @@ test('teacher attendance renderer calls the roster helper through the TS module'
   assert.doesNotMatch(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherAttendanceRosterRowsForDate/);
 });
 
-test('teacher roster panel explicitly renders attendance rows from the selected date roster after rebuilding the panel', () => {
+test('teacher roster panel explicitly renders attendance rows from the selected period roster after rebuilding the panel', () => {
   assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)/);
   const helperStart = html.indexOf('function renderTeacherAttendanceRows(c, roster)');
   const helperEnd = html.indexOf('function renderTeacher()', helperStart);
