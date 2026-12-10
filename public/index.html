@@ -1937,7 +1937,7 @@ const attSel = (c,s) => attendanceSelector(c,s);
             const name = sbd => c?.students.find(s => s.sbd === sbd)?.name || sbd;
             const gs = c ? state.gradeBook.filter(g => g.classId === c.id) : [];
             if($('tch-tbody')){
-                const attendanceRoster=teacherRosterRowsForMonth(c).map(row=>row.s);
+                const attendanceRoster=TS.teacherRosterRowsForMonth(c).map(row=>row.s);
                 $('tch-tbody').innerHTML = c ? attendanceRoster.map(s => {const historical=gradeStatsMonth!==localDateKey().slice(0,7),monthly=historical?teacherAttendanceMonthSummary(s,gradeStatsMonth):null;return `<tr class="border-b"><td class="p-3 font-mono font-bold">${esc(s.sbd)}</td><td class="p-3 font-bold">${esc(s.name)}</td><td class="p-3">${historical?esc(monthly.label):attSel(c,s)}</td><td class="p-3">${historical?'—':`<input type="checkbox" aria-label="Học bù ${esc(s.name)}" data-makeup-sbd="${esc(s.sbd)}" ${makeupValue(c,s)?'checked':''} ${attendanceSaving||attendanceLocked(c)?'disabled':''} onchange="window.app.setMakeup('${c.id}','${esc(s.sbd)}',this.checked)">`}</td><td class="p-3">${historical?'—':absenceSelector(c,s)}</td></tr>`;}).join('') || empty(4) : empty(4);
                 updateAttendanceSummary(c);
             }
