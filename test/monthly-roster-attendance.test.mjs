@@ -102,14 +102,16 @@ test('teacher roster panel explicitly renders attendance rows from the selected 
   assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
 });
 
-test('teacher monthly roster reuses the same admin month-filtered roster source', () => {
+test('teacher monthly roster starts from the admin month roster and adds only the teacher legacy fallback', () => {
   const start = html.indexOf('function teacherRosterRowsForMonth(c)');
   const end = html.indexOf('function teacherRosterActiveOnDate', start);
   assert.ok(start >= 0 && end > start, 'teacher monthly roster helper must exist');
   const helper = html.slice(start, end);
-  assert.match(helper, /managedRosterRows\(selectedTeacherMonthLabel\(\)\)/);
+  assert.match(helper, /managedRosterRows\(month\)/);
   assert.match(helper, /row\.c\?\.id===c\.id/);
   assert.match(helper, /map\(\(\{s,_historical\}\)=>\(\{s,historical:!!_historical\}\)\)/);
+  assert.match(helper, /if\(monthKey<'2026-10'\)return rows/);
+  assert.match(helper, /enrolledAt:'2026-10-01'/);
 });
 
 test('teacher-only legacy roster assumes October 2026 when admission date is missing without changing admin roster logic', () => {
