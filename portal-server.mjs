@@ -303,7 +303,7 @@ export function sendSessionNotices(d,m,{classId,date,session,lesson='',homework=
  if(!['teacher','admin'].includes(m.role)||!classesFor(d,m).some(c=>c.id===classId))throw Error('Không có quyền gửi thông báo lớp này.');if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date))||String(session||'1')!=='1'||!Array.isArray(recipients)||!recipients.length||recipients.length>5000)throw Error('Chọn buổi học và phụ huynh nhận thông báo.');if(typeof lesson!=='string'||typeof homework!=='string'||lesson.length>3000||homework.length>3000)throw Error('Nội dung tối đa 3000 ký tự/mục.');const c=d.classes.find(c=>c.id===classId),seen=new Set(),rows=[];for(const r of recipients){const student=c.students.find(s=>s.sbd===r.sbd),attendance=student?.attendanceRecords?.filter(a=>a.date===date).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];if(seen.has(r.sbd)||!student||!attendance||typeof(r.comment||'')!=='string'||(r.comment||'').length>2000)throw Error('Cần lưu điểm danh cho từng học sinh nhận thông báo trước.');seen.add(r.sbd);rows.push({student,attendance,comment:(r.comment||'').trim()});}const now=new Date().toISOString();for(const {student,attendance,comment}of rows){const id='session_notice_'+Buffer.from(JSON.stringify([classId,date,student.sbd])).toString('base64url'),notification={id,target:'PARENTS',classId,sbd:student.sbd,owner:m.username,kind:'session',sessionDate:date,session:'1',updatedAt:now,date:new Date().toLocaleString('vi-VN'),title:'Thông báo buổi học '+date,content:['Học sinh: '+student.name+' · Lớp '+c.name,'Điểm danh: '+attendance.status+(attendance.makeup?' · Học bù':''),lesson.trim()?'Nội dung buổi học: '+lesson.trim():'',homework.trim()?'Bài tập / dặn dò: '+homework.trim():'',comment?'Nhận xét riêng: '+comment:''].filter(Boolean).join('\n')};const index=d.notifications.findIndex(n=>n.id===id);if(index<0)d.notifications.push(notification);else d.notifications[index]=notification;}d._revision++;return d;
 }
 function archivedAttendanceStudentForDate(d,c,sbd,date){
- const candidates=(d.archivedStudents||[]).filter(row=>row.classId===c.id&&String(row.student?.sbd||'')===String(sbd)&&!row.restoredAt).sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')));
+ const candidates=(d.archivedStudents||[]).filter(row=>row.classId===c.id&&String(row.student?.sbd||'')===String(sbd)).sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||'')));
  for(const archive of candidates){
   const student=archive.student;if(!student)continue;
   const enrolled=String(student.enrolledAt||student.admissionDate||student.admittedAt||student.joinedAt||'').slice(0,10);
@@ -311,6 +311,10 @@ function archivedAttendanceStudentForDate(d,c,sbd,date){
   const events=[];
   if(Array.isArray(archive.statusHistory)&&archive.statusHistory.length){
    for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\d{4}-\d{2}-\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
+   if(archive.restoredAt&&!archive.statusHistory.some(event=>event?.status==='active')){
+    const restored=String(archive.restoreEffectiveDate||archive.restoredAt||'').slice(0,10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(restored))events.push({status:'active',date:restored,at:archive.restoredAt||''});
+   }
   }else{
    const leave=String(archive.leaveEffectiveDate||archive.archivedAt||'').slice(0,10);
    if(/^\d{4}-\d{2}-\d{2}$/.test(leave))events.push({status:'inactive',date:leave,at:archive.archivedAt||''});
