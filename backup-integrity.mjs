@@ -31,7 +31,17 @@ export function collectBackupFileReferences(state){
   if(typeof value==='string'&&value){const date=new Date(value);return Number.isFinite(date.getTime())?date.toISOString():null;}
   return null;
  }
- function walk(value,path='
+ function walk(value,path='$',inheritedDate=null){
+  if(Array.isArray(value)){value.forEach((v,i)=>walk(v,path+'['+i+']',inheritedDate));return;}
+  if(!value||typeof value!=='object')return;
+  const ownDate=dateString(value.createdAt)||dateString(value.uploadedAt)||dateString(value.submittedAt)||dateString(value.startedAt)||dateString(value.endedAt)||inheritedDate;
+  const dated=ownDate?{...value,createdAt:dateString(value.createdAt)||ownDate}:value;
+  if(typeof value.fileId==='string')add(value.fileId,dated,path+'.fileId',value.kind);
+  else if(typeof value.id==='string'&&value.id.startsWith('essayfile_'))add(value.id,dated,path+'.id','essay');
+  if(typeof value.vaultId==='string'&&!value.fileId)add('vault_'+value.vaultId,dated,path+'.vaultId','local-vault');
+  for(const [key,child] of Object.entries(value))walk(child,path+'.'+key,ownDate);
+ }
+ walk(state);
  return [...found.values()].sort((a,b)=>a.id.localeCompare(b.id));
 }
 export function decodeBackupFile(file){
