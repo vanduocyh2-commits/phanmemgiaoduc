@@ -37,6 +37,7 @@ jobs:
       - run: npm ci --omit=dev
       - run: node --check server.mjs
       - run: node --check portal-server.mjs
+      - run: node --check backup-integrity.mjs
       - run: node --check class-reports.mjs
       - run: node --check public/tuition-published-report-ui.js
       - run: node --check tuition.mjs
@@ -104,6 +105,8 @@ jobs:
           Path('/tmp/phanmemgiaoduc-deploy-ssh.sh').write_text(script + '\n', encoding='utf-8')
           PY
           bash -n /tmp/phanmemgiaoduc-deploy-ssh.sh
+      - name: Test full backup integrity in isolation
+        run: node --test test/backup-integrity.test.mjs
       - run: npm test
       - name: Smoke-test hosted server startup and health endpoint
         run: node ops/portal-startup-smoke.mjs

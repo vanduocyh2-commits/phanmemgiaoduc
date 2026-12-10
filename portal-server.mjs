@@ -25,6 +25,7 @@ import {buildEnrollmentWord} from './enrollment-word.mjs';
 import {buildTaxWorkbook,taxRows} from './tax-export.mjs';
 import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth,rawSessionsInMonth,quoteTuition,tuitionIsOverdue} from './tuition.mjs';
 import {createEssayFileCleanupRunner} from './essay-file-cleanup.mjs';
+import {buildBackupManifest,validateFullBackup,decodeBackupFile,collectBackupFileReferences,sha256,FULL_BACKUP_FORMAT,FULL_BACKUP_VERSION} from './backup-integrity.mjs';
 import http from 'node:http';import {readFile,writeFile,mkdir,rename,unlink,readdir,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {createHmac,randomUUID,randomBytes,pbkdf2,pbkdf2Sync,timingSafeEqual} from 'node:crypto';import path from 'node:path';
 function updateArchivedStudentLeaveDateCompat(d,actor,{archiveId,leaveDate}={}){
  if(actor?.role!=='admin')throw Error('Chỉ quản trị được lưu trữ và khôi phục học sinh.');
@@ -899,32 +900,74 @@ const attempts=new Map();const root=path.join(path.dirname(fileURLToPath(import.
 if(req.method==='GET'&&p==='/teacher-scope.mjs'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(embeddedTeacherScope);}if(req.method==='GET'&&p==='/ai-math-lessons-copy-ui.mjs'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(embeddedAiMathLessonsUI);}if(req.method==='GET'&&p==='/teacher-geometry-studio.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(embeddedTeacherGeometryStudio);}if(req.method==='GET'&&(p==='/student-assigned-lessons-ui.mjs'||p==='/student-visual-math-editor.js')){const body=p==='/student-assigned-lessons-ui.mjs'?embeddedStudentLessonsUI:embeddedStudentVisualMathEditor;res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(body);}if(req.method==='GET'&&p==='/question-bank-catalog.json'){const bytes=await readFile(path.join(root,'question-bank-catalog.json'));res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(bytes)}if(req.method==='GET'&&p==='/gateway-bootstrap.js'){const bytes=await readFile(path.join(root,'gateway-bootstrap.js'));res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(bytes)}if(store.ready&&!store.ready()){if(p==='/api/health')return send(res,503,{ok:false,mode:'initializing',error:store.status?.()||'Đang kết nối dữ liệu.'});if(p.startsWith('/api/'))return send(res,503,{error:store.status?.()||'Đang kết nối dữ liệu, vui lòng thử lại sau.'});res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'5'});return res.end('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đang kết nối dữ liệu</title><body style="font:18px/1.7 system-ui;padding:40px;background:#eff6ff;color:#1e293b"><h1>Cổng thông tin giáo dục</h1><p>Máy chủ đã khởi động, đang kết nối dữ liệu trung tâm. Vui lòng tải lại trang sau ít phút.</p></body></html>');}if(req.method==='GET'&&p==='/favicon.ico'){res.writeHead(200,{'Content-Type':'image/svg+xml; charset=utf-8','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'});return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4338ca"/><path d="M10 23 32 14l22 9-22 9-22-9Zm8 7v12c8 7 20 7 28 0V30l-14 6-14-6Zm-5-2v13h4V30l-2-.8-2 .8Z" fill="#fff"/><path d="M51 25v12" stroke="#facc15" stroke-width="3" stroke-linecap="round"/></svg>')}if(req.method==='GET'&&['/assets/thay-bui-van-duoc.png'].includes(p)){const bytes=await readFile(path.join(root,p.slice(1)));res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(bytes);}if(req.method==='GET'&&p.startsWith('/pdfjs/')){const match=p.match(/^\/pdfjs\/(build|cmaps|standard_fonts|wasm)\/([a-zA-Z0-9_.-]+)$/);if(!match||match[2].includes('..'))return send(res,404,{error:'Không có thư viện PDF.'});const dir=match[1]==='build'?'legacy/build':match[1],file=path.join(path.dirname(fileURLToPath(import.meta.url)),'node_modules/pdfjs-dist',dir,match[2]);const type=match[2].endsWith('.mjs')?'application/javascript; charset=utf-8':match[2].endsWith('.wasm')?'application/wasm':match[2].endsWith('.ttf')?'font/ttf':match[2].endsWith('.pfb')?'application/octet-stream':'application/octet-stream';let bytes;try{bytes=await readFile(file)}catch{return send(res,404,{error:'Không có tài nguyên PDF.'});}res.writeHead(200,{'Content-Type':type,'Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'});return res.end(bytes);}if(req.method==='GET'&&['/connection-resilience.js','/attendance-history-ui.mjs','/admission-matching.mjs','/family-accounts-ui.mjs','/assignment-reminder-fields.mjs','/teacher-scope.mjs','/lesson-media.mjs','/center-workflows.mjs','/student-archive.mjs','/teacher-scan-ui.mjs','/live-sheet-scanner.mjs','/document-locator.mjs','/word-preview.mjs','/word-clipboard.mjs','/pdf-page-editor.mjs','/omr-engine.mjs','/omr-layout.json','/jsqr.js','/jsqr-license.txt','/question-bank-center.js','/question-bank-catalog-ui.js','/question-bank-catalog.json','/question-matrix-sync.js','/ai-question-extraction-ui.js','/tuition-published-report-ui.js','/admin-audit-ui.mjs','/admin-tuition-history-ui.mjs','/teacher-utilities-ui.mjs','/student-visual-math-editor.js','/ai-math-lessons-copy-ui.mjs','/student-assigned-lessons-ui.mjs','/word-docx-export.mjs','/weighted-gradebook.mjs'].includes(p)){const assetName=p==='/ai-math-lessons-copy-ui.mjs'?'ai-math-lessons-ui.mjs':p.slice(1),bytes=p==='/admin-tuition-history-ui.mjs'?Buffer.from(embeddedAdminTuitionHistoryUI,'utf8'):p==='/ai-question-extraction-ui.js'?Buffer.from(embeddedAIQuestionExtractionUI,'utf8'):await readFile(path.join(root,assetName));res.writeHead(200,{'Content-Type':p.endsWith('.json')?'application/json; charset=utf-8':p.endsWith('.txt')?'text/plain; charset=utf-8':'application/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(bytes);}if(req.method==='GET'&&p==='/enrollment-template.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(await readFile(path.join(root,'enrollment-template.html'),'utf8'));}if(req.method==='GET'&&['/tuition.mjs','/tuition-reminders.mjs','/teacher-tools.mjs'].includes(p)){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(await readFile(path.join(root,'..'+p),'utf8'));}if(req.method==='GET'&&p==='/vendor/pdf-lib.mjs'){const bytes=await readFile(path.join(root,'../node_modules/pdf-lib/dist/pdf-lib.esm.min.js'));res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'});return res.end(bytes);}if(req.method==='GET'&&p.startsWith('/vendor/')){const ids={'xlsx.js':1,'katex.js':2,'marked.js':3,'purify.js':4},index=ids[p.slice(8)];if(!index)return send(res,404,{error:'Không có thư viện.'});const bundle=await readFile(path.join(root,'vendor-bundle.html'),'utf8');const scripts=[...bundle.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'});return res.end(scripts[index][1]);}if(p==='/api/health'){const healthState=await store.read(),migrations=healthState?._tuitionRecoveryMigrations||{},savedRecovery=migrations.november2026ClosedCycleV4||migrations.november2026ClosedCycleV3||migrations.november2026ClosedCycleV2||null,attempt=migrations.november2026ClosedCycleAttempt||null,source=savedRecovery||attempt,classes=(source?.classes||[]).map(row=>({className:row.className,recalculatedStudents:row.recalculatedStudents||0,historicalRestoredStudents:row.historicalRestoredStudents||0,historicalSessions:row.historicalSessions||0,protectedPaidStudents:row.protectedPaidStudents||0,protectedTransferredStudents:row.protectedTransferredStudents||0,repairedTransferredStudents:row.repairedTransferredStudents||0,needsRate:row.needsRate||0,changedRecords:row.changedRecords||0})),tuitionRecovery={completed:!!savedRecovery,attempted:!!attempt,attemptedAt:attempt?.attemptedAt||null,restoredAt:savedRecovery?.restoredAt||null,needsRate:attempt?.needsRate||0,repairedRoles:attempt?.repairedRoles||0,changedRecords:attempt?.changedRecords||0,lastError:migrations.november2026ClosedCycleError?.message||novemberRecoveryHealthError||null,classes,recalculatedStudents:classes.reduce((n,row)=>n+row.recalculatedStudents,0),historicalRestoredStudents:classes.reduce((n,row)=>n+row.historicalRestoredStudents,0),historicalSessions:classes.reduce((n,row)=>n+row.historicalSessions,0),protectedPaidStudents:classes.reduce((n,row)=>n+row.protectedPaidStudents,0),protectedTransferredStudents:classes.reduce((n,row)=>n+row.protectedTransferredStudents,0),repairedTransferredStudents:classes.reduce((n,row)=>n+row.repairedTransferredStudents,0),billingAudit:['9A2','9A3','11A2'].map(className=>{const c=(healthState.classes||[]).find(row=>String(row.name||'').trim().toUpperCase()===className);if(!c)return {className,found:false};const rows=(c.students||[]).map(student=>{const fee=student.fees?.['Tháng 11/2026']||{},calc=fee.calculation||{};return {amount:Math.max(0,Number(fee.amount)||0),paid:Math.max(0,Number(fee.paidAmount??(fee.status==='Đã đóng'?(Number(fee.amount)||0)-(Number(fee.creditApplied)||0):0))||0),sessions:Math.max(0,Number(calc.sessions)||0),rawSessions:rawSessionsInMonth(student,'Tháng 11/2026'),rate:Math.max(0,Number(calc.rate)||0),hasCalculation:calc.version===2,waiver:calc.discountType==='waiver',transferred:!!fee.transferredTo,status:fee.status||'Chưa có hóa đơn'};});const count=fn=>rows.filter(fn).length, sum=key=>rows.reduce((n,row)=>n+row[key],0),statuses={};for(const row of rows)statuses[row.status]=(statuses[row.status]||0)+1;return {className,students:rows.length,novemberInvoiceAmount:sum('amount'),actualPaid:sum('paid'),studentsWithPositiveInvoice:count(row=>row.amount>0),zeroAmountWithSessions:count(row=>row.sessions>0&&row.amount===0&&!row.waiver),zeroRateWithSessions:count(row=>row.sessions>0&&row.rate===0),studentsWithCalculation:count(row=>row.hasCalculation),studentsWithTransferMarker:count(row=>row.transferred),storedSessions:sum('sessions'),statuses};})};return send(res,200,{ok:true,mode:'hosted',version:env.RENDER_GIT_COMMIT||'development',tuitionRecovery})}if(req.method!=='GET'&&req.headers.origin){const expected=env.PUBLIC_ORIGIN||((env.RENDER_EXTERNAL_URL)||'http://'+req.headers.host);if(req.headers.origin!==expected)return send(res,403,{error:'Nguồn yêu cầu không hợp lệ.'})}const d=ensurePortalStateShape(await store.read()),raw=session(req),m=raw&&member(d,raw);
 if(p==='/api/admin/backup'&&req.method==='GET'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được sao lưu toàn bộ trung tâm.'});
- if(typeof store.listFiles!=='function')return send(res,503,{error:'Kho tệp chưa hỗ trợ xuất bản sao lưu toàn diện.'});
- const rows=await store.listFiles();
- const files=rows.map(file=>({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner,createdAt:file.created_at||file.createdAt||null,data:Buffer.from(file.data||[]).toString('base64')}));
- const payload={format:'phanmemgiaoduc-full-backup',version:3,scope:'FULL_DATABASE_AND_FILES',createdAt:new Date().toISOString(),state:d,files};
+ if(typeof store.listFiles!=='function'||typeof store.getFile!=='function')return send(res,503,{error:'Kho dữ liệu chưa hỗ trợ kiểm kê và xác minh toàn bộ tệp.'});
+ const createdAt=new Date().toISOString(),rows=await store.listFiles(),fileMap=new Map();
+ for(const file of rows){
+  if(!file?.id)throw Error('Kho tệp trả về bản ghi không có mã định danh.');
+  const data=Buffer.from(file.data||[]);
+  if(!data.length)throw Error('Tệp trong kho bị rỗng hoặc không đọc được: '+(file.name||file.id));
+  fileMap.set(String(file.id),{id:String(file.id),name:String(file.name||'TaiLieu'),type:String(file.type||'application/octet-stream'),kind:String(file.kind||''),owner:String(file.owner||''),createdAt:file.created_at||file.createdAt||null,data:data.toString('base64')});
+ }
+ // A state reference may exist in a legacy store even if it was omitted from its metadata listing.
+ for(const ref of collectBackupFileReferences(d)){
+  if(fileMap.has(ref.id))continue;
+  const file=await store.getFile(ref.id);
+  if(!file?.data)continue;
+  const data=Buffer.from(file.data);
+  if(!data.length)throw Error('Tệp được tham chiếu bị rỗng: '+(ref.name||ref.id));
+  fileMap.set(ref.id,{id:String(file.id||ref.id),name:String(file.name||ref.name||'TaiLieu'),type:String(file.type||'application/octet-stream'),kind:String(file.kind||ref.kind||''),owner:String(file.owner||''),createdAt:file.created_at||file.createdAt||ref.createdAt||null,data:data.toString('base64')});
+ }
+ const files=[...fileMap.values()].sort((x,y)=>x.id.localeCompare(y.id));
+ const payload={format:FULL_BACKUP_FORMAT,version:FULL_BACKUP_VERSION,scope:'FULL_DATABASE_AND_FILES',createdAt,state:d,files};
+ payload.manifest=buildBackupManifest(payload.state,payload.files,createdAt);
  return send(res,200,payload);
+}
+if(p==='/api/admin/backup/validate'&&req.method==='POST'){
+ if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được kiểm tra bản sao lưu.'});
+ const backup=await jsonBody(req,256*1024*1024);
+ try{
+  // The browser adds files recovered from its local IndexedDB vault after the initial server inventory.
+  // Rebuild the manifest from the final candidate rather than trusting the earlier server-only manifest.
+  backup.manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt);
+  const manifest=validateFullBackup(backup);
+  return send(res,200,{ok:true,manifest});
+ }catch(error){
+  const message=String(error?.message||error);
+  return send(res,409,{ok:false,error:message});
+ }
 }
 if(p==='/api/admin/restore'&&req.method==='POST'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được khôi phục toàn bộ trung tâm.'});
- const backup=await jsonBody(req,256*1024*1024);
- if(!backup||backup.format!=='phanmemgiaoduc-full-backup'||backup.version!==3||backup.scope!=='FULL_DATABASE_AND_FILES'||!backup.state||typeof backup.state!=='object'||Array.isArray(backup.state))return send(res,400,{error:'Tệp không phải bản sao lưu toàn diện phiên bản 3.'});
- const required=['classes','accounts','timetable','notifications','gradeBook','learningExams','questionBank','assignments','learningSubmissions','learningAttempts','lessonPlans','learningReports','centerLessons','lessonProgress','teacherExams','teacherSubmissions','enrollmentApplications','classTransferRequests'];
- const missing=required.filter(key=>!Array.isArray(backup.state[key]));
- if(missing.length)return send(res,400,{error:'Bản sao lưu thiếu nhóm dữ liệu bắt buộc: '+missing.join(', ')});
- if(!Array.isArray(backup.files))return send(res,400,{error:'Bản sao lưu thiếu danh sách tệp đính kèm.'});
- if(backup.files.length>10000)return send(res,400,{error:'Số lượng tệp trong bản sao lưu vượt giới hạn an toàn.'});
+ const backup=await jsonBody(req,512*1024*1024);
+ const manifest=validateFullBackup(backup);
+ if(typeof store.putFile!=='function'||typeof store.getFile!=='function')return send(res,503,{error:'Kho dữ liệu chưa hỗ trợ khôi phục tệp toàn diện.'});
+ const fileIds=new Set();
  for(const file of backup.files){
-  if(!file||typeof file.id!=='string'||!/^[-\w]{1,160}$/.test(file.id)||typeof file.name!=='string'||typeof file.type!=='string'||typeof file.kind!=='string'||typeof file.owner!=='string'||typeof file.data!=='string'||file.data.length>180*1024*1024) return send(res,400,{error:'Thông tin một tệp đính kèm trong bản sao lưu không hợp lệ.'});
+  const data=decodeBackupFile(file),existing=await store.getFile(file.id);
+  if(existing?.data&&sha256(Buffer.from(existing.data))!==sha256(data))throw Error('Mã tệp '+file.id+' đã tồn tại nhưng nội dung khác bản sao lưu. Dừng khôi phục để không ghi đè tệp hiện tại: '+file.name);
+  if(!existing)await store.putFile({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner||m.username||'admin',data});
+  const stored=await store.getFile(file.id);
+  if(!stored?.data||sha256(Buffer.from(stored.data))!==sha256(data))throw Error('Không xác minh được tệp sau khi ghi vào kho: '+file.name+'. Dữ liệu trung tâm chưa được thay thế.');
+  fileIds.add(file.id);
  }
- // Restore file objects first. Existing file IDs are immutable; this step only adds missing files.
- for(const file of backup.files)await store.putFile({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner,data:Buffer.from(file.data,'base64')});
+ const next=structuredClone(backup.state);
+ const origin=String(env.PUBLIC_ORIGIN||((req.headers['x-forwarded-proto']||'https')+'://'+req.headers.host)).replace(/\/$/,'');
+ const rewrite=(value)=>{
+  if(Array.isArray(value)){value.forEach(rewrite);return;}
+  if(!value||typeof value!=='object')return;
+  if(typeof value.fileId==='string'&&fileIds.has(value.fileId)){value.storage='hosted';value.apiBase=origin;}
+  else if(typeof value.id==='string'&&value.id.startsWith('essayfile_')&&fileIds.has(value.id)){value.storage='hosted';value.apiBase=origin;value.kind='essay';}
+  if(typeof value.vaultId==='string'&&!value.fileId&&fileIds.has('vault_'+value.vaultId)){value.fileId='vault_'+value.vaultId;value.storage='hosted';value.apiBase=origin;delete value.vaultId;}
+  for(const child of Object.values(value))rewrite(child);
+ };
+ rewrite(next);
  const restored=await store.mutate(current=>{
-  const next=structuredClone(backup.state);
   next._revision=Math.max(Number(current._revision)||0,Number(next._revision)||0)+1;
   return next;
  });
- return send(res,200,{ok:true,restoredAt:new Date().toISOString(),classes:restored.classes?.length||0,students:(restored.classes||[]).reduce((n,c)=>n+(c.students||[]).length,0),files:backup.files.length});
+ const verify=await store.read();
+ if(sha256(Buffer.from(JSON.stringify(verify)))!==sha256(Buffer.from(JSON.stringify(restored))))throw Error('Dữ liệu sau khôi phục không khớp trạng thái đã ghi.');
+ return send(res,200,{ok:true,restoredAt:new Date().toISOString(),classes:restored.classes?.length||0,students:(restored.classes||[]).reduce((n,c)=>n+(c.students||[]).length,0),files:backup.files.length,fileBytes:manifest.files.totalBytes,expiredEssayFiles:manifest.references.expiredByRetention.length});
 }
 if(p==='/api/enrollments/export'&&req.method==='POST'){if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được tải danh sách đăng ký.'});const file=buildEnrollmentExport(d,m,await jsonBody(req));res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Cache-Control':'private, no-store','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.filename)});return res.end(file.bytes);}if(p==='/api/tuition/student-history'&&req.method==='GET'){if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được xem toàn bộ học phí học sinh.'});return send(res,200,studentTuitionHistory(d,m,{classId:url.searchParams.get('classId')||'',sbd:url.searchParams.get('sbd')||''}));}if(p==='/api/tuition/audit-november-december'&&req.method==='GET'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được đối chiếu học phí.'});
@@ -1276,19 +1319,25 @@ async function localDelete(id){const m=await localMeta(id);if(m){await unlink(pa
 async function localExpiredEssayIds(cutoff){let names=[];try{names=await readdir(localFilesDir)}catch(e){if(e.code==='ENOENT')return [];throw e;}const expired=[];for(const name of names){if(!name.endsWith('.json'))continue;const id=name.slice(0,-5);let meta;try{meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));}catch{continue;}if(meta.kind!=='essay')continue;let created=Date.parse(meta.createdAt||'');if(!Number.isFinite(created)){try{created=(await stat(path.join(localFilesDir,id+'.bin'))).mtimeMs;}catch{created=(await stat(path.join(localFilesDir,name))).mtimeMs;}}if(created<cutoff)expired.push(id);}return expired;}
 async function localListFiles(){
  let names=[];try{names=await readdir(localFilesDir)}catch(e){if(e.code!=='ENOENT')throw e;}
+ const jsonNames=names.filter(name=>name.endsWith('.json')),binNames=new Set(names.filter(name=>name.endsWith('.bin')).map(name=>name.slice(0,-4)));
  const local=[];
- for(const name of names){
-  if(!name.endsWith('.json'))continue;
-  const id=name.slice(0,-5);
-  try{
-   const meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));
-   const data=await readFile(path.join(localFilesDir,id+'.bin'));
-   local.push({...meta,data});
-  }catch(e){if(e.code!=='ENOENT')console.warn('Skipping unreadable local backup file '+id+': '+e.message);}
+ for(const name of jsonNames){
+  const id=name.slice(0,-5),meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));
+  if(!binNames.has(id))throw Error('Thiếu nội dung tệp VPS '+(meta.name||id)+' ('+id+'). Bản sao lưu bị dừng để không bỏ sót tệp.');
+  if(String(meta.id||'')!==id)throw Error('Metadata tệp VPS không khớp mã tệp '+id+'.');
+  const data=await readFile(path.join(localFilesDir,id+'.bin'));
+  if(!data.length)throw Error('Tệp VPS rỗng: '+(meta.name||id)+'.');
+  local.push({...meta,data});
  }
- const remote=actual?.listFiles?await actual.listFiles():[];
- const localIds=new Set(local.map(file=>file.id));
- return [...local,...remote.filter(file=>!localIds.has(file.id))];
+ for(const id of binNames)if(!jsonNames.some(name=>name===id+'.json'))throw Error('Tệp VPS '+id+' không có metadata; không thể xác minh bản sao lưu.');
+ if(!actual?.listFiles)throw Error('Kho dữ liệu chính chưa hỗ trợ liệt kê toàn bộ tệp.');
+ const remote=await actual.listFiles(),localById=new Map(local.map(file=>[String(file.id),file]));
+ for(const file of remote){
+  if(!file?.id||!file.data||!Buffer.from(file.data).length)throw Error('Kho dữ liệu trả về tệp thiếu nội dung hoặc mã định danh.');
+  const previous=localById.get(String(file.id));
+  if(previous&&sha256(Buffer.from(previous.data))!==sha256(Buffer.from(file.data)))throw Error('Hai kho có cùng mã tệp nhưng nội dung khác nhau: '+(file.name||file.id)+'.');
+ }
+ return [...local,...remote.filter(file=>!localById.has(String(file.id)))];
 }
  const proxy={ready:()=>!!actual,status:()=>lastError,listFiles:localListFiles,read:()=>{if(!actual)throw Error(lastError||'Đang kết nối dữ liệu, vui lòng thử lại sau.');return actual.read()},mutate:fn=>actual.mutate(current=>{rememberStudentSbds(current);const next=fn(current);rememberStudentSbds(next);return next;}),putFile:f=>localPut(f), getFile:id=>localGet(id), getFileMetadata:id=>localInfo(id), deleteFile:id=>localDelete(id),listExpiredEssayFiles:async(cutoff)=>[...new Set([...(await localExpiredEssayIds(cutoff)),...(actual.listExpiredEssayFiles?await actual.listExpiredEssayFiles(new Date(cutoff).toISOString()):[])])]};
  const feeReminderRunner=createTuitionReminderRunner(proxy,{onError:e=>console.error('Tuition reminders: '+e.message)});
