@@ -32,7 +32,7 @@ test('monthly attendance summary aggregates every session and keeps the latest d
 });
 
 test('historical attendance is read-only and uses the same monthly roster for totals and saves', () => {
-  assert.match(html, /teacherAttendanceMonthSummary\(s,gradeStatsMonth\)/);
+  assert.match(html, /teacherAttendanceMonthSummary\(s,\s*gradeStatsMonth\)/);
   assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
   assert.match(html, /Tháng lịch sử chỉ xem, không thể lưu điểm danh/);
@@ -45,7 +45,7 @@ test('attendance table resolves the class selected in the roster before any stal
   assert.ok(renderStart >= 0 && renderEnd > renderStart, 'teacher render function must exist');
   const render = html.slice(renderStart, renderEnd);
   assert.match(render, /const gradeClassSelect=\$\('ts-class'\)\|\|\$\('tch-class'\)/);
-  assert.match(render, /const attendanceRoster=TS.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)\)/);
 });
 
 test('teacher class selector declaration is not swallowed by a malformed escaped newline', () => {
@@ -59,6 +59,20 @@ test('teacher attendance renderer calls the roster helper through the TS module'
   const renderStart = html.indexOf('function renderTeacher()');
   const renderEnd = html.indexOf('function addGrade()', renderStart);
   const render = html.slice(renderStart, renderEnd);
-  assert.match(render, /TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
+  assert.match(render, /renderTeacherAttendanceRows\(c,\s*TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)\)/);
   assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
+});
+
+test('teacher roster panel explicitly renders attendance rows from the same monthly roster after rebuilding the panel', () => {
+  assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)/);
+  const helperStart = html.indexOf('function renderTeacherAttendanceRows(c, roster)');
+  const helperEnd = html.indexOf('function renderTeacher()', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = html.slice(helperStart, helperEnd);
+  assert.match(helper, /tbody\.innerHTML/);
+  assert.match(helper, /attendanceSelector|attSel\(c, s\)/);
+  const studentsStart = html.indexOf('function students(){const chosen=qsel');
+  const studentsEnd = html.indexOf('function newClass()', studentsStart);
+  const students = html.slice(studentsStart, studentsEnd);
+  assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,rosterRows\.map\(row=>row\.s\)\)/);
 });
