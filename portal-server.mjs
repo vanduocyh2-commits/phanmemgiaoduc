@@ -924,7 +924,7 @@ if(p==='/api/admin/backup'&&req.method==='GET'){
 }
 if(p==='/api/admin/backup/validate'&&req.method==='POST'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được kiểm tra bản sao lưu.'});
- const backup=await jsonBody(req,512*1024*1024);
+ const backup=await jsonBody(req,256*1024*1024);
  try{
   const manifest=validateFullBackup(backup);
   return send(res,200,{ok:true,manifest});
