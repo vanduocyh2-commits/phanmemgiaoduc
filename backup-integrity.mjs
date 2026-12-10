@@ -53,7 +53,7 @@ export function buildBackupManifest(state,files,createdAt=new Date().toISOString
  for(const file of files){
   if(seen.has(file.id))throw Error('Bản sao lưu có mã tệp trùng lặp: '+file.id);
   seen.add(file.id);const bytes=decodeBackupFile(file);totalBytes+=bytes.length;
-  items.push({id:file.id,name:file.name,type:file.type,kind:file.kind,size:bytes.length,sha256:sha256(bytes)});
+  items.push({id:file.id,name:file.name,type:file.type,kind:file.kind,owner:file.owner,createdAt:file.createdAt||null,size:bytes.length,sha256:sha256(bytes)});
  }
  items.sort((a,b)=>a.id.localeCompare(b.id));
  const references=collectBackupFileReferences(state),missing=references.filter(ref=>!seen.has(ref.id));
