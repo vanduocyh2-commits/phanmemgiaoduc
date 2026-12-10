@@ -13,3 +13,27 @@ test('assigned teacher can archive only own-class pupil and cannot restore',()=>
 test('permanent deletion needs director and exact SBD, blocks restore, preserves shared attachments',async()=>{const {prepareArchiveDeletion,archiveDeletionFiles,finishArchiveDeletion}=await import('../student-archive.mjs');const d=fixture();d.learningSubmissions[0].details=[{attachments:[{fileId:'private-file'},{fileId:'shared-file'}]}];d.centerLessons=[{attachment:{fileId:'shared-file'}}];archiveCenterStudent(d,{role:'admin'},{classId:'c1',sbd:'S1'});const id=d.archivedStudents[0].id;assert.throws(()=>prepareArchiveDeletion(d,{role:'teacher'},{archiveId:id,confirmSbd:'S1'}),/quản trị/);assert.throws(()=>prepareArchiveDeletion(d,{role:'admin'},{archiveId:id,confirmSbd:'wrong'}),/SBD/);prepareArchiveDeletion(d,{role:'admin'},{archiveId:id,confirmSbd:'S1'});assert.throws(()=>restoreCenterStudent(d,{role:'admin'},{archiveId:id}),/đang xóa/);assert.deepEqual(archiveDeletionFiles(d,id),['private-file']);finishArchiveDeletion(d,{role:'admin'},{archiveId:id});assert.equal(d.archivedStudents.length,0);assert.equal(d._auth['student:c1:S1'],undefined);assert.throws(()=>restoreCenterStudent(d,{role:'admin'},{archiveId:id}),/không còn/);assert.equal(d.classes[0].students.length,1);assert.equal(d.centerLessons.length,1);});
 
 test('purge API rejects teachers and retries storage failure without reporting success',async()=>{let d=fixture(),fail=true;archiveCenterStudent(d,{role:'admin'},{classId:'c1',sbd:'S1'});const id=d.archivedStudents[0].id;d.archivedStudents[0].records.learningSubmissions[0].scanAttachment={fileId:'essay-one'};const files=new Map([['essay-one',{kind:'essay',data:Buffer.from('essay')}]]);const store={read:async()=>structuredClone(d),mutate:async fn=>{d=fn(structuredClone(d));return structuredClone(d)},getFile:async id=>files.get(id),deleteFile:async id=>{if(fail)throw Error('Storage unavailable');files.delete(id)}};const server=createPortalServer({env:{SESSION_SECRET:'x'.repeat(64)},store});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const post=(path,data,cookie)=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:base,...(cookie?{cookie}:{})},body:JSON.stringify(data)});try{const login=async(role,password)=>{const r=await post('/api/login',{role,username:role,password});return r.headers.get('set-cookie').split(';')[0]};const admin=await login('admin','admin-test-123456'),teacher=await login('teacher','teacher123'),body={archiveId:id,confirmSbd:'S1'};assert.equal((await post('/api/students/purge',body,teacher)).status,403);const failed=await post('/api/students/purge',body,admin);assert(failed.status>=400);assert.equal(d.archivedStudents.length,1);assert(d.archivedStudents[0].deletingAt);assert.equal(files.size,1);fail=false;assert.equal((await post('/api/students/purge',body,admin)).status,200);assert.equal(d.archivedStudents.length,0);assert.equal(files.size,0);}finally{await new Promise(r=>server.close(r))}});
+
+test('leave and restore keep explicit effective dates and append a status timeline',()=>{
+ const d=fixture();
+ archiveCenterStudent(d,{role:'admin',username:'admin'},{classId:'c1',sbd:'S1',leaveDate:'2026-11-12'});
+ const a=d.archivedStudents[0];
+ assert.equal(a.leaveEffectiveDate,'2026-11-12');
+ assert.deepEqual(a.statusHistory.map(x=>[x.status,x.effectiveDate]),[['inactive','2026-11-12']]);
+ restoreCenterStudent(d,{role:'admin',username:'admin'},{archiveId:a.id,restoreDate:'2026-12-03'});
+ assert.equal(a.restoreEffectiveDate,'2026-12-03');
+ assert.deepEqual(a.statusHistory.map(x=>[x.status,x.effectiveDate]),[['inactive','2026-11-12'],['active','2026-12-03']]);
+ assert.deepEqual(d.classes[0].students.find(s=>s.sbd==='S1').fees,{Oct:{amount:100,paidAmount:40,paymentNote:'Giữ ghi chú'}});
+});
+test('leave and restore reject invalid, future, or reversed dates without mutating records',()=>{
+ const d=fixture(),before=structuredClone(d);
+ assert.throws(()=>archiveCenterStudent(d,{role:'admin'},{classId:'c1',sbd:'S1',leaveDate:'2026-02-30'}),/không tồn tại/);
+ assert.throws(()=>archiveCenterStudent(d,{role:'admin'},{classId:'c1',sbd:'S1',leaveDate:'2999-01-01'}),/tương lai/);
+ assert.deepEqual(d,before);
+ archiveCenterStudent(d,{role:'admin'},{classId:'c1',sbd:'S1',leaveDate:'2026-11-12'});
+ const a=d.archivedStudents[0];
+ assert.throws(()=>restoreCenterStudent(d,{role:'admin'},{archiveId:a.id,restoreDate:'2026-11-11'}),/từ ngày nghỉ/);
+ assert.throws(()=>restoreCenterStudent(d,{role:'admin'},{archiveId:a.id,restoreDate:'2999-01-01'}),/tương lai/);
+ assert.equal(a.restoredAt,undefined);
+ assert.equal(a.statusHistory.length,1);
+});
