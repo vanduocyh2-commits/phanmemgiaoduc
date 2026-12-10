@@ -66,13 +66,13 @@ test('teacher class selector declaration is not swallowed by a malformed escaped
 });
 test('teacher UI trusts the server-scoped class list instead of filtering legacy assignments by teacherId again', async () => {
   assert.match(html, /function managedTeacherClasses\(\)\{return state\.classes;\}/);
-  assert.doesNotMatch(html, /function managedTeacherClasses\\(\\)\\{if\\(state\\.sessionRole!==['"]teacher['"]\\)return state\\.classes;return state\\.classes\\.filter\\(c=>c\\.teacherId===activeAccount\\?\\.id\\);\\}/);
+  assert.doesNotMatch(html, /function managedTeacherClasses\(\)\{if\(state\.sessionRole!==['"]teacher['"]\)return state\.classes;return state\.classes\.filter\(c=>c\.teacherId===activeAccount\?\.id\);\}/);
 });
 
 test('attendance renderer reads selected month through TS export, not IIFE-private lexical state', () => {
   const tsEnd = html.indexOf('window.TS=TS');
   const renderer = html.slice(html.indexOf('function gradeStatsMonthValue'), tsEnd);
-  assert.match(renderer, /function gradeStatsMonthValue\(\)\\{return window\\.TS\\?\\.getGradeStatsMonth\\?\\.\\(\\)\\|\\|String\\(attendanceDate\\|\\|localDateKey\\(\\)\\)\\.slice\\(0,7\\);\\}/);
+  assert.match(renderer, /function gradeStatsMonthValue\(\)\{return window\.TS\?\.getGradeStatsMonth\?\.\(\)\|\|String\(attendanceDate\|\|localDateKey\(\)\)\.slice\(0,7\);\}/);
   assert.match(html, /return \{getGradeStatsMonth:\(\)=>gradeStatsMonth,/);
   const outside = html.slice(tsEnd);
   assert.doesNotMatch(outside, /\bgradeStatsMonth\b/);
