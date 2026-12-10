@@ -31,8 +31,13 @@ test('monthly attendance summary aggregates every session and keeps the latest d
   });
 });
 
-test('historical attendance is read-only and uses the same monthly roster for totals and saves', () => {
-  assert.match(html, /teacherAttendanceMonthSummary\(s,\s*gradeStatsMonthValue\(\)\)/);
+test('historical attendance is read-only and shows the saved status for the selected date and session', () => {
+  assert.match(html, /function teacherAttendanceRecordForSelectedSession\(student\)/);
+  assert.match(html, /record\?\.date === attendanceDate/);
+  assert.match(html, /String\(record\.session \|\| '1'\) === String\(attendanceSession \|\| '1'\)/);
+  assert.match(html, /historical \? esc\(historicalStatus\) : attSel\(c, s\)/);
+  assert.match(html, /Chưa điểm danh buổi này/);
+  assert.match(html, /historical \? esc\(historicalReason\) : absenceSelector\(c, s\)/);
   assert.match(html, /function teacherAttendanceRosterForSelectedPeriod\(c\)[\s\S]*?selectedMonth !== currentMonth[\s\S]*?TS\.teacherRosterRowsForMonth\(c\)[\s\S]*?TS\.teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
   assert.match(html, /window\.TS\?\.teacherRosterRowsForMonth\(c\)\?\.map\(row=>row\.s\)/);
   assert.match(html, /marks=roster\.map\(s=>\(\{sbd:s\.sbd,status:attendanceValue/);
@@ -113,13 +118,4 @@ test('teacher monthly roster uses teacher attendance history and applies October
   assert.match(helper, /enrolledAt:'2026-10-01'/);
   assert.match(helper, /teacherRosterActiveInMonth\(history,candidate,month\)/);
   assert.doesNotMatch(helper, /managedRosterRows\(month\)/);
-});
-
-test('historical teacher attendance table shows saved status for the selected date and session instead of monthly totals', () => {
-  assert.match(html, /function teacherAttendanceRecordForSelectedSession\(student\)/);
-  assert.match(html, /record\?\.date === attendanceDate/);
-  assert.match(html, /String\(record\.session \|\| '1'\) === String\(attendanceSession \|\| '1'\)/);
-  assert.match(html, /historical \? esc\(historicalStatus\) : attSel\(c, s\)/);
-  assert.match(html, /Chưa điểm danh buổi này/);
-  assert.match(html, /historical \? esc\(historicalReason\) : absenceSelector\(c, s\)/);
 });
