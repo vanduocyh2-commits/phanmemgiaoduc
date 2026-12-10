@@ -41,10 +41,10 @@ test('historical attendance is read-only and uses the same monthly roster for to
 });
 test('daily attendance roster excludes a withdrawn pupil after the effective leave date and restores them from the effective restore date', () => {
   assert.match(html, /function teacherRosterActiveOnDate\(history,student,date\)/);
-  assert.match(html, /function teacherAttendanceRosterRowsForDate\\(c,date\\)/);
+  assert.match(html, /function teacherAttendanceRosterRowsForDate\(c,date\)/);
   assert.match(html, /teacherRosterActiveOnDate\(history,student,day\)/);
-  assert.match(html, /teacherAttendanceRosterRowsForDate\\(c, attendanceDate\\)/);
-  assert.match(html, /teacherAttendanceRosterRowsForDate\\(c,attendanceDate\\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\(c, attendanceDate\)/);
+  assert.match(html, /teacherAttendanceRosterRowsForDate\(c,attendanceDate\)/);
   assert.match(html, /teacherRosterActiveOnDate,teacherAttendanceRosterRowsForDate/);
 });
 
@@ -72,11 +72,11 @@ test('teacher UI trusts the server-scoped class list instead of filtering legacy
 test('attendance renderer reads selected month through TS export, not IIFE-private lexical state', () => {
   const tsEnd = html.indexOf('window.TS=TS');
   const renderer = html.slice(html.indexOf('function gradeStatsMonthValue'), tsEnd);
-  assert.match(renderer, /function gradeStatsMonthValue\\(\\)\\{return window\\.TS\\?\\.getGradeStatsMonth\\?\\.\\(\\)\\|\\|String\\(attendanceDate\\|\\|localDateKey\\(\\)\\)\\.slice\\(0,7\\);\\}/);
-  assert.match(html, /return \{getGradeStatsMonth:\\(\\)=>gradeStatsMonth,/);
+  assert.match(renderer, /function gradeStatsMonthValue\(\)\\{return window\\.TS\\?\\.getGradeStatsMonth\\?\\.\\(\\)\\|\\|String\\(attendanceDate\\|\\|localDateKey\\(\\)\\)\\.slice\\(0,7\\);\\}/);
+  assert.match(html, /return \{getGradeStatsMonth:\(\)=>gradeStatsMonth,/);
   const outside = html.slice(tsEnd);
-  assert.doesNotMatch(outside, /\\bgradeStatsMonth\\b/);
-  assert.match(outside, /gradeStatsMonthValue\\(\\)/);
+  assert.doesNotMatch(outside, /\bgradeStatsMonth\b/);
+  assert.match(outside, /gradeStatsMonthValue\(\)/);
 });
 
 test('teacher attendance renderer calls the roster helper through the TS module', () => {
