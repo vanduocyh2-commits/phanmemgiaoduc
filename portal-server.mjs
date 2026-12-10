@@ -1092,19 +1092,25 @@ async function localDelete(id){const m=await localMeta(id);if(m){await unlink(pa
 async function localExpiredEssayIds(cutoff){let names=[];try{names=await readdir(localFilesDir)}catch(e){if(e.code==='ENOENT')return [];throw e;}const expired=[];for(const name of names){if(!name.endsWith('.json'))continue;const id=name.slice(0,-5);let meta;try{meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));}catch{continue;}if(meta.kind!=='essay')continue;let created=Date.parse(meta.createdAt||'');if(!Number.isFinite(created)){try{created=(await stat(path.join(localFilesDir,id+'.bin'))).mtimeMs;}catch{created=(await stat(path.join(localFilesDir,name))).mtimeMs;}}if(created<cutoff)expired.push(id);}return expired;}
 async function localListFiles(){
  let names=[];try{names=await readdir(localFilesDir)}catch(e){if(e.code!=='ENOENT')throw e;}
+ const jsonNames=names.filter(name=>name.endsWith('.json')),binNames=new Set(names.filter(name=>name.endsWith('.bin')).map(name=>name.slice(0,-4)));
  const local=[];
- for(const name of names){
-  if(!name.endsWith('.json'))continue;
-  const id=name.slice(0,-5);
-  try{
-   const meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));
-   const data=await readFile(path.join(localFilesDir,id+'.bin'));
-   local.push({...meta,data});
-  }catch(e){if(e.code!=='ENOENT')console.warn('Skipping unreadable local backup file '+id+': '+e.message);}
+ for(const name of jsonNames){
+  const id=name.slice(0,-5),meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));
+  if(!binNames.has(id))throw Error('Thiếu nội dung tệp VPS '+(meta.name||id)+' ('+id+'). Bản sao lưu bị dừng để không bỏ sót tệp.');
+  if(String(meta.id||'')!==id)throw Error('Metadata tệp VPS không khớp mã tệp '+id+'.');
+  const data=await readFile(path.join(localFilesDir,id+'.bin'));
+  if(!data.length)throw Error('Tệp VPS rỗng: '+(meta.name||id)+'.');
+  local.push({...meta,data});
  }
- const remote=actual?.listFiles?await actual.listFiles():[];
- const localIds=new Set(local.map(file=>file.id));
- return [...local,...remote.filter(file=>!localIds.has(file.id))];
+ for(const id of binNames)if(!jsonNames.some(name=>name===id+'.json'))throw Error('Tệp VPS '+id+' không có metadata; không thể xác minh bản sao lưu.');
+ if(!actual?.listFiles)throw Error('Kho dữ liệu chính chưa hỗ trợ liệt kê toàn bộ tệp.');
+ const remote=await actual.listFiles(),localById=new Map(local.map(file=>[String(file.id),file]));
+ for(const file of remote){
+  if(!file?.id||!file.data||!Buffer.from(file.data).length)throw Error('Kho dữ liệu trả về tệp thiếu nội dung hoặc mã định danh.');
+  const previous=localById.get(String(file.id));
+  if(previous&&sha256(Buffer.from(previous.data))!==sha256(Buffer.from(file.data)))throw Error('Hai kho có cùng mã tệp nhưng nội dung khác nhau: '+(file.name||file.id)+'.');
+ }
+ return [...local,...remote.filter(file=>!localById.has(String(file.id)))];
 }
  const proxy={ready:()=>!!actual,status:()=>lastError,listFiles:localListFiles,read:()=>{if(!actual)throw Error(lastError||'Đang kết nối dữ liệu, vui lòng thử lại sau.');return actual.read()},mutate:fn=>actual.mutate(current=>{rememberStudentSbds(current);const next=fn(current);rememberStudentSbds(next);return next;}),putFile:f=>localPut(f), getFile:id=>localGet(id), getFileMetadata:id=>localInfo(id), deleteFile:id=>localDelete(id),listExpiredEssayFiles:async(cutoff)=>[...new Set([...(await localExpiredEssayIds(cutoff)),...(actual.listExpiredEssayFiles?await actual.listExpiredEssayFiles(new Date(cutoff).toISOString()):[])])]};
  const feeReminderRunner=createTuitionReminderRunner(proxy,{onError:e=>console.error('Tuition reminders: '+e.message)});
