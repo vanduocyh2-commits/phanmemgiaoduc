@@ -101,3 +101,13 @@ test('teacher roster panel explicitly renders attendance rows from the selected 
   const students = html.slice(studentsStart, studentsEnd);
   assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,teacherAttendanceRosterForSelectedPeriod\(c\)\)/);
 });
+
+test('teacher monthly roster reuses the same admin month-filtered roster source', () => {
+  const start = html.indexOf('function teacherRosterRowsForMonth(c)');
+  const end = html.indexOf('function teacherRosterActiveOnDate', start);
+  assert.ok(start >= 0 && end > start, 'teacher monthly roster helper must exist');
+  const helper = html.slice(start, end);
+  assert.match(helper, /managedRosterRows\(selectedTeacherMonthLabel\(\)\)/);
+  assert.match(helper, /row\.c\?\.id===c\.id/);
+  assert.match(helper, /map\(\(\{s,_historical\}\)=>\(\{s,historical:!!_historical\}\)\)/);
+});
