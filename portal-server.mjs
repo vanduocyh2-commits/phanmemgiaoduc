@@ -307,7 +307,9 @@ function archivedAttendanceStudentForDate(d,c,sbd,date){
  for(const archive of candidates){
   const student=archive.student;if(!student)continue;
   const enrolled=String(student.enrolledAt||student.admissionDate||student.admittedAt||student.joinedAt||'').slice(0,10);
-  if(/^\d{4}-\d{2}-\d{2}$/.test(enrolled)&&enrolled>date)continue;
+  // A previously saved mark proves this pupil belonged to the historical roster on that date.
+  const recordedOnDate=(student.attendanceRecords||[]).some(record=>String(record?.date||'').slice(0,10)===date);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(enrolled)&&enrolled>date&&!recordedOnDate)continue;
   const events=[];
   if(Array.isArray(archive.statusHistory)&&archive.statusHistory.length){
    for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\d{4}-\d{2}-\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
