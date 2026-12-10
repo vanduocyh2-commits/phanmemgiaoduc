@@ -62,3 +62,17 @@ test('teacher attendance renderer calls the roster helper through the TS module'
   assert.match(render, /TS\.teacherRosterRowsForMonth\(c\)\.map\(row=>row\.s\)/);
   assert.doesNotMatch(render, /(?<![.\w])teacherRosterRowsForMonth\(c\)/);
 });
+
+test('teacher roster panel explicitly renders attendance rows from the same monthly roster after rebuilding the panel', () => {
+  assert.match(html, /function renderTeacherAttendanceRows\(c, roster\)/);
+  const helperStart = html.indexOf('function renderTeacherAttendanceRows(c, roster)');
+  const helperEnd = html.indexOf('function renderTeacher()', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = html.slice(helperStart, helperEnd);
+  assert.match(helper, /tbody\.innerHTML/);
+  assert.match(helper, /attendanceSelector|attSel\(c, s\)/);
+  const studentsStart = html.indexOf('function students(){const chosen=qsel');
+  const studentsEnd = html.indexOf('function newClass()', studentsStart);
+  const students = html.slice(studentsStart, studentsEnd);
+  assert.match(students, /originalTeacherRender\(\);renderTeacherAttendanceRows\(c,rosterRows\.map\(row=>row\.s\)\)/);
+});
