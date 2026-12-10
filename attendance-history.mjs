@@ -27,15 +27,15 @@ export function setAttendanceLock(d,actor,allowedClassIds,{classId,date,session,
 }
 function archivedAttendanceActiveOnDate(archive,student,date){
  const enrolled=String(student?.enrolledAt||student?.admissionDate||student?.admittedAt||student?.joinedAt||'').slice(0,10);
- if(/^\\d{4}-\\d{2}-\\d{2}$/.test(enrolled)&&enrolled>date)return false;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(enrolled)&&enrolled>date)return false;
  const events=[];
  if(Array.isArray(archive.statusHistory)&&archive.statusHistory.length){
-  for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
+  for(const event of archive.statusHistory)if(['active','inactive'].includes(event?.status)&&/^\d{4}-\d{2}-\d{2}$/.test(String(event.effectiveDate||'')))events.push({status:event.status,date:event.effectiveDate,at:event.recordedAt||''});
  }else{
   const leave=String(archive.leaveEffectiveDate||archive.archivedAt||'').slice(0,10);
-  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(leave))events.push({status:'inactive',date:leave,at:archive.archivedAt||''});
+  if(/^\d{4}-\d{2}-\d{2}$/.test(leave))events.push({status:'inactive',date:leave,at:archive.archivedAt||''});
   const restored=String(archive.restoreEffectiveDate||archive.restoredAt||'').slice(0,10);
-  if(archive.restoredAt&&/^\\d{4}-\\d{2}-\\d{2}$/.test(restored))events.push({status:'active',date:restored,at:archive.restoredAt||''});
+  if(archive.restoredAt&&/^\d{4}-\d{2}-\d{2}$/.test(restored))events.push({status:'active',date:restored,at:archive.restoredAt||''});
  }
  if(!events.length)return false;
  events.sort((x,y)=>x.date.localeCompare(y.date)||String(x.at).localeCompare(String(y.at)));
