@@ -1,3 +1,4 @@
+// Parent login display convention: PH + SBD.
 import './attendance-history-ui.mjs';
 const doc=globalThis.document;
 const text=(tag,value,cls)=>{const e=doc.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e};
