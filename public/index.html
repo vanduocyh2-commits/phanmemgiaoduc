@@ -1085,7 +1085,7 @@ window.PortalFiles=(()=>{
   const nameKey=value=>String(value||'').trim().replace(/\\/g,'/').split('/').pop().normalize('NFC').toLocaleLowerCase('vi');
   const unresolvedByName=new Map();
   for(const ref of refs){
-   if(files.has(ref.id)||ref.vaultId)continue;
+   if(files.has(ref.id))continue;
    const key=nameKey(ref.name);
    if(!key)continue;
    if(!unresolvedByName.has(key))unresolvedByName.set(key,[]);
