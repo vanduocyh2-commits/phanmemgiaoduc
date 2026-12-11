@@ -64,5 +64,6 @@ test('student and parent portals expose and render only currently published tuit
   assert.ok(html.includes("const currentCalendarMonth='Tháng '+(now.getMonth()+1)+'/'+now.getFullYear()"));
   assert.ok(html.includes('const currentMonthPublished=months.includes(currentCalendarMonth)'));
   assert.ok(html.includes("!currentMonthPublished?{label:'Chưa công bố',detail:currentCalendarMonth,tone:'neutral'}"));
-  assert.ok(html.includes("${currentMonthPublished?'Đã công bố':'Chưa công bố'}"));
+  assert.ok(html.includes('const latestPublishedMonth=months.at(-1)||\'\''));
+  assert.ok(html.includes("${esc(latestPublishedMonth||'Chưa công bố')}"));
 });
