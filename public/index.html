@@ -2636,29 +2636,43 @@ function editGrade(id) {
 
         async function exportBackup() {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được tải bản sao lưu.');
-            let link,url,inventoryTimer;
+            let link,url,inventoryTimer,phase='lập danh mục dữ liệu và tệp';
             try {
-                toast('Đang kiểm kê dữ liệu máy chủ, kho tệp và kho file trên thiết bị…');
-                inventoryTimer=setTimeout(()=>toast('Máy chủ vẫn đang đọc và đối chiếu kho tệp. Vui lòng giữ trang mở; chưa bắt đầu tải xuống.'),15000);
+                toast('Đang lập danh mục dữ liệu máy chủ và kho tệp…');
+                inventoryTimer=setTimeout(()=>toast('Máy chủ vẫn đang lập danh mục. Vui lòng giữ trang mở; chưa bắt đầu tải xuống.'),15000);
                 const response=await fetch('/api/admin/backup',{method:'GET',credentials:'same-origin',cache:'no-store'});
                 clearTimeout(inventoryTimer);inventoryTimer=null;
-                const backup=await response.json();if(!response.ok)throw Error(backup.error||'Máy chủ không tạo được bản sao lưu.');
-                if(backup?.format!=='phanmemgiaoduc-full-backup'||backup?.version!==4)throw Error('Máy chủ chưa hỗ trợ định dạng sao lưu toàn diện V4.');
-                backup.files=await PortalFiles.collectBackupFiles(backup.state,backup.files||[]);
+                const backup=await response.json();if(!response.ok)throw Error(backup.error||'Máy chủ không tạo được danh mục sao lưu.');
+                if(backup?.format!=='phanmemgiaoduc-full-backup'||backup?.version!==4||!Array.isArray(backup.fileInventory))throw Error('Máy chủ chưa hỗ trợ quy trình sao lưu V4 theo từng phần.');
+                const inventory=backup.fileInventory;delete backup.fileInventory;backup.files=[];
+                phase='tải nội dung từng tệp từ máy chủ';
+                let cursor=0,completed=0;
+                const worker=async()=>{while(true){const index=cursor++;if(index>=inventory.length)return;const meta=inventory[index];
+                    const fileResponse=await fetch('/api/admin/backup/file?id='+encodeURIComponent(meta.id),{credentials:'same-origin',cache:'no-store'});
+                    if(!fileResponse.ok){let detail='HTTP '+fileResponse.status;try{const body=await fileResponse.json();detail=body.error||detail;}catch{}if(meta.referenced&&fileResponse.status===404){completed++;continue;}throw Error('Không lấy được tệp '+(meta.name||meta.id)+': '+detail);}
+                    const blob=await fileResponse.blob();if(!blob.size)throw Error('Tệp '+(meta.name||meta.id)+' rỗng.');
+                    const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let offset=0;offset<bytes.length;offset+=8192)binary+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
+                    backup.files.push({...meta,data:btoa(binary)});completed++;
+                    if(completed===inventory.length||completed%10===0)toast('Đang tải nội dung tệp sao lưu: '+completed+'/'+inventory.length+'…');
+                }};
+                await Promise.all(Array.from({length:Math.min(4,Math.max(1,inventory.length))},worker));
+                phase='thu thập tệp còn trong kho trình duyệt';
+                backup.files=await PortalFiles.collectBackupFiles(backup.state,backup.files);
+                phase='kiểm tra checksum và đối chiếu mọi tham chiếu';
                 toast('Đã gom '+backup.files.length+' tệp. Đang kiểm tra checksum và đối chiếu mọi tham chiếu…');
                 const check=await fetch('/api/admin/backup/validate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(backup)});
                 const checked=await check.json();if(!check.ok)throw Error(checked.error||'Bản sao lưu chưa vượt qua kiểm tra toàn vẹn.');
                 backup.manifest=checked.manifest;
                 const expired=backup.manifest.references?.expiredByRetention?.length||0;
-                const blob=new Blob([JSON.stringify(backup)],{type:'application/json;charset=utf-8'});
-                if(!blob.size)throw Error('Tệp sao lưu rỗng.');
-                url=URL.createObjectURL(blob);link=document.createElement('a');link.href=url;
+                const output=new Blob([JSON.stringify(backup)],{type:'application/json;charset=utf-8'});
+                if(!output.size)throw Error('Tệp sao lưu rỗng.');
+                url=URL.createObjectURL(output);link=document.createElement('a');link.href=url;
                 link.download='SAO_LUU_TOAN_DIEN_V4_'+new Date().toISOString().slice(0,10)+'.json';
                 link.style.display='none';document.body.appendChild(link);link.click();
                 toast('Sao lưu và kiểm tra thành công: '+(backup.state.classes||[]).length+' lớp · '+backup.files.length+' tệp · '+Math.round(backup.manifest.files.totalBytes/1024/1024)+' MB.'+(expired?' Có '+expired+' ảnh bài làm cũ đã hết hạn lưu theo chính sách 7 ngày.':''));
             } catch(e) {
-                console.error('Lỗi sao lưu toàn diện:',e);
-                toast('Không tạo được bản sao lưu đầy đủ: '+(e?.message||'Lỗi không xác định'));
+                console.error('Lỗi sao lưu toàn diện:',phase,e);
+                toast('Không tạo được bản sao lưu tại bước '+phase+': '+(e?.message||'Lỗi không xác định'));
             } finally {if(inventoryTimer)clearTimeout(inventoryTimer);link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);}
         }
         async function importBackup(inp) {
