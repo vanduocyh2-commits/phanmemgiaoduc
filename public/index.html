@@ -2649,7 +2649,7 @@ function editGrade(id) {
                 let cursor=0,completed=0;
                 const worker=async()=>{while(true){const index=cursor++;if(index>=inventory.length)return;const meta=inventory[index];
                     const fileResponse=await fetch('/api/admin/backup/file?id='+encodeURIComponent(meta.id),{credentials:'same-origin',cache:'no-store'});
-                    if(!fileResponse.ok){let detail='HTTP '+fileResponse.status;try{const body=await fileResponse.json();detail=body.error||detail;}catch{}throw Error('Không lấy được tệp '+(meta.name||meta.id)+': '+detail);}
+                    if(!fileResponse.ok){let detail='HTTP '+fileResponse.status;try{const body=await fileResponse.json();detail=body.error||detail;}catch{}if(meta.referenced&&fileResponse.status===404){completed++;continue;}throw Error('Không lấy được tệp '+(meta.name||meta.id)+': '+detail);}
                     const blob=await fileResponse.blob();if(!blob.size)throw Error('Tệp '+(meta.name||meta.id)+' rỗng.');
                     const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let offset=0;offset<bytes.length;offset+=8192)binary+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
                     backup.files.push({...meta,data:btoa(binary)});completed++;
