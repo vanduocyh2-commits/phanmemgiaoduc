@@ -2705,7 +2705,7 @@ function editGrade(id) {
             const todayAttendanceLabel='Hôm nay · '+todayKey.split('-').reverse().join('/');
             const publishedMonths=state.tuitionPublishedMonths?.[c.id];const visibleFeeMonths=Array.isArray(publishedMonths)?publishedMonths:state.tuitionPublicationPending?[]:Object.keys(s.fees||{});const months=visibleFeeMonths.filter(m=>Object.prototype.hasOwnProperty.call(s.fees||{},m)).filter(m=>{try{Tuition.monthIndex(m);return true}catch{return false}}).sort((a,b)=>Tuition.monthIndex(a)-Tuition.monthIndex(b));
             // Student/parent publicView only retains months the center has explicitly published.
-            const latestPublishedMonth=months.at(-1)||'';const hasPublishedMonth=!!latestPublishedMonth;
+            const latestPublishedMonth=state.tuitionLatestPublishedMonths?.[c.id]||months.at(-1)||'';const hasPublishedMonth=!!latestPublishedMonth;
             const currentFee=hasPublishedMonth?s.fees?.[latestPublishedMonth]||null:null;
             const hasTuitionSetup=!!currentFee;
             const currentDue=currentFee?Tuition.collectible(currentFee):0;
