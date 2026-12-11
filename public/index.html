@@ -1068,7 +1068,48 @@ window.PortalFiles=(()=>{
    if(previous){const raw=atob(previous.data||''),oldBytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)oldBytes[i]=raw.charCodeAt(i);const old=await crypto.subtle.digest('SHA-256',oldBytes),next=await crypto.subtle.digest('SHA-256',new Uint8Array(await blob.arrayBuffer()));const hex=x=>Array.from(new Uint8Array(x)).map(v=>v.toString(16).padStart(2,'0')).join('');if(hex(old)!==hex(next))throw Error('Mã tệp '+row.id+' có hai nội dung khác nhau.');return;}
    files.set(row.id,row);
   };
-  let vaultDone=0;for(const [vaultId,rows] of byVault){onProgress('Đang lấy tệp trong kho trình duyệt',null,'Đang đọc kho cục bộ '+(++vaultDone)+'/'+byVault.size+'.');const record=await transaction('readonly',store=>store.get(vaultId));if(record?.blob)for(const ref of rows)await add(ref.id,record.blob,{name:ref.name||record.name,type:ref.type||record.type,kind:ref.kind||'exam',createdAt:ref.createdAt});}
+  onProgress('Đang kiểm tra kho tệp cục bộ',null,'Đang đọc IndexedDB trên thiết bị này trước khi yêu cầu máy chủ.');
+  const allLocal=await transaction('readonly',store=>store.getAll());
+  const localRows=(allLocal||[]).filter(record=>record?.id&&record.blob);
+  const localById=new Map(localRows.map(record=>[String(record.id),record]));
+  const claimedLocal=new Set();
+  let vaultDone=0;
+  for(const [vaultId,rows] of byVault){
+   const record=localById.get(String(vaultId));
+   onProgress('Đang tìm tệp theo mã kho cục bộ',null,'Đang đối chiếu mã kho '+(++vaultDone)+'/'+byVault.size+'.');
+   if(record?.blob){
+    for(const ref of rows)await add(ref.id,record.blob,{name:ref.name||record.name,type:ref.type||record.type,kind:ref.kind||'exam',createdAt:ref.createdAt});
+    claimedLocal.add(String(record.id));
+   }
+  }
+  const nameKey=value=>String(value||'').trim().replace(/\\/g,'/').split('/').pop().normalize('NFC').toLocaleLowerCase('vi');
+  const unresolvedByName=new Map();
+  for(const ref of refs){
+   if(files.has(ref.id)||ref.vaultId)continue;
+   const key=nameKey(ref.name);
+   if(!key)continue;
+   if(!unresolvedByName.has(key))unresolvedByName.set(key,[]);
+   unresolvedByName.get(key).push(ref);
+  }
+  let nameDone=0;
+  for(const [key,rows] of unresolvedByName){
+   const candidates=localRows.filter(record=>!claimedLocal.has(String(record.id))&&nameKey(record.name)===key);
+   if(!candidates.length)continue;
+   if(candidates.length>1){
+    const sizeMatches=rows[0]?.size?candidates.filter(record=>Number(record.blob?.size)===Number(rows[0].size)): [];
+    if(sizeMatches.length===1)candidates.splice(0,candidates.length,...sizeMatches);
+   }
+   if(candidates.length!==1)throw Error('Có '+candidates.length+' tệp cùng tên '+(rows[0].name||key)+' trong kho trình duyệt. Không thể chọn an toàn tệp đúng; cần phân biệt tệp trước khi sao lưu.');
+   const record=candidates[0];
+   for(const ref of rows)await add(ref.id,record.blob,{name:ref.name||record.name,type:ref.type||record.type,kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
+   claimedLocal.add(String(record.id));
+   onProgress('Đã khôi phục tệp từ kho trình duyệt',null,'Đã tìm thấy '+(++nameDone)+' tệp tham chiếu cũ theo tên chính xác: '+record.name+'.');
+  }
+  for(const record of localRows){
+   if(claimedLocal.has(String(record.id)))continue;
+   const id='vault_'+String(record.id);
+   if(!files.has(id))await add(id,record.blob,{name:record.name,type:record.type,kind:'local-vault'});
+  }
   const pendingRefs=[...new Map(refs.filter(ref=>!files.has(ref.id)).map(ref=>[ref.id,ref])).values()];
   let refDone=0,refCursor=0;
   const referenceWorker=async()=>{
@@ -1100,9 +1141,6 @@ window.PortalFiles=(()=>{
    }
   };
   await Promise.all(Array.from({length:Math.min(4,Math.max(1,pendingRefs.length))},()=>referenceWorker()));
-  onProgress('Đang kiểm tra kho tệp cục bộ',null,'Đang đọc danh sách tệp còn lưu trong trình duyệt.');
-  const allLocal=await transaction('readonly',store=>store.getAll());
-  let localDone=0;for(const record of allLocal||[])if(record?.id&&record.blob){const id='vault_'+String(record.id);if(!files.has(id))await add(id,record.blob,{name:record.name,type:record.type,kind:'local-vault'});onProgress('Đang thu thập tệp trong kho cục bộ',null,'Đã kiểm tra '+(++localDone)+' mục kho cục bộ.');}
   return [...files.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
  }
  return {inlinePdf,mountPdfRef,migrateValue,render,openRef,putLocal,upload,get,pack,migrate,open,setup,collectBackupFiles,configured:()=>!!api()};
