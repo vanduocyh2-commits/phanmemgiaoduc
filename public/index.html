@@ -1075,25 +1075,41 @@ window.PortalFiles=(()=>{
    while(true){
     const index=refCursor++;if(index>=pendingRefs.length)return;
     const ref=pendingRefs[index],base=String(ref.apiBase||location.origin).replace(/\/+$/,'');
-    const sameOrigin=base===location.origin;
     const token=ref.readToken?'?token='+encodeURIComponent(ref.readToken):'';
-    const fileUrl=sameOrigin?('/api/admin/backup/file?id='+encodeURIComponent(ref.id)):(base+'/api/files/'+encodeURIComponent(ref.id)+token);
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
-    onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',null,'Đang kiểm tra '+(ref.name||ref.id)+' · '+(refDone+1)+'/'+pendingRefs.length+' tham chiếu · '+files.size+' tệp đã gom.');
-    try{
-     const response=await fetch(fileUrl,{credentials:sameOrigin?'same-origin':'include',cache:'no-store',signal:controller.signal});
-     if(response.ok){
-      const blob=await response.blob();
-      await add(ref.id,blob,{name:ref.name,type:ref.type||response.headers.get('content-type'),kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
-     }else if(response.status===404){
-      console.warn('Tệp tham chiếu không còn trên kho (404):',ref.id,ref.path);
-     }else{
-      throw Error('HTTP '+response.status+' khi lấy tệp '+(ref.name||ref.id));
+    const adminUrl='/api/admin/backup/file?id='+encodeURIComponent(ref.id);
+    const legacyUrl=base+'/api/files/'+encodeURIComponent(ref.id)+token;
+    const legacyIsDistinct=(()=>{try{return new URL(legacyUrl,location.origin).href!==new URL(adminUrl,location.origin).href;}catch{return false;}})();
+    const fetchBlob=async(url,label)=>{
+     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+     try{
+      const response=await fetch(url,{credentials:(new URL(url,location.origin).origin===location.origin)?'same-origin':'include',cache:'no-store',signal:controller.signal});
+      if(response.status===404)return {missing:true,status:404,label};
+      if(!response.ok)throw Error(label+' trả HTTP '+response.status);
+      return {blob:await response.blob(),label};
+     }catch(error){
+      if(error?.name==='AbortError')throw Error(label+' quá thời gian 20 giây');
+      throw Error(label+': '+(error?.message||'lỗi mạng'));
+     }finally{clearTimeout(timeout);}
+    };
+    onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',null,'Đang lấy '+(ref.name||ref.id)+' · '+(refDone+1)+'/'+pendingRefs.length+' tham chiếu · '+files.size+' tệp đã gom.');
+    let fetched=null,primaryError=null;
+    try{fetched=await fetchBlob(adminUrl,'Kho sao lưu trên máy chủ hiện tại');}
+    catch(error){primaryError=error;}
+    if(fetched?.blob){
+     await add(ref.id,fetched.blob,{name:ref.name,type:ref.type||fetched.blob.type,kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
+    }else if(legacyIsDistinct){
+     try{
+      const fallback=await fetchBlob(legacyUrl,'Kho tệp cũ ('+base+')');
+      if(fallback.blob)await add(ref.id,fallback.blob,{name:ref.name,type:ref.type||fallback.blob.type,kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
+      else if(fetched?.missing)console.warn('Không tìm thấy tệp ở kho sao lưu hiện tại hoặc kho cũ:',ref.id,ref.path);
+     }catch(fallbackError){
+      throw Error('Không lấy được '+(ref.name||ref.id)+' ('+ref.id+'). '+(primaryError?.message||'Kho hiện tại không có tệp.')+'; '+fallbackError.message);
      }
-    }catch(error){
-     if(error?.name==='AbortError')throw Error('Quá thời gian 20 giây khi lấy tệp '+(ref.name||ref.id)+' ('+ref.id+'). Kiểm tra kết nối/kho tệp rồi thử lại.');
-     throw Error('Không lấy được tệp '+(ref.name||ref.id)+' ('+ref.id+'): '+(error?.message||'Lỗi mạng'));
-    }finally{clearTimeout(timeout);}
+    }else if(fetched?.missing){
+     console.warn('Tệp tham chiếu không có nội dung trong kho sao lưu:',ref.id,ref.path);
+    }else if(primaryError){
+     throw Error('Không lấy được '+(ref.name||ref.id)+' ('+ref.id+'): '+primaryError.message);
+    }
     refDone++;
     onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',pendingRefs.length?refDone/pendingRefs.length*100:100,'Đã kiểm tra '+refDone+'/'+pendingRefs.length+' tham chiếu · '+files.size+' tệp đã gom.');
    }
