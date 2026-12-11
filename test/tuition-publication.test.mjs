@@ -52,3 +52,13 @@ test('admin tuition publication uses one integrated panel inside the monthly led
   assert.ok(html.includes("cleanLegacyPublicationOverlays"));
   assert.ok(html.includes("observePublicationRoot(document)"));
 });
+
+test('student and parent portals expose and render only currently published tuition months',async()=>{
+  const server=await readFile(new URL('../portal-server.mjs',import.meta.url),'utf8');
+  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+  assert.ok(server.includes('out.tuitionPublishedMonths={};for(const c of out.classes){const publishedMonths=validPublishedTuitionMonths(d,c.id)'));
+  assert.ok(server.includes('if(!publishedMonths.includes(month))delete st.fees[month]'));
+  assert.ok(html.includes('const publishedMonths=state.tuitionPublishedMonths?.[c.id]'));
+  assert.ok(html.includes('state.tuitionPublicationPending?[]:Object.keys(s.fees||{})'));
+  assert.ok(html.includes('visibleFeeMonths.filter(m=>Object.prototype.hasOwnProperty.call(s.fees||{},m))'));
+});

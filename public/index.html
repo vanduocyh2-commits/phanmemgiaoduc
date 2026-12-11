@@ -2703,7 +2703,7 @@ function editGrade(id) {
             const todayAbsent=todayAttendance.some(r=>r.status==='Vắng'&&r.makeup!==true);
             const todayStatus=!todayAttendance.length?'Chưa điểm danh':todayPresent?(todayAttendance.some(r=>r.status==='Muộn')?'Đi muộn':'Có mặt'):todayAbsent?'Vắng':'Chưa xác định';
             const todayAttendanceLabel='Hôm nay · '+todayKey.split('-').reverse().join('/');
-            const months = Object.keys(s.fees||{}).filter(m=>{try{Tuition.monthIndex(m);return true}catch{return false}}).sort((a,b)=>Tuition.monthIndex(a)-Tuition.monthIndex(b));
+            const publishedMonths=state.tuitionPublishedMonths?.[c.id];const visibleFeeMonths=Array.isArray(publishedMonths)?publishedMonths:state.tuitionPublicationPending?[]:Object.keys(s.fees||{});const months=visibleFeeMonths.filter(m=>Object.prototype.hasOwnProperty.call(s.fees||{},m)).filter(m=>{try{Tuition.monthIndex(m);return true}catch{return false}}).sort((a,b)=>Tuition.monthIndex(a)-Tuition.monthIndex(b));
             // Student/parent publicView only retains months the center has explicitly published.
             const latestPublishedMonth=months.at(-1)||'';
             const currentFee=latestPublishedMonth?s.fees?.[latestPublishedMonth]||null:null;

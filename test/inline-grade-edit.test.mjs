@@ -10,6 +10,7 @@ function sourceBetween(start,end){
  assert.notEqual(b,-1,'Missing end marker: '+end);
  return html.slice(a,b);
 }
+const helpers=sourceBetween('function updateInlineGradeCell(cell,value,gradeId){','function saveInlineGrade(id,raw,meta={}){');
 const saver=sourceBetween('function saveInlineGrade(id,raw,meta={}){','function editGrade(id) {');
 const table=sourceBetween('function teacherGradeTableHTML(c){',' function prepareGradeExcelDownload(c){');
 function makeHarness(){
@@ -20,6 +21,7 @@ function makeHarness(){
  const messages=[];let persistCount=0,refreshCount=0,permitted=true;
  const sandbox={state,attendanceDate:'2026-12-01',
   canManageClass(id){return permitted&&id==='c1';},
+  $(id){return null;},rankingHTML(){return '';},
   persist(){persistCount++;},refreshUI(){refreshCount++;},toast(message){messages.push(message);},
   uid(prefix){return prefix+'_new_'+(state.gradeBook.length+1);},
   prompt(){return 'Bài kiểm tra mới';},
@@ -30,7 +32,7 @@ function makeHarness(){
    ['MaDiem',[['STT','SBD','Họ tên','Kiểm tra 1','Bài mới 1'],['Ngày','','','22/11/2026',''],[1,'S01','An','g1',''],[2,'S02','Binh','','']]]
   ];}};
  vm.createContext(sandbox);
- vm.runInContext(saver+'\n'+table+'\nthis.api={saveInlineGrade,beginInlineGradeEdit,teacherGradeTableHTML};',sandbox);
+ vm.runInContext(helpers+'\n'+saver+'\n'+table+'\nthis.api={saveInlineGrade,beginInlineGradeEdit,teacherGradeTableHTML};',sandbox);
  return {state,sandbox,messages,save:(id,raw,meta)=>sandbox.api.saveInlineGrade(id,raw,meta),
   begin:(id,td)=>sandbox.api.beginInlineGradeEdit(id,td),table:()=>sandbox.api.teacherGradeTableHTML({id:'c1'}),
   setPermission(v){permitted=v;},counts(){return {persistCount,refreshCount};}};
@@ -40,19 +42,19 @@ function cell(dataset={}){return {textContent:'',dataset:{...dataset},children:[
 test('existing grade accepts decimal comma and updates only its original record',()=>{
  const h=makeHarness(),target=h.state.gradeBook[0];
  assert.equal(h.save('g1','7,25'),true);assert.equal(target.score,7.25);
- assert.deepEqual(h.counts(),{persistCount:1,refreshCount:1});
+ assert.deepEqual(h.counts(),{persistCount:1,refreshCount:0});
 });
 test('clearing an existing score removes only that grade record and leaves the cell blank',()=>{
  const h=makeHarness();assert.equal(h.save('g1',''),true);
  assert.equal(h.state.gradeBook.some(g=>g.id==='g1'),false);
  assert.equal(h.state.gradeBook.some(g=>g.id==='learning_sub1'),true);
- assert.deepEqual(h.counts(),{persistCount:1,refreshCount:1});
+ assert.deepEqual(h.counts(),{persistCount:1,refreshCount:0});
 });
 test('empty score cell accepts a new score and creates a grade for the correct student and class',()=>{
  const h=makeHarness();assert.equal(h.save('', '8.5',{classId:'c1',sbd:'S02',title:'Kiểm tra 1',date:'22/11/2026'}),true);
  const created=h.state.gradeBook.find(g=>g.sbd==='S02');
  assert.equal(created.score,8.5);assert.equal(created.classId,'c1');assert.equal(created.title,'Kiểm tra 1');
- assert.deepEqual(h.counts(),{persistCount:1,refreshCount:1});
+ assert.deepEqual(h.counts(),{persistCount:1,refreshCount:0});
 });
 test('new grade cell opens editor with metadata and saves on Enter',()=>{
  const h=makeHarness(),td=cell({classId:'c1',sbd:'S02',title:'Kiểm tra 1',date:'22/11/2026'});
