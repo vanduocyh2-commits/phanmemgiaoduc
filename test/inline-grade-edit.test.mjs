@@ -42,19 +42,19 @@ function cell(dataset={}){return {textContent:'',dataset:{...dataset},children:[
 test('existing grade accepts decimal comma and updates only its original record',()=>{
  const h=makeHarness(),target=h.state.gradeBook[0];
  assert.equal(h.save('g1','7,25'),true);assert.equal(target.score,7.25);
- assert.deepEqual(h.counts(),{persistCount:1,refreshCount:1});
+ assert.deepEqual(h.counts(),{persistCount:1,refreshCount:0});
 });
 test('clearing an existing score removes only that grade record and leaves the cell blank',()=>{
  const h=makeHarness();assert.equal(h.save('g1',''),true);
  assert.equal(h.state.gradeBook.some(g=>g.id==='g1'),false);
  assert.equal(h.state.gradeBook.some(g=>g.id==='learning_sub1'),true);
- assert.deepEqual(h.counts(),{persistCount:1,refreshCount:1});
+ assert.deepEqual(h.counts(),{persistCount:1,refreshCount:0});
 });
 test('empty score cell accepts a new score and creates a grade for the correct student and class',()=>{
  const h=makeHarness();assert.equal(h.save('', '8.5',{classId:'c1',sbd:'S02',title:'Kiểm tra 1',date:'22/11/2026'}),true);
  const created=h.state.gradeBook.find(g=>g.sbd==='S02');
  assert.equal(created.score,8.5);assert.equal(created.classId,'c1');assert.equal(created.title,'Kiểm tra 1');
- assert.deepEqual(h.counts(),{persistCount:1,refreshCount:1});
+ assert.deepEqual(h.counts(),{persistCount:1,refreshCount:0});
 });
 test('new grade cell opens editor with metadata and saves on Enter',()=>{
  const h=makeHarness(),td=cell({classId:'c1',sbd:'S02',title:'Kiểm tra 1',date:'22/11/2026'});
