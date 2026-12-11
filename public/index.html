@@ -1077,8 +1077,8 @@ window.PortalFiles=(()=>{
     const ref=pendingRefs[index],base=String(ref.apiBase||location.origin).replace(/\/+$/,'');
     const token=ref.readToken?'?token='+encodeURIComponent(ref.readToken):'';
     const adminUrl='/api/admin/backup/file?id='+encodeURIComponent(ref.id);
-    const legacyUrl=base+'/api/files/'+encodeURIComponent(ref.id)+token;
-    const legacyIsDistinct=(()=>{try{return new URL(legacyUrl,location.origin).href!==new URL(adminUrl,location.origin).href;}catch{return false;}})();
+    const legacyUrl='/api/admin/backup/legacy-file?id='+encodeURIComponent(ref.id)+(ref.readToken?'&token='+encodeURIComponent(ref.readToken):'');
+    const legacyIsDistinct=base==='https://phanmemgiaoduc.onrender.com';
     const fetchBlob=async(url,label)=>{
      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
      try{
@@ -1099,7 +1099,7 @@ window.PortalFiles=(()=>{
      await add(ref.id,fetched.blob,{name:ref.name,type:ref.type||fetched.blob.type,kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
     }else if(legacyIsDistinct){
      try{
-      const fallback=await fetchBlob(legacyUrl,'Kho tệp cũ ('+base+')');
+      const fallback=await fetchBlob(legacyUrl,'Kho tệp cũ qua máy chủ VPS ('+base+')');
       if(fallback.blob)await add(ref.id,fallback.blob,{name:ref.name,type:ref.type||fallback.blob.type,kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
       else if(fetched?.missing)console.warn('Không tìm thấy tệp ở kho sao lưu hiện tại hoặc kho cũ:',ref.id,ref.path);
      }catch(fallbackError){
