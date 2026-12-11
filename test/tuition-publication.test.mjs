@@ -61,7 +61,7 @@ test('student and parent portals expose and render only currently published tuit
   assert.ok(html.includes('const publishedMonths=state.tuitionPublishedMonths?.[c.id]'));
   assert.ok(html.includes('state.tuitionPublicationPending?[]:Object.keys(s.fees||{})'));
   assert.ok(html.includes('visibleFeeMonths.filter(m=>Object.prototype.hasOwnProperty.call(s.fees||{},m))'));
-  assert.ok(html.includes("const latestPublishedMonth=months.at(-1)||'';const hasPublishedMonth=!!latestPublishedMonth"));
+  assert.ok(html.includes("const latestPublishedMonth=state.tuitionLatestPublishedMonths?.[c.id]||months.at(-1)||'';const hasPublishedMonth=!!latestPublishedMonth"));
   assert.ok(html.includes('const currentFee=hasPublishedMonth?s.fees?.[latestPublishedMonth]||null:null'));
   assert.ok(html.includes("!hasPublishedMonth?{label:'Chưa công bố',detail:'Trung tâm chưa công bố tháng học phí nào',tone:'neutral'}"));
   assert.ok(html.includes("Học phí · ${esc(latestPublishedMonth||'Chưa công bố')}"));
