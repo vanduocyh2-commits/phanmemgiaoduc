@@ -1069,7 +1069,34 @@ window.PortalFiles=(()=>{
    files.set(row.id,row);
   };
   let vaultDone=0;for(const [vaultId,rows] of byVault){onProgress('Đang lấy tệp trong kho trình duyệt',null,'Đang đọc kho cục bộ '+(++vaultDone)+'/'+byVault.size+'.');const record=await transaction('readonly',store=>store.get(vaultId));if(record?.blob)for(const ref of rows)await add(ref.id,record.blob,{name:ref.name||record.name,type:ref.type||record.type,kind:ref.kind||'exam',createdAt:ref.createdAt});}
-  let refDone=0;for(const ref of refs){if(files.has(ref.id))continue;onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',null,'Đang kiểm tra tham chiếu '+(++refDone)+' · '+files.size+' tệp đã gom.');const base=String(ref.apiBase||location.origin).replace(/\/+$/,'');const token=ref.readToken?'?token='+encodeURIComponent(ref.readToken):'';try{const response=await fetch(base+'/api/files/'+encodeURIComponent(ref.id)+token,{credentials:base===location.origin?'same-origin':'include',cache:'no-store'});if(response.ok)await add(ref.id,await response.blob(),{name:ref.name,type:ref.type||response.headers.get('content-type'),kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});}catch(error){console.warn('Không lấy được tệp tham chiếu:',ref.id,error?.message||error);}}
+  const pendingRefs=[...new Map(refs.filter(ref=>!files.has(ref.id)).map(ref=>[ref.id,ref])).values()];
+  let refDone=0,refCursor=0;
+  const referenceWorker=async()=>{
+   while(true){
+    const index=refCursor++;if(index>=pendingRefs.length)return;
+    const ref=pendingRefs[index],base=String(ref.apiBase||location.origin).replace(/\/+$/,'');
+    const token=ref.readToken?'?token='+encodeURIComponent(ref.readToken):'';
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+    onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',null,'Đang kiểm tra '+(ref.name||ref.id)+' · '+(refDone+1)+'/'+pendingRefs.length+' tham chiếu · '+files.size+' tệp đã gom.');
+    try{
+     const response=await fetch(base+'/api/files/'+encodeURIComponent(ref.id)+token,{credentials:base===location.origin?'same-origin':'include',cache:'no-store',signal:controller.signal});
+     if(response.ok){
+      const blob=await response.blob();
+      await add(ref.id,blob,{name:ref.name,type:ref.type||response.headers.get('content-type'),kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});
+     }else if(response.status===404){
+      console.warn('Tệp tham chiếu không còn trên kho (404):',ref.id,ref.path);
+     }else{
+      throw Error('HTTP '+response.status+' khi lấy tệp '+(ref.name||ref.id));
+     }
+    }catch(error){
+     if(error?.name==='AbortError')throw Error('Quá thời gian 20 giây khi lấy tệp '+(ref.name||ref.id)+' ('+ref.id+'). Kiểm tra kết nối/kho tệp rồi thử lại.');
+     throw Error('Không lấy được tệp '+(ref.name||ref.id)+' ('+ref.id+'): '+(error?.message||'Lỗi mạng'));
+    }finally{clearTimeout(timeout);}
+    refDone++;
+    onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',pendingRefs.length?refDone/pendingRefs.length*100:100,'Đã kiểm tra '+refDone+'/'+pendingRefs.length+' tham chiếu · '+files.size+' tệp đã gom.');
+   }
+  };
+  await Promise.all(Array.from({length:Math.min(4,Math.max(1,pendingRefs.length))},()=>referenceWorker()));
   onProgress('Đang kiểm tra kho tệp cục bộ',null,'Đang đọc danh sách tệp còn lưu trong trình duyệt.');
   const allLocal=await transaction('readonly',store=>store.getAll());
   let localDone=0;for(const record of allLocal||[])if(record?.id&&record.blob){const id='vault_'+String(record.id);if(!files.has(id))await add(id,record.blob,{name:record.name,type:record.type,kind:'local-vault'});onProgress('Đang thu thập tệp trong kho cục bộ',null,'Đã kiểm tra '+(++localDone)+' mục kho cục bộ.');}
