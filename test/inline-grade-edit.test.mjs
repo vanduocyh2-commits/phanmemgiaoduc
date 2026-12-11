@@ -10,7 +10,8 @@ function sourceBetween(start,end){
  assert.notEqual(b,-1,'Missing end marker: '+end);
  return html.slice(a,b);
 }
-const helpers=sourceBetween('function updateInlineGradeCell(cell,value,gradeId){','function saveInlineGrade(id,raw,meta={}){');\nconst saver=sourceBetween('function saveInlineGrade(id,raw,meta={}){','function editGrade(id) {');
+const helpers=sourceBetween('function updateInlineGradeCell(cell,value,gradeId){','function saveInlineGrade(id,raw,meta={}){');
+const saver=sourceBetween('function saveInlineGrade(id,raw,meta={}){','function editGrade(id) {');
 const table=sourceBetween('function teacherGradeTableHTML(c){',' function prepareGradeExcelDownload(c){');
 function makeHarness(){
  const state={classes:[{id:'c1',students:[{sbd:'S01',name:'An'},{sbd:'S02',name:'Binh'}]}],gradeBook:[
@@ -19,7 +20,8 @@ function makeHarness(){
  ]};
  const messages=[];let persistCount=0,refreshCount=0,permitted=true;
  const sandbox={state,attendanceDate:'2026-12-01',
-  canManageClass(id){return permitted&&id==='c1';},\n  $(id){return null;},rankingHTML(){return '';},
+  canManageClass(id){return permitted&&id==='c1';},
+  $(id){return null;},rankingHTML(){return '';},
   persist(){persistCount++;},refreshUI(){refreshCount++;},toast(message){messages.push(message);},
   uid(prefix){return prefix+'_new_'+(state.gradeBook.length+1);},
   prompt(){return 'Bài kiểm tra mới';},
@@ -30,7 +32,7 @@ function makeHarness(){
    ['MaDiem',[['STT','SBD','Họ tên','Kiểm tra 1','Bài mới 1'],['Ngày','','','22/11/2026',''],[1,'S01','An','g1',''],[2,'S02','Binh','','']]]
   ];}};
  vm.createContext(sandbox);
- vm.runInContext(saver+'\n'+table+'\nthis.api={saveInlineGrade,beginInlineGradeEdit,teacherGradeTableHTML};',sandbox);
+ vm.runInContext(helpers+'\n'+saver+'\n'+table+'\nthis.api={saveInlineGrade,beginInlineGradeEdit,teacherGradeTableHTML};',sandbox);
  return {state,sandbox,messages,save:(id,raw,meta)=>sandbox.api.saveInlineGrade(id,raw,meta),
   begin:(id,td)=>sandbox.api.beginInlineGradeEdit(id,td),table:()=>sandbox.api.teacherGradeTableHTML({id:'c1'}),
   setPermission(v){permitted=v;},counts(){return {persistCount,refreshCount};}};
