@@ -4,6 +4,10 @@ export const FULL_BACKUP_FORMAT='phanmemgiaoduc-full-backup';
 export const FULL_BACKUP_VERSION=4;
 export const ESSAY_RETENTION_MS=7*24*60*60*1000;
 
+export function isValidBackupFileId(value){
+ return typeof value==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(value);
+}
+
 export function sha256(value){
  const bytes=Buffer.isBuffer(value)?value:Buffer.from(value);
  return createHash('sha256').update(bytes).digest('hex');

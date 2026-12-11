@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildBackupManifest,validateFullBackup,FULL_BACKUP_FORMAT,FULL_BACKUP_VERSION} from '../backup-integrity.mjs';
+import {buildBackupManifest,validateFullBackup,isValidBackupFileId,FULL_BACKUP_FORMAT,FULL_BACKUP_VERSION} from '../backup-integrity.mjs';
 
 const required=['classes','accounts','timetable','notifications','gradeBook','learningExams','questionBank','assignments','learningSubmissions','learningAttempts','lessonPlans','learningReports','centerLessons','lessonProgress','teacherExams','teacherSubmissions','enrollmentApplications','classTransferRequests'];
 const state=()=>Object.fromEntries(required.map(key=>[key,[]]));
 const file=(id='file_12345',data=Buffer.from('file bytes'))=>({id,name:'de-thi.pdf',type:'application/pdf',kind:'exam',owner:'admin',data:data.toString('base64')});
 const make=(d,files,createdAt='2026-12-10T20:00:00.000Z')=>{const b={format:FULL_BACKUP_FORMAT,version:FULL_BACKUP_VERSION,scope:'FULL_DATABASE_AND_FILES',createdAt,state:d,files};b.manifest=buildBackupManifest(d,files,createdAt);return b;};
+
+test('accepts existing safe backup file ID formats and rejects path characters',()=>{
+ assert.equal(isValidBackupFileId('file_12345'),true);
+ assert.equal(isValidBackupFileId('essayfile_abc-123'),true);
+ assert.equal(isValidBackupFileId('vault_abc_123'),true);
+ assert.equal(isValidBackupFileId('abc-123_xyz'),true);
+ assert.equal(isValidBackupFileId('../secret'),false);
+ assert.equal(isValidBackupFileId('folder/name'),false);
+ assert.equal(isValidBackupFileId(''),false);
+});
 
 test('accepts a complete backup and verifies every file checksum',()=>{
  const d=state();d.assignments=[{snapshot:{attachment:{fileId:'file_12345',name:'de-thi.pdf',kind:'exam'}}}];
