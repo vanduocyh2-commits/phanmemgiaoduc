@@ -10,7 +10,7 @@ function sourceBetween(start,end){
  assert.notEqual(b,-1,'Missing end marker: '+end);
  return html.slice(a,b);
 }
-const saver=sourceBetween('function saveInlineGrade(id,raw,meta={}){','function editGrade(id) {');
+const helpers=sourceBetween('function updateInlineGradeCell(cell,value,gradeId){','function saveInlineGrade(id,raw,meta={}){');\nconst saver=sourceBetween('function saveInlineGrade(id,raw,meta={}){','function editGrade(id) {');
 const table=sourceBetween('function teacherGradeTableHTML(c){',' function prepareGradeExcelDownload(c){');
 function makeHarness(){
  const state={classes:[{id:'c1',students:[{sbd:'S01',name:'An'},{sbd:'S02',name:'Binh'}]}],gradeBook:[
@@ -19,7 +19,7 @@ function makeHarness(){
  ]};
  const messages=[];let persistCount=0,refreshCount=0,permitted=true;
  const sandbox={state,attendanceDate:'2026-12-01',
-  canManageClass(id){return permitted&&id==='c1';},
+  canManageClass(id){return permitted&&id==='c1';},\n  $(id){return null;},rankingHTML(){return '';},
   persist(){persistCount++;},refreshUI(){refreshCount++;},toast(message){messages.push(message);},
   uid(prefix){return prefix+'_new_'+(state.gradeBook.length+1);},
   prompt(){return 'Bài kiểm tra mới';},
