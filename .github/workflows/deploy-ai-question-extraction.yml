@@ -38,16 +38,14 @@ jobs:
           script: |
             set -euo pipefail
             SHA="${{ github.sha }}"
-            echo "=== Installing the integrity module required by the reviewed portal source ==="
-            STAGE="$(mktemp -d /tmp/phanmemgiaoduc-backup-integrity.XXXXXX)"
-            trap 'rm -rf "$STAGE"' EXIT
-            curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/backup-integrity.mjs" -o "$STAGE/backup-integrity.mjs"
-            test -s "$STAGE/backup-integrity.mjs"
-            node --check "$STAGE/backup-integrity.mjs"
-            sudo -n install -o centerapp -g centerapp -m 0644 "$STAGE/backup-integrity.mjs" /opt/phanmemgiaoduc/backup-integrity.mjs
-            echo "BACKUP_INTEGRITY_MODULE_INSTALLED"
-            echo "=== Deploying reviewed AI modules and matching portal source ==="
+            echo "=== Deploying through the VPS-authorized, root-owned deployment helper ==="
+            echo "The helper stages, validates, installs, and rolls back backup-integrity.mjs with the reviewed portal source."
             sudo -n /usr/local/sbin/phanmemgiaoduc-ai-modules-deploy "$SHA"
+            echo "=== Verifying the integrity module installed by the privileged helper ==="
+            test -s /opt/phanmemgiaoduc/backup-integrity.mjs
+            node --check /opt/phanmemgiaoduc/backup-integrity.mjs
+            grep -Fq "backup-integrity.mjs" /opt/phanmemgiaoduc/portal-server.mjs
+            echo "BACKUP_INTEGRITY_MODULE_INSTALLED_AND_VALIDATED"
             echo "=== Verifying live portal assets and API health ==="
             curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
             curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ -o /tmp/portal-live-index.html
