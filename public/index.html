@@ -2636,10 +2636,12 @@ function editGrade(id) {
 
         async function exportBackup() {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được tải bản sao lưu.');
-            let link,url;
+            let link,url,inventoryTimer;
             try {
                 toast('Đang kiểm kê dữ liệu máy chủ, kho tệp và kho file trên thiết bị…');
+                inventoryTimer=setTimeout(()=>toast('Máy chủ vẫn đang đọc và đối chiếu kho tệp. Vui lòng giữ trang mở; chưa bắt đầu tải xuống.'),15000);
                 const response=await fetch('/api/admin/backup',{method:'GET',credentials:'same-origin',cache:'no-store'});
+                clearTimeout(inventoryTimer);inventoryTimer=null;
                 const backup=await response.json();if(!response.ok)throw Error(backup.error||'Máy chủ không tạo được bản sao lưu.');
                 if(backup?.format!=='phanmemgiaoduc-full-backup'||backup?.version!==4)throw Error('Máy chủ chưa hỗ trợ định dạng sao lưu toàn diện V4.');
                 backup.files=await PortalFiles.collectBackupFiles(backup.state,backup.files||[]);
@@ -2657,7 +2659,7 @@ function editGrade(id) {
             } catch(e) {
                 console.error('Lỗi sao lưu toàn diện:',e);
                 toast('Không tạo được bản sao lưu đầy đủ: '+(e?.message||'Lỗi không xác định'));
-            } finally {link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);}
+            } finally {if(inventoryTimer)clearTimeout(inventoryTimer);link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);}
         }
         async function importBackup(inp) {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được khôi phục dữ liệu.');
