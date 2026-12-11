@@ -66,4 +66,7 @@ test('student and parent portals expose and render only currently published tuit
   assert.ok(html.includes("!hasPublishedMonth?{label:'Chưa công bố',detail:'Trung tâm chưa công bố tháng học phí nào',tone:'neutral'}"));
   assert.ok(html.includes("Học phí · ${esc(latestPublishedMonth||'Chưa công bố')}"));
   assert.ok(html.includes("${hasPublishedMonth?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}"));
+  assert.ok(server.includes('function latestValidPublishedTuitionMonth(d,classId)'));
+  assert.ok(server.includes('out.tuitionLatestPublishedMonths[c.id]=latestValidPublishedTuitionMonth(d,c.id)'));
+  assert.ok(html.includes('state.tuitionLatestPublishedMonths?.[c.id]||months.at(-1)||\'\''));
 });
