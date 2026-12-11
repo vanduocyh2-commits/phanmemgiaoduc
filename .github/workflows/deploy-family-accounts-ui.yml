@@ -1,6 +1,7 @@
 name: Deploy parent account UI only
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
