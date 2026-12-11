@@ -928,7 +928,7 @@ if(p==='/api/admin/backup/validate'&&req.method==='POST'){
  try{
   // The browser adds files recovered from its local IndexedDB vault after the initial server inventory.
   // Rebuild the manifest from the final candidate rather than trusting the earlier server-only manifest.
-  backup.manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt);
+  backup.manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt,backup.omittedFiles||[]);
   const manifest=validateFullBackup(backup);
   return send(res,200,{ok:true,manifest});
  }catch(error){
