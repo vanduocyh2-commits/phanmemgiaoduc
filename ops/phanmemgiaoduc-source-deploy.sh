@@ -20,10 +20,10 @@ flock -n 9 || { echo "ERROR: another deployment is running" >&2; exit 1; }
 TMP="$(mktemp -d /tmp/phanmemgiaoduc-deploy.XXXXXX)"
 BACKUP=""
 ROLLBACK=0
+HAD_BACKUP_INTEGRITY=0
 INDEX_STAGE="$APP/public/index.html.deploy-$SHA"
 SERVER_STAGE="$APP/portal-server.mjs.deploy-$SHA"
 CLASS_STAGE="$APP/class-reports.mjs.deploy-$SHA"
-BACKUP_INTEGRITY_STAGE="$APP/backup-integrity.mjs.deploy-$SHA"
 BACKUP_INTEGRITY_STAGE="$APP/backup-integrity.mjs.deploy-$SHA"
 
 finish() {
@@ -34,7 +34,7 @@ finish() {
     cp -a "$BACKUP/public/index.html" "$APP/public/index.html"
     cp -a "$BACKUP/portal-server.mjs" "$APP/portal-server.mjs"
     cp -a "$BACKUP/class-reports.mjs" "$APP/class-reports.mjs"
-    cp -a "$BACKUP/backup-integrity.mjs" "$APP/backup-integrity.mjs"
+    if [[ "$HAD_BACKUP_INTEGRITY" -eq 1 ]]; then cp -a "$BACKUP/backup-integrity.mjs" "$APP/backup-integrity.mjs"; else rm -f "$APP/backup-integrity.mjs"; fi
     systemctl restart "$SERVICE" || true
     echo "ROLLBACK_COMPLETED"
   fi
@@ -69,7 +69,7 @@ mkdir -p "$BACKUP/public"
 cp -a "$APP/public/index.html" "$BACKUP/public/index.html"
 cp -a "$APP/portal-server.mjs" "$BACKUP/portal-server.mjs"
 cp -a "$APP/class-reports.mjs" "$BACKUP/class-reports.mjs"
-cp -a "$APP/backup-integrity.mjs" "$BACKUP/backup-integrity.mjs" 2>/dev/null || true
+if [[ -f "$APP/backup-integrity.mjs" ]]; then cp -a "$APP/backup-integrity.mjs" "$BACKUP/backup-integrity.mjs"; HAD_BACKUP_INTEGRITY=1; fi
 
 install -o "$(stat -c %u "$APP/public/index.html")" -g "$(stat -c %g "$APP/public/index.html")" -m "$(stat -c %a "$APP/public/index.html")" "$TMP/index.html" "$INDEX_STAGE"
 install -o "$(stat -c %u "$APP/portal-server.mjs")" -g "$(stat -c %g "$APP/portal-server.mjs")" -m "$(stat -c %a "$APP/portal-server.mjs")" "$TMP/server.mjs" "$SERVER_STAGE"
