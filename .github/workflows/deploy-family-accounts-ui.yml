@@ -1,0 +1,56 @@
+name: Deploy parent account UI only
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-family-accounts-ui.yml'
+      - 'public/family-accounts-ui.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy and verify parent account UI module only
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 5m
+          script: |
+            set -Eeuo pipefail
+            APP="/opt/phanmemgiaoduc"
+            TARGET="$APP/public/family-accounts-ui.mjs"
+            SHA="${{ github.sha }}"
+            STAGE="$(mktemp -d /tmp/phanmemgiaoduc-family-ui.XXXXXX)"
+            HAD_OLD=0
+            if [[ -f "$TARGET" ]]; then cp -a "$TARGET" "$STAGE/previous.mjs"; HAD_OLD=1; fi
+            rollback() {
+              status=$?
+              if [[ "$status" -ne 0 ]]; then
+                if [[ "$HAD_OLD" -eq 1 ]]; then cp -a "$STAGE/previous.mjs" "$TARGET"; else rm -f "$TARGET"; fi
+                chown centerapp:centerapp "$TARGET" 2>/dev/null || true
+                echo "FAMILY_ACCOUNT_UI_ROLLBACK_COMPLETED" >&2
+              fi
+              rm -rf "$STAGE"
+              exit "$status"
+            }
+            trap rollback EXIT
+            curl -fsSL --retry 2 --connect-timeout 10 --max-time 60 "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/public/family-accounts-ui.mjs" -o "$STAGE/family-accounts-ui.mjs"
+            node --check "$STAGE/family-accounts-ui.mjs"
+            grep -Fq "function loginName(row){return row.role==='parent'?'PH'+row.sbd" "$STAGE/family-accounts-ui.mjs"
+            install -o centerapp -g centerapp -m 0644 "$STAGE/family-accounts-ui.mjs" "$TARGET"
+            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/family-accounts-ui.mjs -o "$STAGE/live.mjs"
+            node --check "$STAGE/live.mjs"
+            grep -Fq "function loginName(row){return row.role==='parent'?'PH'+row.sbd" "$STAGE/live.mjs"
+            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
+            echo "FAMILY_ACCOUNT_UI_DEPLOY_SUCCESS"
+            echo "Only public/family-accounts-ui.mjs was installed; no account data, passwords, database, tuition, attendance, or service state was changed."
