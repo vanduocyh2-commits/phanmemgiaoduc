@@ -27,30 +27,7 @@ jobs:
           command_timeout: 5m
           script: |
             set -Eeuo pipefail
-            APP="/opt/phanmemgiaoduc"
-            TARGET="$APP/public/family-accounts-ui.mjs"
             SHA="${{ github.sha }}"
-            STAGE="$(mktemp -d /tmp/phanmemgiaoduc-family-ui.XXXXXX)"
-            HAD_OLD=0
-            if [[ -f "$TARGET" ]]; then cp -a "$TARGET" "$STAGE/previous.mjs"; HAD_OLD=1; fi
-            rollback() {
-              status=$?
-              if [[ "$status" -ne 0 ]]; then
-                if [[ "$HAD_OLD" -eq 1 ]]; then cp -a "$STAGE/previous.mjs" "$TARGET"; else rm -f "$TARGET"; fi
-                chown centerapp:centerapp "$TARGET" 2>/dev/null || true
-                echo "FAMILY_ACCOUNT_UI_ROLLBACK_COMPLETED" >&2
-              fi
-              rm -rf "$STAGE"
-              exit "$status"
-            }
-            trap rollback EXIT
-            curl -fsSL --retry 2 --connect-timeout 10 --max-time 60 "https://raw.githubusercontent.com/vanduocyh2-commits/phanmemgiaoduc/$SHA/public/family-accounts-ui.mjs" -o "$STAGE/family-accounts-ui.mjs"
-            node --check "$STAGE/family-accounts-ui.mjs"
-            grep -Fq "function loginName(row){return row.role==='parent'?'PH'+row.sbd" "$STAGE/family-accounts-ui.mjs"
-            install -o centerapp -g centerapp -m 0644 "$STAGE/family-accounts-ui.mjs" "$TARGET"
-            curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/family-accounts-ui.mjs -o "$STAGE/live.mjs"
-            node --check "$STAGE/live.mjs"
-            grep -Fq "function loginName(row){return row.role==='parent'?'PH'+row.sbd" "$STAGE/live.mjs"
-            curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/api/health -o /dev/null
+            echo "=== Deploying only the family account UI through the root-guarded helper ==="
+            sudo -n /usr/bin/bash /opt/phanmemgiaoduc/ops/phanmemgiaoduc-family-accounts-ui-deploy.sh "$SHA"
             echo "FAMILY_ACCOUNT_UI_DEPLOY_SUCCESS"
-            echo "Only public/family-accounts-ui.mjs was installed; no account data, passwords, database, tuition, attendance, or service state was changed."
