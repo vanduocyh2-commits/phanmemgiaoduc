@@ -2513,7 +2513,19 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
             persist();refreshUI();cancelGradeExcelImport();toast('Đã cập nhật '+updated+' điểm cũ và thêm '+added+' điểm mới từ Excel.');
         }
 
-        function saveInlineGrade(id,raw,meta={}){
+        function updateInlineGradeCell(cell,value,gradeId){
+ if(!cell?.isConnected)return;
+ cell.textContent=value===null||value===undefined||value===''?'—':String(value);
+ cell.classList.toggle('text-slate-300',value===null||value===undefined||value==='');
+ cell.classList.toggle('font-semibold',value!==null&&value!==undefined&&value!=='');
+ cell.classList.toggle('text-slate-800',value!==null&&value!==undefined&&value!=='');
+ if(gradeId)cell.dataset.gradeId=String(gradeId);else delete cell.dataset.gradeId;
+}
+function refreshInlineGradeRanking(classId){
+ const c=state.classes.find(row=>String(row.id)===String(classId)),host=$('teacher-class-ranking');
+ if(c&&host)host.innerHTML=rankingHTML(c);
+}
+function saveInlineGrade(id,raw,meta={}){
  const target=state.gradeBook.find(g=>String(g.id)===String(id));
  const classId=target?.classId||String(meta.classId||'');
  const sbd=target?.sbd||String(meta.sbd||'');
@@ -2521,12 +2533,13 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
  if(target&&String(target.id).startsWith('learning_')){toast('Điểm bài nộp được sửa trong phần Bài nộp & chấm tự luận.');return false;}
  const normalized=String(raw??'').trim().replace(',','.');
  if(!normalized){
-  if(target){state.gradeBook=state.gradeBook.filter(g=>String(g.id)!==String(id));persist();refreshUI();toast('Đã để trống ô điểm.');}
+  if(target){state.gradeBook=state.gradeBook.filter(g=>String(g.id)!==String(id));persist();updateInlineGradeCell(meta.cell,'',null);refreshInlineGradeRanking(classId);toast('Đã để trống ô điểm.');}
   return true;
  }
  if(!/^(?:\d+)(?:\.\d+)?$/.test(normalized)){toast('Điểm không hợp lệ. Hãy nhập số từ 0 đến 10.');return false;}
  const score=Number(normalized);
  if(!Number.isFinite(score)||score<0||score>10){toast('Điểm phải nằm trong khoảng 0 đến 10.');return false;}
+ let savedId=target?.id;
  if(target){
   if(Number(target.score)===score)return true;
   target.score=score;
@@ -2538,9 +2551,9 @@ function selectedGradeClass(){const classes=teacherClasses();const selected=$('t
    title=entered.trim();
   }
   if(!date)date=new Date((attendanceDate||new Date().toISOString().slice(0,10))+'T12:00:00').toLocaleDateString('vi-VN');
-  state.gradeBook.push({id:uid('gr'),classId,sbd,title,score,date});
+  savedId=uid('gr');state.gradeBook.push({id:savedId,classId,sbd,title,score,date});
  }
- persist();refreshUI();
+ persist();updateInlineGradeCell(meta.cell,score,savedId);refreshInlineGradeRanking(classId);
  const student=(state.classes.find(c=>c.id===classId)?.students||[]).find(s=>String(s.sbd)===String(sbd));
  toast((target?'Đã cập nhật':'Đã nhập')+' điểm '+score+(student?' cho '+student.name:' cho học sinh')+'.');
  return true;
@@ -2552,7 +2565,7 @@ function beginInlineGradeEdit(id,cell){
  if(!classId||!canManageClass(classId)||String(id||'').startsWith('learning_'))return toast('Không có quyền sửa điểm này.');
  const original=String(target?.score??'');
  const originalHTML=cell.innerHTML;
- const meta={classId,sbd:target?.sbd||cell.dataset.sbd,title:target?.title||cell.dataset.title,date:target?.date||cell.dataset.date};
+ const meta={classId,sbd:target?.sbd||cell.dataset.sbd,title:target?.title||cell.dataset.title,date:target?.date||cell.dataset.date,cell};
  const input=document.createElement('input');
  input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;
  input.className='w-20 min-w-16 rounded border border-indigo-400 bg-white px-2 py-1 text-center text-sm font-bold outline-none ring-2 ring-indigo-100';
@@ -2565,7 +2578,10 @@ function beginInlineGradeEdit(id,cell){
   if(save){
    const ok=saveInlineGrade(id,value,meta);
    if(ok){
-    if(cell.isConnected){cell.innerHTML=originalHTML;delete cell.dataset.editing;}
+    if(cell.isConnected){
+     if(cell.contains(input))cell.innerHTML=originalHTML;
+     delete cell.dataset.editing;
+    }
     return;
    }
   }
