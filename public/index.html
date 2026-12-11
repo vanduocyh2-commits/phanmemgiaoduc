@@ -1051,7 +1051,7 @@ window.PortalFiles=(()=>{
 
  function render(file,label='Mở / tải file'){const id='vaultref'+(++nextRef);refs.set(id,file);const safe=String(file.name||'Tài liệu').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return `<div class="ts-attachment"><b>${safe}</b><p class="ts-help">${['github','hosted'].includes(file.storage)?'Đã lưu trên kho trực tuyến':'Đã lưu trong kho file trên thiết bị'}</p><button class="ts-btn" onclick="PortalFiles.openRef('${id}')">${label}</button></div>`;}
  async function openRef(id){try{const file=refs.get(id);if(file)await open(file)}catch(e){alert(e.message)}}
- async function collectBackupFiles(state,existingFiles=[]){
+ async function collectBackupFiles(state,existingFiles=[],onProgress=()=>{}){
   const files=new Map((existingFiles||[]).map(file=>[String(file.id),file])),refs=[],byVault=new Map();
   function walk(value,path='$'){
    if(Array.isArray(value)){value.forEach((v,i)=>walk(v,path+'['+i+']'));return;}
@@ -1068,8 +1068,8 @@ window.PortalFiles=(()=>{
    if(previous){const raw=atob(previous.data||''),oldBytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)oldBytes[i]=raw.charCodeAt(i);const old=await crypto.subtle.digest('SHA-256',oldBytes),next=await crypto.subtle.digest('SHA-256',new Uint8Array(await blob.arrayBuffer()));const hex=x=>Array.from(new Uint8Array(x)).map(v=>v.toString(16).padStart(2,'0')).join('');if(hex(old)!==hex(next))throw Error('Mã tệp '+row.id+' có hai nội dung khác nhau.');return;}
    files.set(row.id,row);
   };
-  for(const [vaultId,rows] of byVault){const record=await transaction('readonly',store=>store.get(vaultId));if(record?.blob)for(const ref of rows)await add(ref.id,record.blob,{name:ref.name||record.name,type:ref.type||record.type,kind:ref.kind||'exam',createdAt:ref.createdAt});}
-  for(const ref of refs){if(files.has(ref.id))continue;const base=String(ref.apiBase||location.origin).replace(/\/+$/,'');const token=ref.readToken?'?token='+encodeURIComponent(ref.readToken):'';try{const response=await fetch(base+'/api/files/'+encodeURIComponent(ref.id)+token,{credentials:base===location.origin?'same-origin':'include',cache:'no-store'});if(response.ok)await add(ref.id,await response.blob(),{name:ref.name,type:ref.type||response.headers.get('content-type'),kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});}catch(error){console.warn('Không lấy được tệp tham chiếu:',ref.id,error?.message||error);}}
+  let vaultDone=0;for(const [vaultId,rows] of byVault){onProgress('Đang lấy tệp trong kho trình duyệt',null,'Đang đọc kho cục bộ '+(++vaultDone)+'/'+byVault.size+'.');const record=await transaction('readonly',store=>store.get(vaultId));if(record?.blob)for(const ref of rows)await add(ref.id,record.blob,{name:ref.name||record.name,type:ref.type||record.type,kind:ref.kind||'exam',createdAt:ref.createdAt});}
+  let refDone=0;for(const ref of refs){if(files.has(ref.id))continue;onProgress('Đang đối chiếu tệp được dữ liệu tham chiếu',null,'Đang kiểm tra tham chiếu '+(++refDone)+' · '+files.size+' tệp đã gom.');const base=String(ref.apiBase||location.origin).replace(/\/+$/,'');const token=ref.readToken?'?token='+encodeURIComponent(ref.readToken):'';try{const response=await fetch(base+'/api/files/'+encodeURIComponent(ref.id)+token,{credentials:base===location.origin?'same-origin':'include',cache:'no-store'});if(response.ok)await add(ref.id,await response.blob(),{name:ref.name,type:ref.type||response.headers.get('content-type'),kind:ref.kind||(ref.id.startsWith('essayfile_')?'essay':'exam'),createdAt:ref.createdAt});}catch(error){console.warn('Không lấy được tệp tham chiếu:',ref.id,error?.message||error);}}
   const allLocal=await transaction('readonly',store=>store.getAll());
   for(const record of allLocal||[])if(record?.id&&record.blob){const id='vault_'+String(record.id);if(!files.has(id))await add(id,record.blob,{name:record.name,type:record.type,kind:'local-vault'});}
   return [...files.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
@@ -2687,7 +2687,7 @@ function editGrade(id) {
                 await Promise.all(Array.from({length:Math.min(4,Math.max(1,inventory.length))},worker));
                 phase='thu thập tệp còn trong kho trình duyệt';
                 setBackupProgress('Đang thu thập tệp còn trong trình duyệt…',null,'Đã tải xong '+completed+'/'+inventory.length+' mục trên máy chủ.');
-                backup.files=await PortalFiles.collectBackupFiles(backup.state,backup.files);
+                backup.files=await PortalFiles.collectBackupFiles(backup.state,backup.files,(message,percent,detail)=>setBackupProgress(message,percent,detail));
                 phase='kiểm tra checksum và đối chiếu mọi tham chiếu';
                 setBackupProgress('Đang kiểm tra checksum và đối chiếu dữ liệu…',null,'Đã gom '+backup.files.length+' tệp. Đang xác minh tính toàn vẹn trước khi tạo JSON.');
                 toast('Đã gom '+backup.files.length+' tệp. Đang kiểm tra checksum và đối chiếu mọi tham chiếu…');
@@ -2700,7 +2700,7 @@ function editGrade(id) {
                 if(!output.size)throw Error('Tệp sao lưu rỗng.');
                 url=URL.createObjectURL(output);link=document.createElement('a');link.href=url;
                 link.download='SAO_LUU_TOAN_DIEN_V4_'+new Date().toISOString().slice(0,10)+'.json';
-                link.style.display='none';document.body.appendChild(link);link.click();
+                link.style.position='fixed';link.style.left='-10000px';document.body.appendChild(link);link.click();
                 setBackupProgress('Đã tạo lệnh tải bản sao lưu thành công.',100,'Đã kiểm tra: '+(backup.state.classes||[]).length+' lớp · '+backup.files.length+' tệp · '+Math.round(backup.manifest.files.totalBytes/1024/1024)+' MB. Hãy kiểm tra thư mục Tải xuống.', 'success');
                 toast('Sao lưu và kiểm tra thành công: '+(backup.state.classes||[]).length+' lớp · '+backup.files.length+' tệp · '+Math.round(backup.manifest.files.totalBytes/1024/1024)+' MB.'+(expired?' Có '+expired+' ảnh bài làm cũ đã hết hạn lưu theo chính sách 7 ngày.':''));
             } catch(e) {
@@ -2708,7 +2708,7 @@ function editGrade(id) {
                 const message='Không tạo được bản sao lưu tại bước '+phase+': '+(e?.message||'Lỗi không xác định');
                 setBackupProgress('Sao lưu thất bại.',null,message,'error');
                 toast(message);
-            } finally {if(inventoryTimer)clearTimeout(inventoryTimer);if(elapsedTimer)clearInterval(elapsedTimer);link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);}
+            } finally {if(inventoryTimer)clearTimeout(inventoryTimer);if(elapsedTimer)clearInterval(elapsedTimer);if(url)setTimeout(()=>{link?.remove();URL.revokeObjectURL(url);},60000);}
         }
         async function importBackup(inp) {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được khôi phục dữ liệu.');
