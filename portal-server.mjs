@@ -912,26 +912,6 @@ if(p==='/api/admin/backup'&&req.method==='GET'){
  const fileInventory=[...inventory.values()].sort((a,b)=>a.id.localeCompare(b.id));
  return send(res,200,{format:FULL_BACKUP_FORMAT,version:FULL_BACKUP_VERSION,scope:'FULL_DATABASE_AND_FILES',createdAt,state:d,files:[],fileInventory});
 }
-if(p==='/api/admin/backup/legacy-file'&&req.method==='GET'){
- if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được lấy tệp cũ khi sao lưu.'});
- const id=String(url.searchParams.get('id')||''),token=String(url.searchParams.get('token')||'');
- if(!isValidBackupFileId(id))return send(res,400,{error:'Mã tệp sao lưu không hợp lệ.'});
- if(token.length>2048)return send(res,400,{error:'Mã truy cập tệp cũ không hợp lệ.'});
- const legacyUrl='https://phanmemgiaoduc.onrender.com/api/files/'+encodeURIComponent(id)+(token?'?token='+encodeURIComponent(token):'');
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
- try{
-  const response=await fetch(legacyUrl,{method:'GET',headers:{'Accept':'application/pdf,application/octet-stream,*/*'},cache:'no-store',signal:controller.signal,redirect:'follow'});
-  if(!response.ok)return send(res,response.status,{error:'Kho lưu trữ cũ trả HTTP '+response.status+' khi lấy tệp '+id+'.'});
-  const bytes=Buffer.from(await response.arrayBuffer());
-  if(!bytes.length)return send(res,404,{error:'Kho lưu trữ cũ trả về tệp rỗng: '+id+'.'});
-  if(bytes.length>25*1024*1024)return send(res,413,{error:'Tệp cũ vượt quá giới hạn 25 MB: '+id+'.'});
-  res.writeHead(200,{'Content-Type':String(response.headers.get('content-type')||'application/octet-stream'),'Content-Length':String(bytes.length),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
-  return res.end(bytes);
- }catch(error){
-  if(error?.name==='AbortError')return send(res,504,{error:'Kho lưu trữ cũ quá thời gian 25 giây khi lấy tệp '+id+'.'});
-  return send(res,502,{error:'Máy chủ VPS không kết nối được kho lưu trữ cũ: '+(error?.message||'lỗi mạng')});
- }finally{clearTimeout(timeout);}
-}
 if(p==='/api/admin/backup/file'&&req.method==='GET'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được tải tệp trong bản sao lưu.'});
  const id=String(url.searchParams.get('id')||'');
