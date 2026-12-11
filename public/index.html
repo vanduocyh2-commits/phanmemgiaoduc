@@ -76,7 +76,7 @@
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="/vendor/xlsx.js?v=dev"></script>
-    <style>
+    <style>.backup-progress-indeterminate{animation:backup-progress-slide 1.25s ease-in-out infinite alternate}@keyframes backup-progress-slide{from{transform:translateX(-85%)}to{transform:translateX(190%)}}
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -859,7 +859,7 @@ body{background:#f5f8fc;color:var(--ctf-ink);-webkit-font-smoothing:antialiased}
                     </div>
                 </div>
 
-                <div id="adm-tab-backup" class="admin-content-tab hidden bg-white p-5 rounded-2xl border space-y-3"><h3 class="font-extrabold">Sao lưu / khôi phục</h3><p class="text-xs text-slate-500">Xuất dữ liệu ra JSON để lưu trên máy. Khôi phục sẽ thay thế dữ liệu hiện tại.</p><button onclick="window.app.exportBackup()" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Tải bản sao lưu JSON</button><label class="inline-block bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Khôi phục JSON<input type="file" accept=".json,application/json" class="hidden" onchange="window.app.importBackup(this)"></label></div>
+                <div id="adm-tab-backup" class="admin-content-tab hidden bg-white p-5 rounded-2xl border space-y-3"><h3 class="font-extrabold">Sao lưu / khôi phục</h3><p class="text-xs text-slate-500">Xuất dữ liệu ra JSON để lưu trên máy. Khôi phục sẽ thay thế dữ liệu hiện tại.</p><button onclick="window.app.exportBackup()" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Tải bản sao lưu JSON</button><label class="inline-block bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Khôi phục JSON<input type="file" accept=".json,application/json" class="hidden" onchange="window.app.importBackup(this)"></label><div id="backup-progress" class="hidden mt-3 rounded-xl border border-indigo-100 bg-indigo-50 p-3" role="status" aria-live="polite"><div class="flex items-center gap-2 text-xs font-bold text-indigo-900"><span id="backup-progress-dot" class="inline-block h-2 w-2 rounded-full bg-indigo-600 animate-pulse"></span><span id="backup-progress-text" class="min-w-0 flex-1 overflow-hidden whitespace-nowrap">Đang chuẩn bị sao lưu…</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-indigo-100"><div id="backup-progress-bar" class="h-full w-1/3 rounded-full bg-indigo-600 backup-progress-indeterminate"></div></div><p id="backup-progress-detail" class="mt-1 text-[11px] text-indigo-700">Vui lòng giữ trang mở trong khi sao lưu.</p></div></div>
                 <!-- TAB 7: TÀI CHÍNH & HỌC PHÍ THEO THÁNG (ĐÃ NÂNG CẤP) -->
                 <div id="adm-tab-enrollments" class="admin-content-tab hidden space-y-4"></div><div id="adm-tab-finance" class="admin-content-tab hidden space-y-4">
                     <div class="bg-white p-5 rounded-2xl border shadow-xs space-y-4">
@@ -2634,12 +2634,39 @@ function editGrade(id) {
 
 
 
+        function setBackupProgress(message, percent=null, detail='', status='running') {
+            const panel=$('backup-progress'),label=$('backup-progress-text'),bar=$('backup-progress-bar'),note=$('backup-progress-detail'),dot=$('backup-progress-dot');
+            if(!panel)return;
+            panel.classList.remove('hidden');
+            if(label)label.textContent=message;
+            if(note)note.textContent=detail;
+            if(bar){
+                if(Number.isFinite(percent)){
+                    bar.classList.remove('backup-progress-indeterminate');
+                    bar.style.width=Math.max(0,Math.min(100,percent))+'%';
+                }else{
+                    bar.classList.add('backup-progress-indeterminate');
+                    bar.style.width='34%';
+                }
+                bar.classList.toggle('bg-emerald-600',status==='success');
+                bar.classList.toggle('bg-red-600',status==='error');
+                bar.classList.toggle('bg-indigo-600',status==='running');
+            }
+            if(dot){
+                dot.classList.toggle('bg-emerald-600',status==='success');
+                dot.classList.toggle('bg-red-600',status==='error');
+                dot.classList.toggle('bg-indigo-600',status==='running');
+                dot.classList.toggle('animate-pulse',status==='running');
+            }
+        }
         async function exportBackup() {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được tải bản sao lưu.');
-            let link,url,inventoryTimer,phase='lập danh mục dữ liệu và tệp';
+            let link,url,inventoryTimer,elapsedTimer,phase='lập danh mục dữ liệu và tệp',startedAt=Date.now();
             try {
+                setBackupProgress('Đang lập danh mục dữ liệu máy chủ và kho tệp…',null,'Máy chủ đang kiểm tra dữ liệu và danh sách tệp. Chưa bắt đầu tải xuống.');
                 toast('Đang lập danh mục dữ liệu máy chủ và kho tệp…');
-                inventoryTimer=setTimeout(()=>toast('Máy chủ vẫn đang lập danh mục. Vui lòng giữ trang mở; chưa bắt đầu tải xuống.'),15000);
+                inventoryTimer=setTimeout(()=>{setBackupProgress('Máy chủ vẫn đang lập danh mục…',null,'Đã chờ hơn 15 giây. Yêu cầu vẫn đang xử lý; chưa bắt đầu tải tệp.');toast('Máy chủ vẫn đang lập danh mục. Vui lòng giữ trang mở; chưa bắt đầu tải xuống.');},15000);
+                elapsedTimer=setInterval(()=>{const seconds=Math.floor((Date.now()-startedAt)/1000);const detail=$('backup-progress-detail');if(detail&&phase==='lập danh mục dữ liệu và tệp')detail.textContent='Đã chờ '+seconds+' giây. Máy chủ đang kiểm kê; chưa bắt đầu tải xuống.';},1000);
                 const response=await fetch('/api/admin/backup',{method:'GET',credentials:'same-origin',cache:'no-store'});
                 clearTimeout(inventoryTimer);inventoryTimer=null;
                 const backup=await response.json();if(!response.ok)throw Error(backup.error||'Máy chủ không tạo được danh mục sao lưu.');
@@ -2647,33 +2674,41 @@ function editGrade(id) {
                 const inventory=backup.fileInventory;delete backup.fileInventory;backup.files=[];
                 phase='tải nội dung từng tệp từ máy chủ';
                 let cursor=0,completed=0;
+                setBackupProgress('Đã lập danh mục. Đang tải nội dung tệp…',inventory.length?0:100,'Tìm thấy '+inventory.length+' mục tệp trên máy chủ.');
                 const worker=async()=>{while(true){const index=cursor++;if(index>=inventory.length)return;const meta=inventory[index];
                     const fileResponse=await fetch('/api/admin/backup/file?id='+encodeURIComponent(meta.id),{credentials:'same-origin',cache:'no-store'});
-                    if(!fileResponse.ok){let detail='HTTP '+fileResponse.status;try{const body=await fileResponse.json();detail=body.error||detail;}catch{}if(meta.referenced&&fileResponse.status===404){completed++;continue;}throw Error('Không lấy được tệp '+(meta.name||meta.id)+': '+detail);}
+                    if(!fileResponse.ok){let detail='HTTP '+fileResponse.status;try{const body=await fileResponse.json();detail=body.error||detail;}catch{}if(meta.referenced&&fileResponse.status===404){completed++;setBackupProgress('Đang tải tệp: '+completed+'/'+inventory.length,inventory.length?completed/inventory.length*100:100,'Đang xử lý '+(meta.name||meta.id)+'; '+Math.max(0,inventory.length-completed)+' mục còn lại.');continue;}throw Error('Không lấy được tệp '+(meta.name||meta.id)+': '+detail);}
                     const blob=await fileResponse.blob();if(!blob.size)throw Error('Tệp '+(meta.name||meta.id)+' rỗng.');
                     const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let offset=0;offset<bytes.length;offset+=8192)binary+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
                     backup.files.push({...meta,data:btoa(binary)});completed++;
+                    setBackupProgress('Đang tải tệp: '+completed+'/'+inventory.length,inventory.length?completed/inventory.length*100:100,'Vừa xử lý: '+(meta.name||meta.id)+' · còn '+Math.max(0,inventory.length-completed)+' mục.');
                     if(completed===inventory.length||completed%10===0)toast('Đang tải nội dung tệp sao lưu: '+completed+'/'+inventory.length+'…');
                 }};
                 await Promise.all(Array.from({length:Math.min(4,Math.max(1,inventory.length))},worker));
                 phase='thu thập tệp còn trong kho trình duyệt';
+                setBackupProgress('Đang thu thập tệp còn trong trình duyệt…',null,'Đã tải xong '+completed+'/'+inventory.length+' mục trên máy chủ.');
                 backup.files=await PortalFiles.collectBackupFiles(backup.state,backup.files);
                 phase='kiểm tra checksum và đối chiếu mọi tham chiếu';
+                setBackupProgress('Đang kiểm tra checksum và đối chiếu dữ liệu…',null,'Đã gom '+backup.files.length+' tệp. Đang xác minh tính toàn vẹn trước khi tạo JSON.');
                 toast('Đã gom '+backup.files.length+' tệp. Đang kiểm tra checksum và đối chiếu mọi tham chiếu…');
                 const check=await fetch('/api/admin/backup/validate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(backup)});
                 const checked=await check.json();if(!check.ok)throw Error(checked.error||'Bản sao lưu chưa vượt qua kiểm tra toàn vẹn.');
                 backup.manifest=checked.manifest;
                 const expired=backup.manifest.references?.expiredByRetention?.length||0;
+                setBackupProgress('Đã kiểm tra toàn vẹn. Đang tạo tệp JSON…',95,'Checksum và danh sách tham chiếu đã hợp lệ.');
                 const output=new Blob([JSON.stringify(backup)],{type:'application/json;charset=utf-8'});
                 if(!output.size)throw Error('Tệp sao lưu rỗng.');
                 url=URL.createObjectURL(output);link=document.createElement('a');link.href=url;
                 link.download='SAO_LUU_TOAN_DIEN_V4_'+new Date().toISOString().slice(0,10)+'.json';
                 link.style.display='none';document.body.appendChild(link);link.click();
+                setBackupProgress('Đã tạo lệnh tải bản sao lưu thành công.',100,'Đã kiểm tra: '+(backup.state.classes||[]).length+' lớp · '+backup.files.length+' tệp · '+Math.round(backup.manifest.files.totalBytes/1024/1024)+' MB. Hãy kiểm tra thư mục Tải xuống.', 'success');
                 toast('Sao lưu và kiểm tra thành công: '+(backup.state.classes||[]).length+' lớp · '+backup.files.length+' tệp · '+Math.round(backup.manifest.files.totalBytes/1024/1024)+' MB.'+(expired?' Có '+expired+' ảnh bài làm cũ đã hết hạn lưu theo chính sách 7 ngày.':''));
             } catch(e) {
                 console.error('Lỗi sao lưu toàn diện:',phase,e);
-                toast('Không tạo được bản sao lưu tại bước '+phase+': '+(e?.message||'Lỗi không xác định'));
-            } finally {if(inventoryTimer)clearTimeout(inventoryTimer);link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);}
+                const message='Không tạo được bản sao lưu tại bước '+phase+': '+(e?.message||'Lỗi không xác định');
+                setBackupProgress('Sao lưu thất bại.',null,message,'error');
+                toast(message);
+            } finally {if(inventoryTimer)clearTimeout(inventoryTimer);if(elapsedTimer)clearInterval(elapsedTimer);link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);}
         }
         async function importBackup(inp) {
             if(state.sessionRole!=='admin')return toast('Chỉ quản trị mới được khôi phục dữ liệu.');
