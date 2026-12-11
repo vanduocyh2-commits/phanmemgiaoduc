@@ -55,7 +55,7 @@ export function decodeBackupFile(file){
  if(!data.length||data.toString('base64')!==file.data)throw Error('Tệp '+file.name+' bị rỗng hoặc hỏng dữ liệu.');
  return data;
 }
-export function buildBackupManifest(state,files,createdAt=new Date().toISOString()){
+export function buildBackupManifest(state,files,createdAt=new Date().toISOString(),omittedFiles=[]){
  if(!state||typeof state!=='object'||Array.isArray(state)||!Array.isArray(files))throw Error('Thiếu cơ sở dữ liệu hoặc danh sách tệp.');
  const seen=new Set(),items=[];let totalBytes=0;
  for(const file of files){
@@ -68,13 +68,22 @@ export function buildBackupManifest(state,files,createdAt=new Date().toISOString
  const backupTime=Date.parse(createdAt)||Date.now();
  const expiredEssay=missing.filter(ref=>ref.kind==='essay'&&Number.isFinite(Date.parse(ref.createdAt||''))&&backupTime-Date.parse(ref.createdAt)>=ESSAY_RETENTION_MS);
  const expiredIds=new Set(expiredEssay.map(ref=>ref.id));
- const missingRequired=missing.filter(ref=>!expiredIds.has(ref.id));
+ const omittedIds=new Set();
+ const referenceById=new Map(references.map(ref=>[ref.id,ref]));
+ const omittedUnavailable=(Array.isArray(omittedFiles)?omittedFiles:[]).map(item=>{
+  if(!item||typeof item.id!=='string'||!referenceById.has(item.id)||seen.has(item.id)||omittedIds.has(item.id))throw Error('Danh sách tệp bỏ qua không hợp lệ: '+String(item?.id||'không rõ')+'.');
+  if(item.localChecked!==true||!Array.isArray(item.serverStatuses)||item.serverStatuses.length!==3||item.serverStatuses.some(status=>status!==404)||item.reason!=='not-found-after-three-checks'||!Number.isFinite(Date.parse(item.checkedAt||'')))throw Error('Chưa đủ bằng chứng để bỏ qua tệp '+(item.name||item.id)+'.');
+  omittedIds.add(item.id);
+  const ref=referenceById.get(item.id);
+  return {id:item.id,name:String(item.name||ref.name||item.id),kind:String(item.kind||ref.kind||''),path:String(item.path||ref.paths?.[0]||''),localChecked:true,serverStatuses:[404,404,404],reason:'not-found-after-three-checks',checkedAt:item.checkedAt};
+ });
+ const missingRequired=missing.filter(ref=>!expiredIds.has(ref.id)&&!omittedIds.has(ref.id));
  const keys=Object.keys(state).sort();
  return {
   schemaVersion:1,createdAt,
   state:{sha256:sha256(Buffer.from(JSON.stringify(state))),keys,counts:stateCounts(state)},
   files:{count:items.length,totalBytes,items},
-  references:{uniqueCount:references.length,missingRequired,expiredByRetention:expiredEssay}
+  references:{uniqueCount:references.length,missingRequired,expiredByRetention:expiredEssay,omittedUnavailable}
  };
 }
 export function validateFullBackup(backup){
@@ -84,7 +93,7 @@ export function validateFullBackup(backup){
  const missing=requiredArrays.filter(key=>!Array.isArray(backup.state[key]));
  if(missing.length)throw Error('Thiếu nhóm dữ liệu bắt buộc: '+missing.join(', '));
  if(backup.files.length>20000)throw Error('Số lượng tệp vượt giới hạn an toàn.');
- const manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt);
+ const manifest=buildBackupManifest(backup.state,backup.files,backup.createdAt,backup.omittedFiles||[]);
  if(backup.manifest.schemaVersion!==manifest.schemaVersion||backup.manifest.state?.sha256!==manifest.state.sha256)throw Error('Checksum cơ sở dữ liệu không khớp. Tệp sao lưu có thể đã bị thay đổi hoặc hỏng.');
  if(JSON.stringify(backup.manifest.state?.keys||[])!==JSON.stringify(manifest.state.keys))throw Error('Danh sách nhóm dữ liệu không khớp bảng kiểm.');
  if(JSON.stringify(backup.manifest.state?.counts||{})!==JSON.stringify(manifest.state.counts))throw Error('Số lượng bản ghi của các nhóm dữ liệu không khớp bảng kiểm.');
