@@ -25,7 +25,7 @@ import {buildEnrollmentWord} from './enrollment-word.mjs';
 import {buildTaxWorkbook,taxRows} from './tax-export.mjs';
 import {recalculateTuition,setTuition,monthIndex,tuitionOptionsFor,received,sessionsInMonth,rawSessionsInMonth,quoteTuition,tuitionIsOverdue} from './tuition.mjs';
 import {createEssayFileCleanupRunner} from './essay-file-cleanup.mjs';
-import {buildBackupManifest,validateFullBackup,decodeBackupFile,collectBackupFileReferences,sha256,FULL_BACKUP_FORMAT,FULL_BACKUP_VERSION} from './backup-integrity.mjs';
+import {buildBackupManifest,validateFullBackup,decodeBackupFile,collectBackupFileReferences,sha256,isValidBackupFileId,FULL_BACKUP_FORMAT,FULL_BACKUP_VERSION} from './backup-integrity.mjs';
 import http from 'node:http';import {readFile,writeFile,mkdir,rename,unlink,readdir,stat} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {createHmac,randomUUID,randomBytes,pbkdf2,pbkdf2Sync,timingSafeEqual} from 'node:crypto';import path from 'node:path';
 function updateArchivedStudentLeaveDateCompat(d,actor,{archiveId,leaveDate}={}){
  if(actor?.role!=='admin')throw Error('Chỉ quản trị được lưu trữ và khôi phục học sinh.');
@@ -915,7 +915,7 @@ if(p==='/api/admin/backup'&&req.method==='GET'){
 if(p==='/api/admin/backup/file'&&req.method==='GET'){
  if(m?.role!=='admin')return send(res,403,{error:'Chỉ quản trị được tải tệp trong bản sao lưu.'});
  const id=String(url.searchParams.get('id')||'');
- if(!/^[-\\w]{1,160}$/.test(id))return send(res,400,{error:'Mã tệp sao lưu không hợp lệ.'});
+  if(!isValidBackupFileId(id))return send(res,400,{error:'Mã tệp sao lưu không hợp lệ.'});
  const file=await store.getFile(id);
  if(!file?.data||!Buffer.from(file.data).length)return send(res,404,{error:'Không tìm thấy nội dung tệp '+(file?.name||id)+' trong kho máy chủ.'});
  const bytes=Buffer.from(file.data);
