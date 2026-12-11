@@ -909,13 +909,17 @@ if(p==='/api/admin/backup'&&req.method==='GET'){
   fileMap.set(String(file.id),{id:String(file.id),name:String(file.name||'TaiLieu'),type:String(file.type||'application/octet-stream'),kind:String(file.kind||''),owner:String(file.owner||''),createdAt:file.created_at||file.createdAt||null,data:data.toString('base64')});
  }
  // A state reference may exist in a legacy store even if it was omitted from its metadata listing.
- for(const ref of collectBackupFileReferences(d)){
-  if(fileMap.has(ref.id))continue;
-  const file=await store.getFile(ref.id);
-  if(!file?.data)continue;
-  const data=Buffer.from(file.data);
-  if(!data.length)throw Error('Tệp được tham chiếu bị rỗng: '+(ref.name||ref.id));
-  fileMap.set(ref.id,{id:String(file.id||ref.id),name:String(file.name||ref.name||'TaiLieu'),type:String(file.type||'application/octet-stream'),kind:String(file.kind||ref.kind||''),owner:String(file.owner||''),createdAt:file.created_at||file.createdAt||ref.createdAt||null,data:data.toString('base64')});
+ // Read missing references in bounded batches to avoid hundreds of serial database round-trips.
+ const missingRefs=collectBackupFileReferences(d).filter(ref=>!fileMap.has(ref.id));
+ for(let offset=0;offset<missingRefs.length;offset+=8){
+  const batch=await Promise.all(missingRefs.slice(offset,offset+8).map(async ref=>{
+   const file=await store.getFile(ref.id);
+   if(!file?.data)return null;
+   const data=Buffer.from(file.data);
+   if(!data.length)throw Error('Tệp được tham chiếu bị rỗng: '+(ref.name||ref.id));
+   return {id:String(file.id||ref.id),name:String(file.name||ref.name||'TaiLieu'),type:String(file.type||'application/octet-stream'),kind:String(file.kind||ref.kind||''),owner:String(file.owner||''),createdAt:file.created_at||file.createdAt||ref.createdAt||null,data:data.toString('base64')};
+  }));
+  for(const file of batch)if(file)fileMap.set(file.id,file);
  }
  const files=[...fileMap.values()].sort((x,y)=>x.id.localeCompare(y.id));
  const payload={format:FULL_BACKUP_FORMAT,version:FULL_BACKUP_VERSION,scope:'FULL_DATABASE_AND_FILES',createdAt,state:d,files};
@@ -1319,17 +1323,23 @@ async function localDelete(id){const m=await localMeta(id);if(m){await unlink(pa
 async function localExpiredEssayIds(cutoff){let names=[];try{names=await readdir(localFilesDir)}catch(e){if(e.code==='ENOENT')return [];throw e;}const expired=[];for(const name of names){if(!name.endsWith('.json'))continue;const id=name.slice(0,-5);let meta;try{meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));}catch{continue;}if(meta.kind!=='essay')continue;let created=Date.parse(meta.createdAt||'');if(!Number.isFinite(created)){try{created=(await stat(path.join(localFilesDir,id+'.bin'))).mtimeMs;}catch{created=(await stat(path.join(localFilesDir,name))).mtimeMs;}}if(created<cutoff)expired.push(id);}return expired;}
 async function localListFiles(){
  let names=[];try{names=await readdir(localFilesDir)}catch(e){if(e.code!=='ENOENT')throw e;}
- const jsonNames=names.filter(name=>name.endsWith('.json')),binNames=new Set(names.filter(name=>name.endsWith('.bin')).map(name=>name.slice(0,-4)));
+ const jsonNames=names.filter(name=>name.endsWith('.json')),jsonSet=new Set(jsonNames);
+ const binNames=new Set(names.filter(name=>name.endsWith('.bin')).map(name=>name.slice(0,-4)));
  const local=[];
- for(const name of jsonNames){
-  const id=name.slice(0,-5),meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));
-  if(!binNames.has(id))throw Error('Thiếu nội dung tệp VPS '+(meta.name||id)+' ('+id+'). Bản sao lưu bị dừng để không bỏ sót tệp.');
-  if(String(meta.id||'')!==id)throw Error('Metadata tệp VPS không khớp mã tệp '+id+'.');
-  const data=await readFile(path.join(localFilesDir,id+'.bin'));
-  if(!data.length)throw Error('Tệp VPS rỗng: '+(meta.name||id)+'.');
-  local.push({...meta,data});
+ // Check orphaned binary files in O(1) per item rather than rescanning every metadata filename.
+ for(const id of binNames)if(!jsonSet.has(id+'.json'))throw Error('Tệp VPS '+id+' không có metadata; không thể xác minh bản sao lưu.');
+ // Read metadata and contents concurrently in small batches to keep memory and disk pressure bounded.
+ for(let offset=0;offset<jsonNames.length;offset+=8){
+  const batch=await Promise.all(jsonNames.slice(offset,offset+8).map(async name=>{
+   const id=name.slice(0,-5),meta=JSON.parse(await readFile(path.join(localFilesDir,name),'utf8'));
+   if(!binNames.has(id))throw Error('Thiếu nội dung tệp VPS '+(meta.name||id)+' ('+id+'). Bản sao lưu bị dừng để không bỏ sót tệp.');
+   if(String(meta.id||'')!==id)throw Error('Metadata tệp VPS không khớp mã tệp '+id+'.');
+   const data=await readFile(path.join(localFilesDir,id+'.bin'));
+   if(!data.length)throw Error('Tệp VPS rỗng: '+(meta.name||id)+'.');
+   return {...meta,data};
+  }));
+  local.push(...batch);
  }
- for(const id of binNames)if(!jsonNames.some(name=>name===id+'.json'))throw Error('Tệp VPS '+id+' không có metadata; không thể xác minh bản sao lưu.');
  if(!actual?.listFiles)throw Error('Kho dữ liệu chính chưa hỗ trợ liệt kê toàn bộ tệp.');
  const remote=await actual.listFiles(),localById=new Map(local.map(file=>[String(file.id),file]));
  for(const file of remote){
