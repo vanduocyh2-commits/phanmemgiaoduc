@@ -4741,7 +4741,7 @@ function showMinimumScoreRetakeNotice(score,minimum){const old=$('minimum-score-
    const weekdayDate=new Date(row.date+'T12:00:00');
    const weekday=weekdayDate.toLocaleDateString('vi-VN',{weekday:'long'});
    const dateLabel=weekday.charAt(0).toLocaleUpperCase('vi-VN')+weekday.slice(1)+', '+weekdayDate.toLocaleDateString('vi-VN');
-   return '<option value="'+row.date+'|'+row.session+'">Buổi '+attendanceBuoiNumberForMonth(c,row.date,row.session)+' · '+dateLabel+' · '+row.present+' đi học · '+row.late+' muộn · '+row.absent+' vắng · '+row.makeup+' học bù'+(locked?' · ĐÃ KHÓA':'')+'</option>';
+   return '<option value="'+row.date+'|'+row.session+'">Buổi '+attendanceBuoiNumberForMonth(c,row.date,row.session)+' · '+dateLabel+' · '+row.present+'/'+row.total+' đi học · '+row.late+' muộn · '+row.absent+' vắng · '+row.makeup+' học bù'+(locked?' · ĐÃ KHÓA':'')+'</option>';
   }).join('');
  }
  let gradingStatusFilter="pending",gradingSelectedSubmissionIds=new Set();
