@@ -49,7 +49,8 @@ test('KPI and monthly ledger use the same capped cash and outstanding-balance to
     {s:{fees:{'Tháng 11/2026':{amount:0,status:'Đã đóng',paidAmount:0}}}},
     {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',creditApplied:100}}}}
   ];
-  const result = vm.runInContext("tuitionSummaryForRows(rows,'Tháng 11/2026')", vm.createContext({...context,rows}));
+  context.rows = rows;
+  const result = vm.runInContext("tuitionSummaryForRows(rows,'Tháng 11/2026')", context);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), {
     due:700, paid:150, unpaid:250, overdue:300, credit:0, paidStudents:3, overdueStudents:1
   });
