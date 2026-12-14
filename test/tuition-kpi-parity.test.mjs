@@ -38,23 +38,23 @@ test('monthly ledger and KPI share the same historical active-student roster', (
 test('KPI and monthly ledger use the same capped cash and outstanding-balance totals', () => {
   const context = vm.createContext({
     Tuition,
-    fee:(student,month)=>student.fees?.[month]||{amount:0,status:'Chưa đóng'}
+    fee:(student,month)=>{student.fees=student.fees||{};if(!student.fees[month])student.fees[month]={amount:0,status:'Chưa đóng'};return student.fees[month];}
   });
-  vm.runInContext(line('tuitionMonthPaid')+'\n'+line('tuitionSummaryForRows'), context);
+  vm.runInContext(line('tuitionMonthPaid')+'\n'+line('feeSnapshot')+'\n'+line('tuitionSummaryForRows'), context);
   const rows = [
     {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',paidAmount:130}}}},
     {s:{fees:{'Tháng 11/2026':{amount:200,status:'Chưa đóng',paidAmount:50}}}},
     {s:{fees:{'Tháng 11/2026':{amount:300,status:'Quá hạn',paidAmount:0}}}},
     {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',paidAmount:0}}}},
     {s:{fees:{'Tháng 11/2026':{amount:0,status:'Đã đóng',paidAmount:0}}}},
-    {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',creditApplied:100}}}}
+    {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',creditApplied:100}}}},\n    {s:{sbd:'NO-RECORD'}}
   ];
   context.rows = rows;
   const result = vm.runInContext("tuitionSummaryForRows(rows,'Tháng 11/2026')", context);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), {
     due:700, paid:150, unpaid:250, overdue:300, credit:0, paidStudents:3, overdueStudents:1
   });
-  assert.match(line('refreshFinanceTotals'), /tuitionSummaryForRows\(rows,m\)/);
+  assert.equal(rows[6].s.fees, undefined, 'KPI reads missing monthly fees without mutating the source student');\n  assert.match(line('refreshFinanceTotals'), /tuitionSummaryForRows\(rows,m\)/);
   const renderStart = html.indexOf('function renderAdminFinance()');
   const renderEnd = html.indexOf('function rememberTuitionNote', renderStart);
   assert.ok(renderStart>=0 && renderEnd>renderStart);
