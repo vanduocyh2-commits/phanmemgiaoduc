@@ -22,7 +22,7 @@ test('monthly ledger and KPI share the same historical active-student roster', (
   const context = vm.createContext({
     state,
     allStudents:()=>state.classes.flatMap(c=>(c.students||[]).map(s=>({c,s}))),
-    financeDay:value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||'').slice(0,10))?String(value).slice(0,10):''
+    financeDay:value=>String(value||'').slice(0,10)
   });
   vm.runInContext(line('financeActiveInMonth')+'\n'+line('financeRosterRows'), context);
   const november = vm.runInContext("financeRosterRows('Tháng 11/2026')", context);
