@@ -146,7 +146,11 @@ test('admin overview KPI uses the same month-aware finance roster as the tuition
   const end = html.indexOf('function overviewMoney', start);
   assert.ok(start >= 0 && end > start, 'overviewData helper must exist');
   const overview = html.slice(start, end);
-  assert.match(overview, /roster=financeRosterRows\(overviewMonth\)\.filter\(\(\{c\}\)=>overviewClass==='ALL'\|\|c\.id===overviewClass\)/);\n  assert.match(overview, /classes=state\.classes\.filter\(c=>overviewClass==='ALL'\|\|c\.id===overviewClass\)/);\n  assert.match(overview, /students=roster\.map\(\(\{c,s\}\)=>\(\{c:classMap\.get\(c\.id\)\|\|c,s\}\)\)/);\n  assert.match(overview, /tuitionSummaryForRows\(students,overviewMonth\)/);\n  assert.doesNotMatch(overview, /managedRosterRows\(overviewMonth\)/);
+  assert.match(overview, /roster=financeRosterRows\(overviewMonth\)\.filter\(\(\{c\}\)=>overviewClass==='ALL'\|\|c\.id===overviewClass\)/);
+  assert.match(overview, /classes=state\.classes\.filter\(c=>overviewClass==='ALL'\|\|c\.id===overviewClass\)/);
+  assert.match(overview, /students=roster\.map\(\(\{c,s\}\)=>\(\{c:classMap\.get\(c\.id\)\|\|c,s\}\)\)/);
+  assert.match(overview, /tuitionSummaryForRows\(students,overviewMonth\)/);
+  assert.doesNotMatch(overview, /managedRosterRows\(overviewMonth\)/);
   assert.match(overview, /classes=state\.classes[\s\S]*?students:roster\.filter\(row=>row\.c\.id===c\.id\)/);
   assert.match(html, /const classes=\[\.\.\.d\.classes\]\.sort\(\(a,b\)=>\(b\.students\|\|\[\]\)\.length-\(a\.students\|\|\[\]\)\.length\)/);
   assert.ok(html.includes('<h3>Học sinh theo lớp</h3><p>Sĩ số tháng ${esc(overviewMonth)}'));
