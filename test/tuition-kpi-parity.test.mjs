@@ -33,6 +33,7 @@ test('monthly ledger and KPI share the same historical active-student roster', (
   assert.equal(december[0].s.sbd, 'CURRENT');
   assert.match(line('financeRows'), /financeRosterRows\(\)\.filter\(\(\{c,s\}\)=>financeRowMatches\(c,s\)\)/);
   assert.match(line('overviewData'), /financeRosterRows\(overviewMonth\)/);
+  assert.match(line('overviewData'), /classes=state\.classes\.filter/);
 });
 
 test('KPI and monthly ledger use the same capped cash and outstanding-balance totals without mutating source records', () => {
