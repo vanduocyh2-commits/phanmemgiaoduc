@@ -6,7 +6,8 @@ import * as Tuition from '../tuition.mjs';
 
 const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 const line = name => {
-  const found = html.split('\n').find(row => row.trimStart().startsWith('function ' + name + '('));
+  const found = html.split('
+').find(row => row.trimStart().startsWith('function ' + name + '('));
   assert.ok(found, name + ' function must exist');
   return found.trim();
 };
@@ -24,7 +25,8 @@ test('monthly ledger and KPI share the same historical active-student roster', (
     allStudents:()=>state.classes.flatMap(c=>(c.students||[]).map(s=>({c,s}))),
     financeDay:value=>String(value||'').slice(0,10)
   });
-  vm.runInContext(line('financeActiveInMonth')+'\n'+line('financeRosterRows'), context);
+  vm.runInContext(line('financeActiveInMonth')+'
+'+line('financeRosterRows'), context);
   const november = vm.runInContext("financeRosterRows('Tháng 11/2026')", context);
   const december = vm.runInContext("financeRosterRows('Tháng 12/2026')", context);
   assert.equal(november.length, 2);
@@ -40,21 +42,25 @@ test('KPI and monthly ledger use the same capped cash and outstanding-balance to
     Tuition,
     fee:(student,month)=>{student.fees=student.fees||{};if(!student.fees[month])student.fees[month]={amount:0,status:'Chưa đóng'};return student.fees[month];}
   });
-  vm.runInContext(line('tuitionMonthPaid')+'\n'+line('feeSnapshot')+'\n'+line('tuitionSummaryForRows'), context);
+  vm.runInContext(line('tuitionMonthPaid')+'
+'+line('feeSnapshot')+'
+'+line('tuitionSummaryForRows'), context);
   const rows = [
     {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',paidAmount:130}}}},
     {s:{fees:{'Tháng 11/2026':{amount:200,status:'Chưa đóng',paidAmount:50}}}},
     {s:{fees:{'Tháng 11/2026':{amount:300,status:'Quá hạn',paidAmount:0}}}},
     {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',paidAmount:0}}}},
     {s:{fees:{'Tháng 11/2026':{amount:0,status:'Đã đóng',paidAmount:0}}}},
-    {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',creditApplied:100}}}},\n    {s:{sbd:'NO-RECORD'}}
+    {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',creditApplied:100}}}},
+    {s:{sbd:'NO-RECORD'}}
   ];
   context.rows = rows;
   const result = vm.runInContext("tuitionSummaryForRows(rows,'Tháng 11/2026')", context);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), {
     due:700, paid:150, unpaid:250, overdue:300, credit:0, paidStudents:3, overdueStudents:1
   });
-  assert.equal(rows[6].s.fees, undefined, 'KPI reads missing monthly fees without mutating the source student');\n  assert.match(line('refreshFinanceTotals'), /tuitionSummaryForRows\(rows,m\)/);
+  assert.equal(rows[6].s.fees, undefined, 'KPI reads missing monthly fees without mutating the source student');
+  assert.match(line('refreshFinanceTotals'), /tuitionSummaryForRows\(rows,m\)/);
   const renderStart = html.indexOf('function renderAdminFinance()');
   const renderEnd = html.indexOf('function rememberTuitionNote', renderStart);
   assert.ok(renderStart>=0 && renderEnd>renderStart);
