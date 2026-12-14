@@ -58,7 +58,7 @@ test('KPI and monthly ledger use the same capped cash and outstanding-balance to
   context.rows = rows;
   const result = vm.runInContext("tuitionSummaryForRows(rows,'Tháng 11/2026')", context);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), {
-    due:700, paid:150, unpaid:250, overdue:300, credit:0, paidStudents:3, overdueStudents:1
+    due:700, total:700, paid:150, unpaid:250, overdue:300, credit:0, paidStudents:3, overdueStudents:1
   });
   assert.equal(rows[6].s.fees, undefined, 'KPI reads missing monthly fees without mutating the source student');
   assert.match(line('refreshFinanceTotals'), /tuitionSummaryForRows\(rows,m\)/);
