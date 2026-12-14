@@ -6,8 +6,7 @@ import * as Tuition from '../tuition.mjs';
 
 const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 const line = name => {
-  const found = html.split('
-').find(row => row.trimStart().startsWith('function ' + name + '('));
+  const found = html.split('\n').find(row => row.trimStart().startsWith('function ' + name + '('));
   assert.ok(found, name + ' function must exist');
   return found.trim();
 };
@@ -25,8 +24,7 @@ test('monthly ledger and KPI share the same historical active-student roster', (
     allStudents:()=>state.classes.flatMap(c=>(c.students||[]).map(s=>({c,s}))),
     financeDay:value=>String(value||'').slice(0,10)
   });
-  vm.runInContext(line('financeActiveInMonth')+'
-'+line('financeRosterRows'), context);
+  vm.runInContext(line('financeActiveInMonth')+'\n'+line('financeRosterRows'), context);
   const november = vm.runInContext("financeRosterRows('Tháng 11/2026')", context);
   const december = vm.runInContext("financeRosterRows('Tháng 12/2026')", context);
   assert.equal(november.length, 2);
@@ -37,14 +35,16 @@ test('monthly ledger and KPI share the same historical active-student roster', (
   assert.match(line('overviewData'), /financeRosterRows\(overviewMonth\)/);
 });
 
-test('KPI and monthly ledger use the same capped cash and outstanding-balance totals', () => {
+test('KPI and monthly ledger use the same capped cash and outstanding-balance totals without mutating source records', () => {
   const context = vm.createContext({
     Tuition,
-    fee:(student,month)=>{student.fees=student.fees||{};if(!student.fees[month])student.fees[month]={amount:0,status:'Chưa đóng'};return student.fees[month];}
+    fee:(student,month)=>{
+      student.fees=student.fees||{};
+      if(!student.fees[month])student.fees[month]={amount:0,status:'Chưa đóng'};
+      return student.fees[month];
+    }
   });
-  vm.runInContext(line('tuitionMonthPaid')+'
-'+line('feeSnapshot')+'
-'+line('tuitionSummaryForRows'), context);
+  vm.runInContext(line('tuitionMonthPaid')+'\n'+line('feeSnapshot')+'\n'+line('tuitionSummaryForRows'), context);
   const rows = [
     {s:{fees:{'Tháng 11/2026':{amount:100,status:'Đã đóng',paidAmount:130}}}},
     {s:{fees:{'Tháng 11/2026':{amount:200,status:'Chưa đóng',paidAmount:50}}}},
