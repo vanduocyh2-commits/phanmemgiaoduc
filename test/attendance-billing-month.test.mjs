@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyState,saveClassAttendance,moveAttendanceBillingMonth,studentTuitionHistory,restoreClassAttendanceBillingMonths,updateStudentEnrollmentDate} from '../portal-server.mjs';
-import {rawSessionsInMonth,setTuition,tuitionOptionsFor} from '../tuition.mjs';
+import {rawSessionsInMonth,setTuition,tuitionOptionsFor,tuitionTotals} from '../tuition.mjs';
 import {attendanceHistory} from '../attendance-history.mjs';
 
 const teacher={role:'teacher',username:'teacher',account:{id:'t1'}};
@@ -203,4 +203,17 @@ test('one center-wide November tuition recovery includes every class and preserv
  assert.equal(paid9a2.fees['Tháng 11/2026'].paymentDate,'2026-11-20');assert.equal(paid9a2.fees['Tháng 11/2026'].paymentNote,'Đã thu đủ');
  assert.deepEqual([unpaid9a2,paid9a2,unpaid9a3,overdue11a2].map(student=>student.attendanceRecords.map(row=>row.date)),beforeDates);
  assert.equal([unpaid9a2,paid9a2,unpaid9a3,overdue11a2].every(student=>student.attendanceRecords.every(row=>row.billingMonth==='Tháng 11/2026')),true);
+});
+
+
+test('attendance recalculation falls back to the saved student rate when class rate is zero or blank',()=>{
+ const d=fixture(),c=d.classes[0],s=c.students[0];
+ c.name='8B';c.tuitionRate=0;c.tuitionPhoto=0;
+ s.fees['Tháng 11/2026']={amount:0,status:'Chưa đóng',paidAmount:0,calculation:{version:2,mode:'attendance',rate:40000,photo:10000,otherFee:0,discountType:'none',discountValue:0,carry:false}};
+ saveClassAttendance(d,teacher,{classId:'c1',date:'2026-11-03',session:'1',marks:[{sbd:'S1',status:'Có mặt'}]});
+ assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,1);
+ assert.equal(s.fees['Tháng 11/2026'].calculation.rate,40000);
+ assert.equal(s.fees['Tháng 11/2026'].amount,50000);
+ const total=tuitionTotals([{s}], 'Tháng 11/2026');
+ assert.equal(total.due,50000);
 });
