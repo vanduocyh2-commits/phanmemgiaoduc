@@ -208,7 +208,7 @@ test('one center-wide November tuition recovery includes every class and preserv
 
 test('attendance recalculation falls back to the saved student rate when class rate is zero or blank',()=>{
  const d=fixture(),c=d.classes[0],s=c.students[0];
- c.name='8B';c.tuitionRate=0;c.tuitionPhoto=0;
+ c.name='8B';c.tuitionRate=0;c.tuitionPhoto=10000;
  s.fees['Tháng 11/2026']={amount:0,status:'Chưa đóng',paidAmount:0,calculation:{version:2,mode:'attendance',rate:40000,photo:10000,otherFee:0,discountType:'none',discountValue:0,carry:false}};
  saveClassAttendance(d,teacher,{classId:'c1',date:'2026-11-03',session:'1',marks:[{sbd:'S1',status:'Có mặt'}]});
  assert.equal(s.fees['Tháng 11/2026'].calculation.sessions,1);
