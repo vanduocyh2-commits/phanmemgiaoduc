@@ -4919,7 +4919,7 @@ function progress(){const selected=qsel('progress-class');const c=teacherClasses
   for(const item of files){
    const name=item.file?.name||'Tệp đính kèm',ext=name.split('.').pop().toLowerCase(),blob=await PortalFiles.get(item.file);
    if(['png','jpg','jpeg','webp','gif'].includes(ext)){
-    pages.push({text:'ẢNH THAM KHẢO: '+name,data:await geminiAttachmentImagePage(blob,'')});
+    pages.push({text:'ẢNH THAM KHẢO: '+name,data:(await geminiAttachmentImagePage(blob,'')).data});
    }else if(ext==='pdf'){
     const file=new File([blob],name,{type:'application/pdf'}),rich=await MathBridge.readPdfWithVisuals(file,{visualBudget:0});
     if(rich.pages?.length){for(let i=0;i<rich.pages.length;i++){const p=rich.pages[i];pages.push({text:'PDF: '+name+' · TRANG '+(i+1)+'\n'+(p.text||''),data:p.data});}}
@@ -4929,7 +4929,7 @@ function progress(){const selected=qsel('progress-class');const c=teacherClasses
     const textContent=wordTextWithTables(word.html,word.text)||item.extractedText||'Không trích được văn bản Word.';
     pages.push({text:'WORD: '+name+'\n'+textContent,data:null});
     const visuals=MathBridge.wordVisuals(word.html)||[];
-    for(let i=0;i<visuals.length;i++){const visual=visuals[i],imageBlob=await (await fetch(visual.data)).blob();pages.push({text:'ẢNH TRONG WORD: '+name+' · HÌNH '+(i+1),data:await geminiAttachmentImagePage(imageBlob,'')});}
+    for(let i=0;i<visuals.length;i++){const visual=visuals[i],imageBlob=await (await fetch(visual.data)).blob();pages.push({text:'ẢNH TRONG WORD: '+name+' · HÌNH '+(i+1),data:(await geminiAttachmentImagePage(imageBlob,'')).data});}
    }else if(ext==='doc'){
     pages.push({text:'WORD ĐỊNH DẠNG .DOC: '+name+'\nTrình duyệt chưa trích được nội dung định dạng .doc cũ. File gốc được tải riêng để đính kèm.',data:null});
    }else{
