@@ -37,6 +37,8 @@ jobs:
       - run: npm install --omit=dev
       - run: node --check server.mjs
       - run: node --check portal-server.mjs
+      - name: Check guarded family report restore script
+        run: node --check ops/restore-family-reports-20261207.mjs
       - run: node --check class-reports.mjs
       - run: node --check public/tuition-published-report-ui.js
       - run: node --check tuition.mjs
